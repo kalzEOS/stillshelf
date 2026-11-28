@@ -6,19 +6,19 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
+import com.stillshelf.app.ui.theme.ThemedCard as Card
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,7 +26,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stillshelf.app.core.model.*
 import com.stillshelf.app.ui.screens.AppAppearanceViewModel
-import com.stillshelf.app.ui.screens.BackTitle
+import com.stillshelf.app.ui.screens.navidrome.StandardTopScreen
 import com.stillshelf.app.ui.theme.*
 
 @Composable
@@ -50,76 +50,100 @@ fun ThemesStylesScreen(
     } else null
     BackHandler(onBack = onBack)
     Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState()).navigationBarsPadding().padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
-    ) {
-        BackTitle("Themes & styles", onBackClick = onBack, onHomeClick = onHome)
-        Text(backend.displayName, style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SectionLabel("THEME PRESETS")
-        BoxWithConstraints {
-            val columns = if (maxWidth >= 300.dp && LocalDensity.current.fontScale < 1.4f) 2 else 1
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AppThemeRegistry.definitions.chunked(columns).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        row.forEach { definition ->
-                            ThemePresetPreview(
-                                definition = definition,
-                                colors = resolveAppThemeColors(selection.copy(preset = definition.preset), dark, wallpaper),
-                                selected = selection.preset == definition.preset,
-                                onClick = { viewModel.setThemePreset(backend, definition.preset) },
-                                modifier = Modifier.weight(1f)
-                            )
+        StandardTopScreen(
+            title = "Themes & styles",
+            onBack = onBack,
+            onHome = onHome,
+            imePaddingEnabled = true,
+            lazyColumnModifier = Modifier.testTag("themes-styles-list")
+        ) {
+            item {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = LocalAppThemeDefinition.current.geometry.settingsGroup,
+                        colors = CardDefaults.cardColors(containerColor = if (LocalMaterialDesignEnabled.current) {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        } else MaterialTheme.colorScheme.surface),
+                        border = if (LocalMaterialDesignEnabled.current) {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f))
+                        } else null
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            SectionLabel("THEME PRESETS")
+                            BoxWithConstraints {
+                                val columns = if (maxWidth >= 280.dp && LocalDensity.current.fontScale < 1.4f) 2 else 1
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    AppThemeRegistry.definitions.chunked(columns).forEach { row ->
+                                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            row.forEach { definition ->
+                                                ThemePresetPreview(
+                                                    definition = definition,
+                                                    colors = resolveAppThemeColors(selection.copy(preset = definition.preset), dark, wallpaper),
+                                                    selected = selection.preset == definition.preset,
+                                                    onClick = { viewModel.setThemePreset(backend, definition.preset) },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                            if (row.size < columns) Spacer(Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        if (row.size < columns) Spacer(Modifier.weight(1f))
                     }
+                    HorizontalDivider()
+                    SectionLabel("DISPLAY MODE")
+                    // Wrapping also accommodates large font sizes and translated labels.
+                    Column {
+                        listOf(AppThemeMode.FollowSystem to "System", AppThemeMode.Light to "Light", AppThemeMode.Dark to "Dark")
+                            .forEach { (value, label) ->
+                                ChoiceRow(label, mode == value) { viewModel.setBackendThemeMode(backend, value) }
+                            }
+                    }
+                    HorizontalDivider()
+                    SectionLabel("COLOR SOURCE")
+                    if (selection.colorSource == AppThemeColorSource.Theme && wallpaper != null &&
+                        AppThemeRegistry.definition(selection.preset).wallpaperPaletteByDefault) {
+                        Text("Material uses your phone's wallpaper palette by default.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Column {
+                        ChoiceRow("Theme colors", selection.colorSource == AppThemeColorSource.Theme) {
+                            viewModel.setThemeColorSource(backend, AppThemeColorSource.Theme)
+                        }
+                        ChoiceRow(
+                            if (wallpaper == null) "Wallpaper colors · unavailable on this device" else "Wallpaper colors",
+                            selection.colorSource == AppThemeColorSource.Wallpaper,
+                            enabled = wallpaper != null
+                        ) { viewModel.setThemeColorSource(backend, AppThemeColorSource.Wallpaper) }
+                        ChoiceRow("Custom colors", selection.colorSource == AppThemeColorSource.Custom) {
+                            viewModel.setThemeColorSource(backend, AppThemeColorSource.Custom)
+                        }
+                    }
+                    if (selection.colorSource == AppThemeColorSource.Custom) {
+                        val resolved = resolveAppThemeColors(selection, dark)
+                        key(selection.preset, mode) {
+                            CustomColorControls(selection.customColors, resolved) { role, value ->
+                                viewModel.setCustomColor(backend, role, value)
+                            }
+                        }
+                        Text("Custom colors are shared by light and dark mode. Accent shades and text adjust for readability.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (minOf(themeContrast(resolved.primary, resolved.background),
+                                themeContrast(resolved.primary, resolved.surface)) < 4.5f) {
+                            Text("For clearer accents, choose background and surface colors with similar brightness.",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                    TextButton(onClick = { viewModel.resetTheme(backend) }) { Text("Reset to defaults") }
+                    Spacer(Modifier.height(24.dp))
                 }
             }
         }
-        HorizontalDivider()
-        SectionLabel("DISPLAY MODE")
-        // Wrapping also accommodates large font sizes and translated labels.
-        Column {
-            listOf(AppThemeMode.FollowSystem to "System", AppThemeMode.Light to "Light", AppThemeMode.Dark to "Dark")
-                .forEach { (value, label) ->
-                    ChoiceRow(label, mode == value) { viewModel.setBackendThemeMode(backend, value) }
-                }
-        }
-        HorizontalDivider()
-        SectionLabel("COLOR SOURCE")
-        Column {
-            ChoiceRow("Theme colors", selection.colorSource == AppThemeColorSource.Theme) {
-                viewModel.setThemeColorSource(backend, AppThemeColorSource.Theme)
-            }
-            ChoiceRow(
-                if (wallpaper == null) "Wallpaper colors · unavailable on this device" else "Wallpaper colors",
-                selection.colorSource == AppThemeColorSource.Wallpaper,
-                enabled = wallpaper != null
-            ) { viewModel.setThemeColorSource(backend, AppThemeColorSource.Wallpaper) }
-            ChoiceRow("Custom colors", selection.colorSource == AppThemeColorSource.Custom) {
-                viewModel.setThemeColorSource(backend, AppThemeColorSource.Custom)
-            }
-        }
-        if (selection.colorSource == AppThemeColorSource.Custom) {
-            val resolved = resolveAppThemeColors(selection, dark)
-            key(selection.preset, mode) {
-                CustomColorControls(selection.customColors, resolved) { role, value ->
-                    viewModel.setCustomColor(backend, role, value)
-                }
-            }
-            Text("Custom colors are shared by light and dark mode. Accent shades and text adjust for readability.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (minOf(themeContrast(resolved.primary, resolved.background),
-                    themeContrast(resolved.primary, resolved.surface)) < 4.5f) {
-                Text("For clearer accents, choose background and surface colors with similar brightness.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
-        TextButton(onClick = { viewModel.resetTheme(backend) }) { Text("Reset to defaults") }
-        Spacer(Modifier.height(24.dp))
-    }
     }
 }
 

@@ -17,16 +17,41 @@ class AppThemeResolutionTest {
     }
 
     @Test
-    fun wallpaperColors_areIndependentOfPreset_andThemeSourceIgnoresWallpaper() {
+    fun explicitWallpaperAndMaterialDefaultUsePhonePalette_otherThemesUseTheirOwnPalette() {
         val wallpaper = lightColorScheme(primary = Color.Magenta)
         for (preset in AppThemePreset.entries) {
             val themed = AppThemeSelection(preset, AppThemeColorSource.Theme)
             val dynamic = themed.copy(colorSource = AppThemeColorSource.Wallpaper)
             assertEquals(Color.Magenta, resolveAppThemeColors(dynamic, false, wallpaper).primary)
-            assertEquals(resolveAppThemeColors(themed, false).primary,
-                resolveAppThemeColors(themed, false, wallpaper).primary)
-            assertNotEquals(Color.Magenta, resolveAppThemeColors(themed, false, wallpaper).primary)
+            if (AppThemeRegistry.definition(preset).wallpaperPaletteByDefault) {
+                assertEquals(Color.Magenta, resolveAppThemeColors(themed, false, wallpaper).primary)
+            } else {
+                assertEquals(resolveAppThemeColors(themed, false).primary,
+                    resolveAppThemeColors(themed, false, wallpaper).primary)
+                assertNotEquals(Color.Magenta, resolveAppThemeColors(themed, false, wallpaper).primary)
+            }
         }
+    }
+
+    @Test
+    fun materialPresetDefaultMatchesOriginalMaterialToggle_inBothModes() {
+        val wallpaper = lightColorScheme(primary = Color.Magenta, surface = Color.Gray, surfaceVariant = Color.DarkGray)
+        for (dark in listOf(false, true)) {
+            val legacy = resolveAppThemeColors(AppThemeSelection.legacy(true), dark, wallpaper)
+            val selected = resolveAppThemeColors(AppThemeSelection(AppThemePreset.Material), dark, wallpaper)
+            assertEquals(legacy.toString(), selected.toString())
+        }
+    }
+
+    @Test
+    fun materialCustomColorsOverrideThePhonePalette() {
+        val custom = com.stillshelf.app.core.model.AppThemeCustomColors("#335577", "#FFFFFF", "#EEEEEE")
+        val selection = AppThemeSelection(AppThemePreset.Material, AppThemeColorSource.Custom, custom)
+        val first = resolveAppThemeColors(selection, false, lightColorScheme(primary = Color.Magenta))
+        val second = resolveAppThemeColors(selection, false, lightColorScheme(primary = Color.Green))
+        assertEquals(first.primary, second.primary)
+        assertEquals(Color.White, second.background)
+        assertEquals(Color(0xFFEEEEEE), second.surface)
     }
 
     @Test

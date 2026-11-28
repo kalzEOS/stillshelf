@@ -9,7 +9,7 @@ The foundation and shared selection page/custom color controls are implemented a
 3. `AppThemeRegistry` supplies a complete preset definition: light/dark palettes, typography, Material shapes, semantic geometry, and surface treatment.
 4. `StillShelfTheme` resolves display mode and color source, then provides standard Material roles and `LocalAppThemeDefinition` to components.
 
-Wallpaper colors replace the palette only, preserving preset geometry, typography, and surface treatment. If unavailable, the preset palette is used. Theme colors always ignore wallpaper colors. The platform-independent color resolver is shared with future previews and tests.
+Wallpaper colors replace the palette only, preserving preset geometry, typography, and surface treatment. If unavailable, the preset palette is used. Material's native palette follows the phone's wallpaper colors by default, matching the original Material toggle; other presets keep their own default palettes. Explicit custom colors override the resolved palette. The platform-independent resolver is shared with previews and tests, and regression tests compare Material's default against the legacy toggle path in both display modes.
 
 ## Preference compatibility
 
@@ -17,7 +17,9 @@ New keys are `app_theme_preset` / `app_theme_color_source` and their `navidrome_
 
 Missing or unknown new values fall back to the existing backend's Material flag: off means Classic + Theme colors; on means Material + Wallpaper colors. Migration is read-through and does not rewrite storage at startup. Old Android versions still fall back to the original palette.
 
-Existing Material switches write the legacy flag and both new choices atomically. The new selection setter also updates the legacy style flag, keeping current Settings controls consistent. The switch deliberately retains its old combined behavior until replaced by the new page.
+Compatibility Material setters write the legacy flag and both new choices atomically. The new selection setter also updates the legacy style flag, keeping Material-specific components consistent. The picker replaces the old controls while retaining the original toggle's palette/surface behavior as Material's default.
+
+The shared picker uses the same `StandardTopScreen` as Scrobbling & Statistics: navigation stays pinned, the large scrolling title fades into the top bar, and keyboard insets are handled consistently on both backends. The backend label is omitted and the preset selector is grouped in a settings card. The ABS host consumes its existing manual top padding so nested headers do not apply status-bar spacing twice or cover the expanded title; this follows [Compose inset-consumption guidance](https://developer.android.com/develop/ui/compose/system/insets-ui#inset-consumption). Phone tests include the real `RootScaffold` host and check the expanded title below the controls, their fixed positions while scrolling, and both navigation callbacks.
 
 ## Adding presets
 

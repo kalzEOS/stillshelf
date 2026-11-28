@@ -14,6 +14,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.Composable
+import com.stillshelf.app.ui.components.RootScaffold
+import com.stillshelf.app.ui.components.MiniPlayerUiState
+import com.stillshelf.app.ui.navigation.MainTab
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -39,6 +43,40 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ThemesStylesScreenTest {
     @get:Rule val compose = createComposeRule()
+
+    private fun scrollTo(text: String): SemanticsNodeInteraction {
+        compose.onNodeWithTag("themes-styles-list").performScrollToNode(hasText(text))
+        return compose.onNodeWithText(text).performScrollTo()
+    }
+
+    private fun scrollToTop() {
+        compose.onNodeWithTag("themes-styles-list").performScrollToIndex(0)
+    }
+
+    @Test fun navigationStaysPinnedAndTitleMovesIntoTheHeaderWhenScrolled() {
+        val model = mockk<AppAppearanceViewModel>(relaxed = true)
+        every { model.uiState } returns MutableStateFlow(AppAppearanceUiState())
+        var back = 0
+        var home = 0
+        compose.setContent { MaterialTheme {
+            HostedThemesScreen(BackendProvider.NAVIDROME, onBack = { back++ }, onHome = { home++ }, viewModel = model)
+        } }
+        val initialBack = compose.onNodeWithContentDescription("Back").fetchSemanticsNode().positionOnScreen
+        val initialHome = compose.onNodeWithContentDescription("Home").fetchSemanticsNode().positionOnScreen
+        val expandedTitle = compose.onAllNodesWithText("Themes & styles").onFirst().fetchSemanticsNode().boundsInRoot
+        val navigation = compose.onNodeWithContentDescription("Home").fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertTrue("Large title must extend below the pinned controls when opened", expandedTitle.bottom > navigation.bottom)
+        compose.onNodeWithText("Navidrome").assertDoesNotExist()
+        scrollTo("Reset to defaults").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Home").assertIsDisplayed()
+        compose.onAllNodesWithText("Themes & styles").onLast().assertIsDisplayed()
+        assertEquals(initialBack, compose.onNodeWithContentDescription("Back").fetchSemanticsNode().positionOnScreen)
+        assertEquals(initialHome, compose.onNodeWithContentDescription("Home").fetchSemanticsNode().positionOnScreen)
+        compose.onNodeWithContentDescription("Home").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.runOnIdle { assertEquals(1, home); assertEquals(1, back) }
+    }
 
     @Test fun presetCardAdapterPreservesClicksAndDisabledState() {
         val preset = mutableStateOf(AppThemePreset.Classic)
@@ -67,13 +105,13 @@ class ThemesStylesScreenTest {
             navidromeThemeSelection = AppThemeSelection.legacy(true)
         ))
         compose.setContent { MaterialTheme {
-            ThemesStylesScreen(BackendProvider.NAVIDROME, onBack = {}, viewModel = model)
+            HostedThemesScreen(BackendProvider.NAVIDROME, onBack = {}, viewModel = model)
         } }
         compose.onNodeWithText("Material").assertIsSelected()
         compose.onNodeWithText("Classic").performClick()
         verify(exactly = 1) { model.setThemePreset(BackendProvider.NAVIDROME, AppThemePreset.Classic) }
         verify(exactly = 0) { model.setThemePreset(BackendProvider.AUDIOBOOKSHELF, any()) }
-        compose.onNodeWithText("Dark").performScrollTo().performClick()
+        scrollTo("Dark").performClick()
         verify { model.setBackendThemeMode(BackendProvider.NAVIDROME, com.stillshelf.app.ui.theme.AppThemeMode.Dark) }
     }
 
@@ -83,13 +121,13 @@ class ThemesStylesScreenTest {
             appThemeSelection = AppThemeSelection(colorSource = AppThemeColorSource.Custom)
         ))
         compose.setContent { MaterialTheme {
-            ThemesStylesScreen(BackendProvider.AUDIOBOOKSHELF, onBack = {}, viewModel = model)
+            HostedThemesScreen(BackendProvider.AUDIOBOOKSHELF, onBack = {}, viewModel = model)
         } }
-        compose.onNodeWithText("Accent").performScrollTo().performTextReplacement("#123456")
+        scrollTo("Accent").performTextReplacement("#123456")
         verify(exactly = 1) { model.setCustomColor(BackendProvider.AUDIOBOOKSHELF, "accent", "#123456") }
         compose.onNodeWithText("Accent").performTextReplacement("invalid")
         verify(exactly = 1) { model.setCustomColor(any(), any(), any()) }
-        compose.onNodeWithText("Reset to defaults").performScrollTo().performClick()
+        scrollTo("Reset to defaults").performClick()
         verify(exactly = 1) { model.resetTheme(BackendProvider.AUDIOBOOKSHELF) }
     }
 
@@ -103,7 +141,7 @@ class ThemesStylesScreenTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale.value)) {
                 StillShelfTheme(appearance.themeMode, appearance.appThemeSelection) {
-                    ThemesStylesScreen(BackendProvider.AUDIOBOOKSHELF, onBack = {}, viewModel = model)
+                    HostedThemesScreen(BackendProvider.AUDIOBOOKSHELF, onBack = {}, viewModel = model)
                 }
             }
         }
@@ -111,9 +149,8 @@ class ThemesStylesScreenTest {
         directory.mkdirs()
         for (preset in AppThemePreset.entries) for (mode in listOf(AppThemeMode.Light, AppThemeMode.Dark)) {
             compose.runOnIdle { state.value = AppAppearanceUiState(themeMode = mode, appThemeSelection = AppThemeSelection(preset)) }
-            compose.onNodeWithText("Warm Vintage").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Themes & styles").performScrollTo().assertIsDisplayed()
-            compose.onRoot().performTouchInput { swipeDown() }
+            scrollTo("Warm Vintage").assertIsDisplayed()
+            scrollToTop()
             compose.onNodeWithContentDescription("Back").assertHasClickAction()
             val image = compose.onRoot().captureToImage().asAndroidBitmap()
             File(directory, "${preset.key}-${mode.name.lowercase()}.png").outputStream().use {
@@ -121,9 +158,25 @@ class ThemesStylesScreenTest {
             }
         }
         compose.runOnIdle { fontScale.value = 1.6f }
-        compose.onNodeWithText("Warm Vintage").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Reset to defaults").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Themes & styles").performScrollTo().assertIsDisplayed()
+        scrollTo("Warm Vintage").assertIsDisplayed()
+        scrollTo("Reset to defaults").assertIsDisplayed()
+        scrollToTop()
         compose.onNodeWithContentDescription("Back").assertHasClickAction()
+    }
+}
+
+/** Exercise the real host's inset handoff, rather than rendering only an isolated page. */
+@Composable
+private fun HostedThemesScreen(
+    backend: BackendProvider,
+    onBack: () -> Unit,
+    onHome: (() -> Unit)? = null,
+    viewModel: AppAppearanceViewModel
+) {
+    RootScaffold(
+        currentTab = MainTab.Settings, onTabSelected = {}, miniPlayerState = MiniPlayerUiState(),
+        onMiniPlayerRewind15 = {}, onMiniPlayerPlayPause = {}, onMiniPlayerClick = {}, showMiniPlayer = false
+    ) {
+        ThemesStylesScreen(backend, onBack, onHome, viewModel)
     }
 }

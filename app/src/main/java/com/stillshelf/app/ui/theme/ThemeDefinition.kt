@@ -42,14 +42,16 @@ data class AppThemeDefinition(
     val cardBorderOpacity: Float = 0.4f,
     val cardElevation: Dp = 0.dp,
     val miniPlayerSurface: AppSurfaceRole = AppSurfaceRole.Surface,
-    val navigationSurface: AppSurfaceRole = AppSurfaceRole.Surface
+    val navigationSurface: AppSurfaceRole = AppSurfaceRole.Surface,
+    val wallpaperPaletteByDefault: Boolean = false
 )
 
 /** One registration point for complete presets. Existing presets intentionally retain their styling. */
 object AppThemeRegistry {
     val definitions: List<AppThemeDefinition> = listOf(
         AppThemeDefinition(AppThemePreset.Classic, "Classic", AppSurfaceTreatment.Classic),
-        AppThemeDefinition(AppThemePreset.Material, "Material", AppSurfaceTreatment.Tonal),
+        AppThemeDefinition(AppThemePreset.Material, "Material", AppSurfaceTreatment.Tonal,
+            wallpaperPaletteByDefault = true),
         midnightTheme(), nordTheme(), warmVintageTheme()
     )
 

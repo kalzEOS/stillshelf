@@ -74,7 +74,7 @@ fun StillShelfTheme(
         AppThemeMode.Dark -> true
     }
     val wallpaperColors = when {
-        selection.colorSource == AppThemeColorSource.Wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+        shouldUseWallpaperColors(selection) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
 
@@ -119,7 +119,7 @@ internal fun resolveAppThemeColors(
     wallpaperColors: ColorScheme? = null
 ): ColorScheme {
     val definition = AppThemeRegistry.definition(selection.preset)
-    val base = if (selection.colorSource == AppThemeColorSource.Wallpaper && wallpaperColors != null) {
+    val base = if (shouldUseWallpaperColors(selection) && wallpaperColors != null) {
         wallpaperColors
     } else {
         if (darkTheme) definition.darkColors else definition.lightColors
@@ -131,6 +131,11 @@ internal fun resolveAppThemeColors(
     }
     return if (selection.colorSource == AppThemeColorSource.Custom) styled.withCustomColors(selection.customColors) else styled
 }
+
+/** Material's native palette is the phone palette, as it was with the original Material toggle. */
+internal fun shouldUseWallpaperColors(selection: AppThemeSelection): Boolean =
+    selection.colorSource == AppThemeColorSource.Wallpaper ||
+        AppThemeRegistry.definition(selection.preset).wallpaperPaletteByDefault
 
 private fun ColorScheme.withPronouncedSectionSurfaces(darkTheme: Boolean): ColorScheme {
     val sectionLift = if (darkTheme) 0.035f else 0.025f

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
@@ -67,6 +68,8 @@ fun RootScaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = if (applyTopSafeInset) safeTopInset else 0.dp)
+                // Inset-aware children must not add this already-applied space again.
+                .consumeWindowInsets(PaddingValues(top = if (applyTopSafeInset) safeTopInset else 0.dp))
         ) {
             content(PaddingValues(bottom = contentBottomInset))
         }

@@ -43,6 +43,8 @@ The picker milestone passes 12 theme tests per flavor and two automated phone UI
 
 ## Device-test data preservation
 
+Use `rtk run env JAVA_HOME=/usr/lib/jvm/java-17-openjdk python3 scripts/test_themes_on_device.py` for the isolated theme suite. It selects one authorized device (or accepts `--serial`), refuses `main`, builds only debug APKs, refuses active playback, verifies a private local backup before installation, runs direct instrumentation, and checks installation/preferences afterward. Add `--skip-build` only when the current debug APKs are already assembled. It never restores automatically or runs uninstall/clear-data commands. Backups contain private app data and must remain local. This helper does not replace signed-in playback QA.
+
 The Gradle connected-test runner uninstalls both tested APKs by default (`uninstall_after_test: true`). An initial picker test run removed the development app's local data. Do not use that default workflow on a configured phone again. Assemble the app/test APKs without connected execution, install with `adb install -r`, and invoke the specific test class using `adb shell am instrument` without any clear-data or uninstall step. Verify app retention afterward. Obtain a protected local backup of development app data before any future test workflow that can delete or replace data. Never experiment with the user's active book, _It_.
 
 ## Validation

@@ -5,7 +5,6 @@ import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -20,8 +19,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
+import com.stillshelf.app.core.model.AppThemeColorSource
+import com.stillshelf.app.core.model.AppThemeSelection
 
-private val LightColors = lightColorScheme(
+internal val ClassicLightColors = lightColorScheme(
     primary = StillShelfPrimary,
     onPrimary = StillShelfOnPrimary,
     secondary = StillShelfSecondary,
@@ -35,7 +36,7 @@ private val LightColors = lightColorScheme(
     outline = StillShelfOutline
 )
 
-private val DarkColors = darkColorScheme(
+internal val ClassicDarkColors = darkColorScheme(
     primary = StillShelfOnPrimary,
     onPrimary = StillShelfPrimary,
     secondary = StillShelfSecondary,
@@ -60,30 +61,26 @@ val LocalMaterialDesignEnabled = staticCompositionLocalOf { false }
 @Composable
 fun StillShelfTheme(
     themeMode: AppThemeMode,
-    materialDesignEnabled: Boolean,
+    selection: AppThemeSelection,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val definition = AppThemeRegistry.definition(selection.preset)
+    val materialDesignEnabled = definition.surfaceTreatment == AppSurfaceTreatment.Tonal
     val darkTheme = when (themeMode) {
         AppThemeMode.FollowSystem -> isSystemInDarkTheme()
         AppThemeMode.Light -> false
         AppThemeMode.Dark -> true
     }
-    val baseColorScheme = when {
-        materialDesignEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+    val wallpaperColors = when {
+        selection.colorSource == AppThemeColorSource.Wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
 
-        materialDesignEnabled -> if (darkTheme) DarkColors else LightColors
-        darkTheme -> DarkColors
-        else -> LightColors
+        else -> null
     }
-    val colorScheme = if (materialDesignEnabled) {
-        baseColorScheme.withPronouncedSectionSurfaces(darkTheme = darkTheme)
-    } else {
-        baseColorScheme.withNonMaterialSectionSurfaces(darkTheme = darkTheme)
-    }
+    val colorScheme = resolveAppThemeColors(selection, darkTheme, wallpaperColors)
     if (!view.isInEditMode) {
         SideEffect {
             val activity = view.context as? Activity ?: return@SideEffect
@@ -102,12 +99,34 @@ fun StillShelfTheme(
             activity.window.navigationBarColor = navigationBarColor.toArgb()
         }
     }
-    CompositionLocalProvider(LocalMaterialDesignEnabled provides materialDesignEnabled) {
+    CompositionLocalProvider(
+        LocalMaterialDesignEnabled provides materialDesignEnabled,
+        LocalAppThemeDefinition provides definition
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = StillShelfTypography,
+            typography = definition.typography,
+            shapes = definition.materialShapes,
             content = content
         )
+    }
+}
+
+/** Platform-independent resolution also used by previews; null wallpaper colors means unavailable. */
+internal fun resolveAppThemeColors(
+    selection: AppThemeSelection,
+    darkTheme: Boolean,
+    wallpaperColors: ColorScheme? = null
+): ColorScheme {
+    val definition = AppThemeRegistry.definition(selection.preset)
+    val base = if (selection.colorSource == AppThemeColorSource.Wallpaper && wallpaperColors != null) {
+        wallpaperColors
+    } else {
+        if (darkTheme) definition.darkColors else definition.lightColors
+    }
+    return when (definition.surfaceTreatment) {
+        AppSurfaceTreatment.Classic -> base.withNonMaterialSectionSurfaces(darkTheme)
+        AppSurfaceTreatment.Tonal -> base.withPronouncedSectionSurfaces(darkTheme)
     }
 }
 

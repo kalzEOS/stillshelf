@@ -313,6 +313,7 @@ import com.stillshelf.app.ui.screens.SettingsServerOption
 import com.stillshelf.app.ui.screens.ToggleSectionItem
 import com.stillshelf.app.ui.theme.AppThemeMode
 import com.stillshelf.app.ui.theme.LocalMaterialDesignEnabled
+import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.cos
@@ -1144,8 +1145,9 @@ fun NavidromeAppRoute(
                         modifier = Modifier.weight(1f)
                     )
                     if (currentRoute != NavidromeRoute.HOME) {
-                        val homeBubbleShape = RoundedCornerShape(24.dp)
-                        val homeBubbleBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)
+                        val geometry = LocalAppThemeDefinition.current.geometry
+                        val homeBubbleShape = geometry.navigation
+                        val homeBubbleBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = geometry.borderOpacity)
                         Spacer(modifier = Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
@@ -1162,7 +1164,7 @@ fun NavidromeAppRoute(
                                         color = MaterialTheme.colorScheme.surface,
                                         shape = homeBubbleShape
                                     )
-                                    .border(width = 1.5.dp, color = homeBubbleBorderColor, shape = homeBubbleShape)
+                                    .border(width = geometry.navigationBorderWidth, color = homeBubbleBorderColor, shape = homeBubbleShape)
                                     .clickable(onClick = ::navigateHome),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -11151,8 +11153,9 @@ private fun NavidromeMiniPlayerBar(
 ) {
     val track = state.currentTrack ?: return
     val isRadio = remember(track.id) { track.id.startsWith("radio:") }
-    val shape = RoundedCornerShape(24.dp)
-    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)
+    val geometry = LocalAppThemeDefinition.current.geometry
+    val shape = geometry.miniPlayer
+    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = geometry.borderOpacity)
     val progressColor = MaterialTheme.colorScheme.primary
     val transportButtonWidth = 32.dp
     val transportButtonHeight = 48.dp
@@ -11172,7 +11175,7 @@ private fun NavidromeMiniPlayerBar(
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
-            .border(width = 1.5.dp, color = borderColor, shape = shape)
+            .border(width = geometry.miniPlayerBorderWidth, color = borderColor, shape = shape)
             .clickable(onClick = onOpenPlayer)
     ) {
         Row(

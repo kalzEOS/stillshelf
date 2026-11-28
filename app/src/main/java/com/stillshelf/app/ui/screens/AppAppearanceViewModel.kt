@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stillshelf.app.core.datastore.SessionPreferences
 import com.stillshelf.app.core.model.BackendProvider
+import com.stillshelf.app.core.model.AppThemeSelection
 import com.stillshelf.app.core.model.NavidromeContinuousPlaybackMode
 import com.stillshelf.app.ui.theme.AppThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,6 +21,8 @@ data class AppAppearanceUiState(
     val navidromeThemeMode: AppThemeMode = AppThemeMode.FollowSystem,
     val materialDesignEnabled: Boolean = false,
     val navidromeMaterialDesignEnabled: Boolean = false,
+    val appThemeSelection: AppThemeSelection = AppThemeSelection(),
+    val navidromeThemeSelection: AppThemeSelection = AppThemeSelection(),
     val navidromeImmersivePlayerEnabled: Boolean = false,
     val navidromeKeepScreenOnForLyrics: Boolean = false,
     val navidromeContinuousPlaybackEnabled: Boolean = false,
@@ -27,6 +30,9 @@ data class AppAppearanceUiState(
     val immersivePlayerEnabled: Boolean = false,
     val playerBottomToolsStyle: String = "dock"
 ) {
+    fun themeSelectionForBackend(selectedBackend: BackendProvider?): AppThemeSelection =
+        if (selectedBackend == BackendProvider.NAVIDROME) navidromeThemeSelection else appThemeSelection
+
     fun themeModeForBackend(selectedBackend: BackendProvider?): AppThemeMode {
         return if (selectedBackend == BackendProvider.NAVIDROME) {
             navidromeThemeMode
@@ -60,6 +66,8 @@ class AppAppearanceViewModel @Inject constructor(
                         navidromeThemeMode = parseThemeMode(state.navidromeThemeMode),
                         materialDesignEnabled = state.materialDesignEnabled,
                         navidromeMaterialDesignEnabled = state.navidromeMaterialDesignEnabled,
+                        appThemeSelection = state.appThemeSelection,
+                        navidromeThemeSelection = state.navidromeThemeSelection,
                         navidromeImmersivePlayerEnabled = state.navidromeImmersivePlayerEnabled,
                         navidromeKeepScreenOnForLyrics = state.navidromeKeepScreenOnForLyrics,
                         navidromeContinuousPlaybackEnabled = state.navidromeContinuousPlaybackEnabled,
@@ -79,6 +87,10 @@ class AppAppearanceViewModel @Inject constructor(
         viewModelScope.launch {
             sessionPreferences.setAppThemeMode(mode.toPreferenceValue())
         }
+    }
+
+    fun setThemeSelection(backend: BackendProvider, selection: AppThemeSelection) {
+        viewModelScope.launch { sessionPreferences.setThemeSelection(backend, selection) }
     }
 
     fun setNavidromeThemeMode(mode: AppThemeMode) {

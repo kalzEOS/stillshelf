@@ -27,7 +27,7 @@ fun StillShelfApp() {
     val startupUpdatePrompt by startupViewModel.startupUpdatePrompt.collectAsStateWithLifecycle()
     StillShelfTheme(
         themeMode = appearance.themeModeForBackend(rootUiState.selectedBackend),
-        materialDesignEnabled = appearance.materialDesignEnabledForBackend(rootUiState.selectedBackend)
+        selection = appearance.themeSelectionForBackend(rootUiState.selectedBackend)
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),

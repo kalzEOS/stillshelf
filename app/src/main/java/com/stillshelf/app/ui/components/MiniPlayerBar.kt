@@ -43,6 +43,7 @@ import com.stillshelf.app.core.util.progressPresentation
 import kotlin.math.cos
 import kotlin.math.sin
 import com.stillshelf.app.ui.common.rememberCoverImageModel
+import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -62,8 +63,9 @@ fun MiniPlayerBar(
         !state.errorMessage.isNullOrBlank() -> state.errorMessage
         else -> "Choose a book to start."
     }
-    val shape = RoundedCornerShape(24.dp)
-    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)
+    val geometry = LocalAppThemeDefinition.current.geometry
+    val shape = geometry.miniPlayer
+    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = geometry.borderOpacity)
     val frostedFill = MaterialTheme.colorScheme.surface
     val outerHorizontalPadding = if (compactMode) 3.dp else 8.dp
     val rowHorizontalPadding = if (compactMode) 8.dp else 10.dp
@@ -80,7 +82,7 @@ fun MiniPlayerBar(
             .padding(horizontal = outerHorizontalPadding, vertical = 4.dp)
             .clip(shape)
             .background(frostedFill)
-            .border(width = 1.5.dp, color = borderColor, shape = shape)
+            .border(width = geometry.miniPlayerBorderWidth, color = borderColor, shape = shape)
             .clickable(onClick = onClick),
     ) {
         Row(

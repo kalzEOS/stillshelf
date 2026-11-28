@@ -39,6 +39,17 @@ def tests_passed(output):
     )
 
 
+def playback_is_active(sessions, audio):
+    # Released/inactive sessions may retain an old PLAYING state. Actual audio still takes priority.
+    for session in sessions.split("package=")[1:]:
+        if re.search(r"^\s*active=true\s*$", session, re.MULTILINE) and re.search(
+            r"state=(?:PLAYING\(3\)|3)(?:,|\s)", session
+        ):
+            return True
+    current_audio = audio.split("### Playback activity", 1)[0]
+    return bool(re.search(r"^.*AudioPlaybackConfiguration\b.*\bstate:started\b", current_audio, re.MULTILINE))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial")
@@ -66,7 +77,8 @@ def main():
 
     # This runner is for readonly mocked-view-model theme tests. Do not interrupt listening.
     sessions = adb("shell", "dumpsys", "media_session")
-    if re.search(r"state=(?:PLAYING\(3\)|3)(?:,|\s)", sessions):
+    audio = adb("shell", "dumpsys", "audio")
+    if playback_is_active(sessions, audio):
         raise RuntimeError("Pause active playback before running isolated UI tests.")
     adb("shell", "am", "force-stop", PACKAGE)
     backup_dir = Path(tempfile.mkdtemp(prefix="stillshelf-theme-test-"))  # mode 0700

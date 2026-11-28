@@ -1,5 +1,9 @@
 package com.stillshelf.app.ui.screens
 
+import com.stillshelf.app.ui.theme.appSheetShape
+import com.stillshelf.app.ui.theme.appControlShape
+import com.stillshelf.app.ui.theme.ThemedBottomSheet as ModalBottomSheet
+import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import com.stillshelf.app.ui.theme.ThemedCardRow
 import com.stillshelf.app.ui.theme.themedCardContainer
 import android.app.Activity
@@ -124,7 +128,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import com.stillshelf.app.ui.theme.ThemedCard as Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.stillshelf.app.ui.components.AppDropdownMenu
 import com.stillshelf.app.ui.components.AppDropdownMenuItem
@@ -137,7 +140,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -7920,7 +7922,7 @@ fun PlayerScreen(
     } else if (appearanceUiState.materialDesignEnabled) {
         materialProgressAccent
     } else {
-        MaterialTheme.colorScheme.onSurface
+        MaterialTheme.colorScheme.onBackground
     }
     val menuItemTextColor = MaterialTheme.colorScheme.onSurface
     val bottomToolsPrimaryColor = if (immersiveEnabled) {
@@ -8068,9 +8070,11 @@ fun PlayerScreen(
     } else {
         MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
     }
-    val primaryTextColor = if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onSurface
+    val primaryTextColor = if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onBackground
     val secondaryTextColor = if (immersiveEnabled) {
         Color.White.copy(alpha = 0.72f)
+    } else if (MaterialTheme.colorScheme.onBackground != MaterialTheme.colorScheme.onSurface) {
+        MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f)
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -8170,7 +8174,7 @@ fun PlayerScreen(
         modifier = Modifier
             .fillMaxSize()
             .offset { IntOffset(x = 0, y = playerDragOffsetPx.roundToInt()) }
-            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            .clip(appSheetShape(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)))
             .draggable(
                 state = verticalDragState,
                 orientation = androidx.compose.foundation.gestures.Orientation.Vertical,
@@ -8486,12 +8490,12 @@ fun PlayerScreen(
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .clip(CircleShape)
+                        .clip(appControlShape(CircleShape))
                         .background(mainPlayButtonContainer)
                         .border(
                             width = if (mainPlayButtonBorderColor.alpha > 0f) 1.dp else 0.dp,
                             color = mainPlayButtonBorderColor,
-                            shape = CircleShape
+                            shape = appControlShape(CircleShape)
                         )
                         .clickable(
                             enabled = !playbackUiState.isLoading,
@@ -9699,7 +9703,7 @@ private fun PlayerBottomToolItem(
         else -> 11.5.sp
     }
     val primaryValueColor = if (isHighlighted) primaryColor else primaryColor.copy(alpha = 0.96f)
-    val itemShape = RoundedCornerShape(14.dp)
+    val itemShape = appControlShape(RoundedCornerShape(14.dp))
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressedContainerColor = if (isPressed) {
@@ -9987,7 +9991,7 @@ private fun PlayerTimerRunningBadge(
     } else {
         0f
     }
-    val chipShape = RoundedCornerShape(999.dp)
+    val chipShape = appControlShape(RoundedCornerShape(999.dp))
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val chipContainer = if (useAccentBackground) {
         if (materialDesignEnabled) {
@@ -10180,7 +10184,7 @@ private fun PlayerTimerSheet(
     var pickerHours by remember { mutableStateOf(customMinutes / 60) }
     var pickerMinutes by remember { mutableStateOf(customMinutes % 60) }
     val hapticFeedback = LocalHapticFeedback.current
-    val buttonShape = RoundedCornerShape(10.dp)
+    val buttonShape = appControlShape(RoundedCornerShape(10.dp))
 
     Column(
         modifier = Modifier
@@ -10443,7 +10447,7 @@ private fun PlayerSpeedSheet(
     val normalizedSoftTone = softToneLevel.coerceIn(0f, 1f)
     val normalizedBoost = boostLevel.coerceIn(0f, 1f)
     val sliderSteps = (((PlayerSpeedMax - PlayerSpeedMin) / PlayerSpeedStep).toInt() - 1).coerceAtLeast(0)
-    val buttonShape = RoundedCornerShape(12.dp)
+    val buttonShape = appControlShape(RoundedCornerShape(12.dp))
     val selectedButtonColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
     val selectedButtonBorder = MaterialTheme.colorScheme.primary.copy(alpha = 0.56f)
     val defaultSubLabelColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
@@ -10641,7 +10645,7 @@ private fun PlayerEffectSlot(
         modifier = modifier
             .padding(horizontal = 8.dp)
             .height(54.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(appControlShape(RoundedCornerShape(12.dp)))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center

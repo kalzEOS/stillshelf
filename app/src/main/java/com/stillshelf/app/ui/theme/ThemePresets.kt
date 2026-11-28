@@ -39,6 +39,8 @@ internal fun midnightTheme() = AppThemeDefinition(
         card = RoundedCornerShape(3.dp), settingsGroup = RoundedCornerShape(3.dp),
         artwork = RoundedCornerShape(2.dp), miniPlayer = RoundedCornerShape(4.dp),
         navigation = CutCornerShape(7.dp), miniPlayerBorderWidth = 1.dp,
+        control = CutCornerShape(4.dp), playerPanel = RoundedCornerShape(4.dp),
+        dialog = RoundedCornerShape(6.dp), sheet = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp),
         navigationBorderWidth = 1.dp, borderOpacity = 0.8f
     ),
     typography = typography(FontFamily.Monospace, FontWeight.SemiBold),
@@ -56,6 +58,8 @@ internal fun nordTheme() = AppThemeDefinition(
         card = RoundedCornerShape(14.dp), settingsGroup = RoundedCornerShape(20.dp),
         artwork = RoundedCornerShape(10.dp), miniPlayer = RoundedCornerShape(30.dp),
         navigation = RoundedCornerShape(30.dp), miniPlayerBorderWidth = 0.5.dp,
+        control = RoundedCornerShape(18.dp), playerPanel = RoundedCornerShape(24.dp),
+        dialog = RoundedCornerShape(24.dp), sheet = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         navigationBorderWidth = 0.5.dp, borderOpacity = 0.3f
     ),
     typography = typography(FontFamily.SansSerif, FontWeight.Medium).let {
@@ -76,6 +80,8 @@ internal fun warmVintageTheme() = AppThemeDefinition(
         card = RoundedCornerShape(6.dp), settingsGroup = RoundedCornerShape(8.dp),
         artwork = RoundedCornerShape(3.dp), miniPlayer = RoundedCornerShape(8.dp),
         navigation = RoundedCornerShape(8.dp), miniPlayerBorderWidth = 2.dp,
+        control = RoundedCornerShape(6.dp), playerPanel = RoundedCornerShape(8.dp),
+        dialog = RoundedCornerShape(8.dp), sheet = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
         navigationBorderWidth = 2.dp, borderOpacity = 0.8f
     ),
     typography = typography(FontFamily.Serif, FontWeight.SemiBold),

@@ -19,6 +19,10 @@ data class AppThemeGeometry(
     val artwork: Shape = RoundedCornerShape(8.dp),
     val miniPlayer: Shape = RoundedCornerShape(24.dp),
     val navigation: Shape = RoundedCornerShape(24.dp),
+    val control: Shape = RoundedCornerShape(18.dp),
+    val playerPanel: Shape = RoundedCornerShape(28.dp),
+    val dialog: Shape = RoundedCornerShape(28.dp),
+    val sheet: Shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     val miniPlayerBorderWidth: Dp = 1.5.dp,
     val navigationBorderWidth: Dp = 1.5.dp,
     val borderOpacity: Float = 0.72f
@@ -60,4 +64,16 @@ object AppThemeRegistry {
 
 val LocalAppThemeDefinition = staticCompositionLocalOf {
     AppThemeRegistry.definition(AppThemePreset.Classic)
+}
+
+/** The single resolved appearance supplied at the root; backend preference ownership stays outside UI. */
+@Immutable
+data class ResolvedAppTheme(
+    val definition: AppThemeDefinition,
+    val colors: ColorScheme,
+    val dark: Boolean
+)
+
+val LocalResolvedAppTheme = staticCompositionLocalOf {
+    ResolvedAppTheme(AppThemeRegistry.definition(AppThemePreset.Classic), ClassicLightColors, false)
 }

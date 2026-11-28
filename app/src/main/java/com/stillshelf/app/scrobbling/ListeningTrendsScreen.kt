@@ -1,5 +1,8 @@
 package com.stillshelf.app.scrobbling
 
+import com.stillshelf.app.ui.components.AppDropdownMenu as DropdownMenu
+import com.stillshelf.app.ui.components.AppDropdownMenuItem as DropdownMenuItem
+
 import com.stillshelf.app.ui.theme.ThemedCardSurface
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*

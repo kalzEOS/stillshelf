@@ -7,9 +7,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.*
 import com.stillshelf.app.ui.theme.ThemedCard as Card
 import androidx.compose.runtime.*
@@ -20,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -76,7 +79,7 @@ fun ThemesStylesScreen(
                             SectionLabel("THEME PRESETS")
                             BoxWithConstraints {
                                 val columns = if (maxWidth >= 280.dp && LocalDensity.current.fontScale < 1.4f) 2 else 1
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     AppThemeRegistry.definitions.chunked(columns).forEach { row ->
                                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                             row.forEach { definition ->
@@ -98,7 +101,7 @@ fun ThemesStylesScreen(
                     HorizontalDivider()
                     SectionLabel("DISPLAY MODE")
                     // Wrapping also accommodates large font sizes and translated labels.
-                    Column {
+                    Column(Modifier.selectableGroup()) {
                         listOf(AppThemeMode.FollowSystem to "System", AppThemeMode.Light to "Light", AppThemeMode.Dark to "Dark")
                             .forEach { (value, label) ->
                                 ChoiceRow(label, mode == value) { viewModel.setBackendThemeMode(backend, value) }
@@ -111,7 +114,7 @@ fun ThemesStylesScreen(
                         Text("Material uses your phone's wallpaper palette by default.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Column {
+                    Column(Modifier.selectableGroup()) {
                         ChoiceRow("Theme colors", selection.colorSource == AppThemeColorSource.Theme) {
                             viewModel.setThemeColorSource(backend, AppThemeColorSource.Theme)
                         }
@@ -184,7 +187,7 @@ internal fun ThemePresetPreview(
     ) {
         MaterialTheme(colorScheme = colors, typography = definition.typography, shapes = definition.materialShapes) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Library", style = MaterialTheme.typography.titleMedium, color = colors.onBackground,
+                Text("Library", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium, color = colors.onBackground,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 repeat(3) { index ->
                     Surface(shape = geometry.card, color = colors.surfaceContainerHigh,
@@ -212,6 +215,12 @@ internal fun ThemePresetPreview(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(definition.displayName, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
                         color = colors.onBackground, maxLines = 2)
+                    Surface(shape = geometry.navigation, color = appSurfaceColor(definition.navigationSurface),
+                        border = BorderStroke(geometry.navigationBorderWidth, colors.outline.copy(alpha = geometry.borderOpacity))) {
+                        Icon(Icons.Filled.Home, null, tint = appSurfaceContentColor(definition.navigationSurface),
+                            modifier = Modifier.padding(4.dp).size(16.dp))
+                    }
+                    Spacer(Modifier.width(6.dp))
                     if (selected) Icon(Icons.Filled.CheckCircle, null, tint = colors.onBackground, modifier = Modifier.size(20.dp))
                 }
             }

@@ -1,6 +1,6 @@
 package com.stillshelf.app.ui.components
 
-import androidx.compose.material3.AlertDialog
+import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable

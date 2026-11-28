@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+enum class AppPanelShape { Card, Player, Control }
+
 /** Card frame for custom containers. Pair text-bearing rows with [ThemedCardRow] for readable ink. */
 @Composable
 fun Modifier.themedCardContainer(
@@ -74,12 +76,17 @@ fun ThemedCardSurface(
     tonalElevation: Dp = 0.dp,
     shadowElevation: Dp = 0.dp,
     semanticBorder: Boolean = false,
+    shapeRole: AppPanelShape = AppPanelShape.Card,
     content: @Composable () -> Unit
 ) {
     val definition = LocalAppThemeDefinition.current
     Surface(
         modifier = modifier,
-        shape = if (definition.preserveLegacyStyling) shape else definition.geometry.card,
+        shape = if (definition.preserveLegacyStyling) shape else when (shapeRole) {
+            AppPanelShape.Card -> definition.geometry.card
+            AppPanelShape.Player -> definition.geometry.playerPanel
+            AppPanelShape.Control -> definition.geometry.control
+        },
         color = color, contentColor = contentColor,
         border = themedCardBorder(border, semanticBorder),
         tonalElevation = if (definition.preserveLegacyStyling) tonalElevation else 0.dp,

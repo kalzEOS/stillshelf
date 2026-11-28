@@ -2,6 +2,22 @@
 
 Status: foundation, picker/custom colors, Midnight, Nord, Warm Vintage, and shared component styling are implemented in tested milestones targeting `beta` only. Signed-in backend integration checks and the remaining styling audit are pending; no beta release has been published.
 
+### Latest checkpoint and stopping point
+
+At the user's request, stop after the player/overlay checkpoint; **the full main plan is not yet declared complete**. Work remains in the coverage/accessibility/device matrix and section 6.1. No release is authorized by this checkpoint.
+
+- [x] Add semantic control, full-player panel, dialog and sheet shapes to each preset definition.
+- [x] Apply those roles to the full-player/queue/lyrics panels and representative playback controls, retaining immersive contrast and Classic/Material geometry.
+- [x] Route all 80 standard alert dialogs, 9 modal bottom sheets and 3 remaining native dropdowns through shared adapters; preserve confirmation/dismissal actions, sheet state, gestures and insets.
+- [x] Supply one immutable resolved theme at the root; correct custom background/surface contrast in player labels and system-bar icon selection.
+- [x] Include navigation styling in preset previews, group radio selections and exclude decorative preview headings from accessibility labels.
+- [x] Validate 748 GitHub unit tests, 20 targeted F-Droid preference/theme tests, and both debug APK builds.
+- [x] Compare lint with detached pre-theme beta commit `b7fc3d1`: both report 360 errors / 71 warnings. No new code finding; only the externally reported available Gradle version differed between runs. Existing lint failures remain a separate repository issue.
+- [x] Finish the final device suite: 10 UI tests pass, including all-preset dialog actions, sheet Back dismissal and fixture music-player transport/custom contrast. The installed app/preferences are retained.
+- [x] Spot-check the signed-in paused _Desperation_ player and speed sheet under Nord; dismiss without changing speed, progress or playback.
+
+Resume with: reconcile completed architecture/preferences checkboxes below against their existing tests, finish remaining main-plan validation (including landscape and signed-in playback/theme switching), then continue the compliance inventory with tester issue lists. Frosted glass remains deferred. Include the Flat/Buttons/Slim player-tool variants and dense list spacing in the polish sweep. Do not restart completed foundation or picker work, and never alter _It_'s progress.
+
 ## Goal
 
 Give Audiobookshelf (ABS) and Navidrome (NV) distinctive, coordinated themes. Presets should change the app's visual character through typography, shapes, surfaces, backgrounds, mini-player treatment, and navigation appearance—not merely recolor the same interface.

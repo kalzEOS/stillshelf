@@ -2,6 +2,11 @@
 
 package com.stillshelf.app.ui.screens.navidrome
 
+import com.stillshelf.app.ui.theme.AppPanelShape
+import com.stillshelf.app.ui.theme.ThemedCardSurface
+import com.stillshelf.app.ui.theme.appControlShape
+import com.stillshelf.app.ui.theme.ThemedBottomSheet as ModalBottomSheet
+import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import com.stillshelf.app.ui.theme.ThemedCardRow
 import com.stillshelf.app.ui.theme.themedCardContainer
 import androidx.compose.foundation.selection.selectable
@@ -161,7 +166,6 @@ import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.AlertDialog
 import com.stillshelf.app.ui.theme.ThemedCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -169,7 +173,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -8124,7 +8127,7 @@ private fun EditButton(
     label: String,
     onClick: () -> Unit
 ) {
-    Surface(
+    ThemedCardSurface(shapeRole = AppPanelShape.Control,
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 2.dp,
@@ -8198,7 +8201,7 @@ private fun RoundIconButton(
     contentDescription: String,
     onClick: () -> Unit
 ) {
-    Surface(
+    ThemedCardSurface(shapeRole = AppPanelShape.Control,
         modifier = Modifier.clickable(onClick = onClick),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
@@ -11083,7 +11086,7 @@ private fun PillActionButton(
 ) {
     val containerColor = MaterialTheme.colorScheme.tertiaryContainer
     val contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-    Surface(
+    ThemedCardSurface(shapeRole = AppPanelShape.Control,
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         color = containerColor,
@@ -11292,7 +11295,7 @@ private fun NavidromeMiniPlayerBar(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-private fun NavidromeExpandedPlayerSheet(
+internal fun NavidromeExpandedPlayerSheet(
     state: NavidromePlayerState,
     lyricsUiState: NavidromeLyricsUiState,
     onDismiss: () -> Unit,
@@ -11459,7 +11462,7 @@ private fun NavidromeExpandedPlayerSheet(
     } else {
         MaterialTheme.colorScheme.surface
     }
-    val primaryTextColor = if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onBackground
+    val primaryTextColor = if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onSurface
     val secondaryTextColor = if (immersiveEnabled) {
         Color.White.copy(alpha = 0.78f)
     } else {
@@ -11511,7 +11514,7 @@ private fun NavidromeExpandedPlayerSheet(
         (view.parent as? DialogWindowProvider)?.window
             ?: (view.context as? Activity)?.window
     }
-    DisposableEffect(sheetWindow, view, immersiveEnabled, currentColorScheme.surface) {
+    DisposableEffect(sheetWindow, view, immersiveEnabled, currentColorScheme.surface, playerBackgroundColor) {
         val window = sheetWindow
         if (window == null) {
             onDispose { }
@@ -11532,7 +11535,7 @@ private fun NavidromeExpandedPlayerSheet(
             }
             @Suppress("DEPRECATION")
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
-            insetsController.isAppearanceLightNavigationBars = currentColorScheme.surface.luminance() > 0.5f
+            insetsController.isAppearanceLightNavigationBars = playerBackgroundColor.luminance() > 0.5f
             onDispose {
                 @Suppress("DEPRECATION")
                 window.statusBarColor = if (immersiveEnabled) {
@@ -11724,7 +11727,7 @@ private fun NavidromeExpandedPlayerSheet(
             val playPauseButton: @Composable () -> Unit = {
                 Surface(
                     modifier = Modifier.size(transportButtonSize),
-                    shape = CircleShape,
+                    shape = appControlShape(CircleShape),
                     color = transportButtonColor,
                     border = BorderStroke(1.dp, transportButtonBorderColor),
                     tonalElevation = 4.dp
@@ -11854,7 +11857,7 @@ private fun NavidromeExpandedPlayerSheet(
             }
             val barBorderColor = toolButtonBorderColor
             val seekButtonTint = if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onSurface
-            Surface(
+            ThemedCardSurface(shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 10.dp)
@@ -11908,7 +11911,7 @@ private fun NavidromeExpandedPlayerSheet(
                                 tint = seekButtonTint
                             )
                             Surface(
-                                shape = CircleShape,
+                                shape = appControlShape(CircleShape),
                                 color = transportButtonColor,
                                 border = BorderStroke(1.dp, transportButtonBorderColor),
                                 modifier = Modifier.size(40.dp)
@@ -11952,6 +11955,7 @@ private fun NavidromeExpandedPlayerSheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 NavidromePlayerToolButton(
+                    preserveContrast = immersiveEnabled,
                     modifier = Modifier.weight(1f),
                     icon = outputIcon,
                     label = outputLabel,
@@ -11964,6 +11968,7 @@ private fun NavidromeExpandedPlayerSheet(
                     }
                 )
                 NavidromePlayerToolButton(
+                    preserveContrast = immersiveEnabled,
                     modifier = Modifier.weight(1f),
                     icon = Icons.Outlined.QueueMusic,
                     label = if (showQueue) "Hide Queue" else "Queue",
@@ -12014,7 +12019,7 @@ private fun NavidromeExpandedPlayerSheet(
                     .width(coverSize)
                     .height(coverSize)
             ) {
-                val coverShape = RoundedCornerShape(24.dp)
+                val coverShape = LocalAppThemeDefinition.current.let { if (it.preserveLegacyStyling) RoundedCornerShape(24.dp) else it.geometry.artwork }
                 val fallbackIcon = if (isRadio) Icons.Outlined.GraphicEq else Icons.Outlined.Album
                 if (isRadio) {
                     Image(
@@ -12073,7 +12078,7 @@ private fun NavidromeExpandedPlayerSheet(
             }
         }
         val playerControlPanel: @Composable (Dp) -> Unit = { innerSpacing ->
-            Surface(
+            ThemedCardSurface(shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(28.dp),
                 color = toolButtonContainerColor,
@@ -12168,7 +12173,7 @@ private fun NavidromeExpandedPlayerSheet(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Surface(
+                ThemedCardSurface(shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
                     color = toolButtonContainerColor,
@@ -12710,7 +12715,7 @@ internal fun NavidromeLyricsSheetContent(
             ) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     // ########## NV lyrics header transport controls start ##########
-                    Surface(
+                    ThemedCardSurface(shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(top = 0.dp),
@@ -13089,9 +13094,10 @@ private fun NavidromePlayerToolButton(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     borderColor: Color = Color.Transparent,
+    preserveContrast: Boolean = false,
     onClick: () -> Unit
 ) {
-    Surface(
+    ThemedCardSurface(shapeRole = AppPanelShape.Control, semanticBorder = preserveContrast,
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         color = containerColor,

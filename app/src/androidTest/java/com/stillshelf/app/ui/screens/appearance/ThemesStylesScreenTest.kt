@@ -114,6 +114,94 @@ class ThemesStylesScreenTest {
         }
     }
 
+    @Test fun warningDialogsKeepCancelConfirmAndDismissBehaviorForEveryPreset() {
+        val preset = mutableStateOf(AppThemePreset.Classic)
+        val visible = mutableStateOf(true)
+        var confirmed = 0
+        var cancelled = 0
+        compose.setContent {
+            StillShelfTheme(AppThemeMode.Light, AppThemeSelection(preset.value)) {
+                if (visible.value) com.stillshelf.app.ui.theme.ThemedAlertDialog(
+                    onDismissRequest = { cancelled++; visible.value = false },
+                    title = { Text("Reset fixture progress?") },
+                    text = { Text("This is an isolated test. No library or playback state is connected.") },
+                    confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmed++; visible.value = false }) { Text("Reset fixture") } },
+                    dismissButton = { androidx.compose.material3.TextButton(onClick = { cancelled++; visible.value = false }) { Text("Cancel") } }
+                )
+            }
+        }
+        for ((index, value) in AppThemePreset.entries.withIndex()) {
+            compose.runOnIdle { preset.value = value; visible.value = true }
+            compose.onNodeWithText("Reset fixture progress?").assertIsDisplayed()
+            compose.onNodeWithText("Cancel").performClick()
+            compose.runOnIdle { assertEquals(index + 1, cancelled); assertEquals(index, confirmed); visible.value = true }
+            compose.onNodeWithText("Reset fixture").performClick()
+            compose.runOnIdle { assertEquals(index + 1, confirmed) }
+        }
+    }
+
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    @Test fun bottomSheetsRetainBackDismissalAcrossAllPresets() {
+        val preset = mutableStateOf(AppThemePreset.Classic)
+        val visible = mutableStateOf(true)
+        var dismissed = 0
+        compose.setContent {
+            StillShelfTheme(AppThemeMode.Light, AppThemeSelection(preset.value)) {
+                val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                if (visible.value) com.stillshelf.app.ui.theme.ThemedBottomSheet(
+                    sheetState = sheetState, onDismissRequest = { dismissed++; visible.value = false }
+                ) { Text("Fixture sheet", Modifier.padding(24.dp)) }
+            }
+        }
+        for ((index, value) in AppThemePreset.entries.withIndex()) {
+            compose.runOnIdle { preset.value = value; visible.value = true }
+            compose.onNodeWithText("Fixture sheet").assertIsDisplayed()
+            androidx.test.espresso.Espresso.pressBack()
+            compose.waitUntil(5_000) { dismissed == index + 1 }
+            compose.onNodeWithText("Fixture sheet").assertDoesNotExist()
+        }
+    }
+
+    @Test fun musicPlayerRendersEveryPresetAndKeepsTransportCallbacksWithoutAPlaybackService() {
+        val selection = mutableStateOf(AppThemeSelection())
+        val mode = mutableStateOf(AppThemeMode.Light)
+        var played = 0
+        val track = NavidromeTrack("theme-fixture", "A long fixture title for player layout", "Fixture artist", "Fixture album",
+            albumId = null, artistId = null, trackNumber = 1, durationSeconds = 180, coverUrl = null,
+            streamUrl = "about:blank", formatLabel = "FLAC", bitRateKbps = 900)
+        compose.setContent {
+            StillShelfTheme(mode.value, selection.value) {
+                com.stillshelf.app.ui.screens.navidrome.NavidromeExpandedPlayerSheet(
+                    state = NavidromePlayerState(currentTrack = track, queue = listOf(track), currentIndex = 0, positionMs = 20_000, durationMs = 180_000),
+                    lyricsUiState = com.stillshelf.app.ui.screens.navidrome.NavidromeLyricsUiState(),
+                    onDismiss = {}, onPrevious = {}, onPlayPause = { played++ }, onNext = {},
+                    onSeekForward = {}, onSeekBackward = {}, onSelectTrack = {}, onSeekTo = {},
+                    onRefreshAudioOutputs = {}, onSelectAudioOutput = {}, isFavorite = false,
+                    onToggleFavorite = { false }, onShowLyrics = {}, onDismissLyrics = {}, onClearLyricsCache = {},
+                    onLyricsModeChanged = {}, onRemoveFromQueueTrack = { false },
+                    materialDesignEnabled = com.stillshelf.app.ui.theme.LocalMaterialDesignEnabled.current
+                )
+            }
+        }
+        var expected = 0
+        for (preset in AppThemePreset.entries) for (display in listOf(AppThemeMode.Light, AppThemeMode.Dark)) {
+            compose.runOnIdle { selection.value = AppThemeSelection(preset); mode.value = display }
+            compose.onNodeWithText(track.title).assertIsDisplayed()
+            compose.onNodeWithContentDescription("Play").performClick()
+            expected++
+            compose.runOnIdle { assertEquals(expected, played) }
+        }
+        compose.runOnIdle {
+            selection.value = AppThemeSelection(AppThemePreset.WarmVintage, AppThemeColorSource.Custom,
+                AppThemeCustomColors(background = "#FFFFFF", surface = "#000000"))
+        }
+        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNodeWithText(track.title).performSemanticsAction(
+            androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult
+        ) { it(layouts) }
+        assertEquals(Color.White, layouts.single().layoutInput.style.color)
+    }
+
     @Test fun allCardContainersRenderThePresetBorderInsteadOfLegacyDecorativeBorders() {
         val preset = mutableStateOf(AppThemePreset.WarmVintage)
         var expected = Color.Transparent

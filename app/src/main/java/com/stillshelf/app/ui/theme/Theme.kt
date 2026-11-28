@@ -80,13 +80,16 @@ fun StillShelfTheme(
 
         else -> null
     }
-    val colorScheme = resolveAppThemeColors(selection, darkTheme, wallpaperColors)
+    val resolved = resolveAppTheme(selection, darkTheme, wallpaperColors)
+    val colorScheme = resolved.colors
     if (!view.isInEditMode) {
         SideEffect {
             val activity = view.context as? Activity ?: return@SideEffect
             val insetsController = WindowCompat.getInsetsController(activity.window, view)
-            val statusBarColor = colorScheme.surface
-            val navigationBarColor = if (materialDesignEnabled) {
+            // Edge-to-edge icons contrast with the app backdrop, not an unrelated custom card color.
+            val useBackdrop = !definition.preserveLegacyStyling || selection.colorSource == AppThemeColorSource.Custom
+            val statusBarColor = if (useBackdrop) colorScheme.background else colorScheme.surface
+            val navigationBarColor = if (useBackdrop) colorScheme.background else if (materialDesignEnabled) {
                 colorScheme.surfaceContainer
             } else {
                 colorScheme.surface
@@ -101,7 +104,8 @@ fun StillShelfTheme(
     }
     CompositionLocalProvider(
         LocalMaterialDesignEnabled provides materialDesignEnabled,
-        LocalAppThemeDefinition provides definition
+        LocalAppThemeDefinition provides definition,
+        LocalResolvedAppTheme provides resolved
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -111,6 +115,9 @@ fun StillShelfTheme(
         )
     }
 }
+
+internal fun resolveAppTheme(selection: AppThemeSelection, dark: Boolean, wallpaper: ColorScheme? = null) =
+    ResolvedAppTheme(AppThemeRegistry.definition(selection.preset), resolveAppThemeColors(selection, dark, wallpaper), dark)
 
 /** Platform-independent resolution also used by previews; null wallpaper colors means unavailable. */
 internal fun resolveAppThemeColors(

@@ -1,5 +1,6 @@
 package com.stillshelf.app.scrobbling
 
+import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import androidx.compose.foundation.layout.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.rememberScrollState

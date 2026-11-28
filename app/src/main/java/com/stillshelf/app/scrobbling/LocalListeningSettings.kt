@@ -1,5 +1,6 @@
 package com.stillshelf.app.scrobbling
 
+import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult

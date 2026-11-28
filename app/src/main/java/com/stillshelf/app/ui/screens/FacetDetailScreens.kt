@@ -1,5 +1,6 @@
 package com.stillshelf.app.ui.screens
 
+import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import com.stillshelf.app.ui.theme.ThemedCardRow
 import com.stillshelf.app.ui.theme.themedCardContainer
 import android.widget.Toast
@@ -51,7 +52,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import com.stillshelf.app.ui.components.AppDropdownMenu
 import com.stillshelf.app.ui.components.AppDropdownMenuItem
 import com.stillshelf.app.ui.components.ActionConfirmation
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton

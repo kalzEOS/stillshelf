@@ -23,6 +23,12 @@ The shared picker uses the same `StandardTopScreen` as Scrobbling & Statistics: 
 
 ## Adding presets
 
+`LocalResolvedAppTheme` now supplies the immutable resolved definition, color scheme and light/dark state at the root. `LocalAppThemeDefinition` remains available for semantic component styling. The geometry contract also includes `control`, `playerPanel`, `dialog` and `sheet`: Midnight has tight/cut controls and compact panels, Nord uses soft rounded panels, and Warm Vintage uses smaller editorial corners. The preset preview includes a navigation sample in addition to typography, rows and mini-player.
+
+`ThemedAlertDialog` and `ThemedBottomSheet` forward the original actions, properties, state, gestures and insets to Material components. They preserve legacy default shapes/colors and apply the new presets' geometry/outline. The source audit finds 80 alert-dialog and 9 sheet consumers using these adapters; the three remaining statistics dropdowns now use `AppDropdownMenu`. Full-screen statistics/lyrics Dialog windows remain page containers, rather than receiving an alert-dialog frame.
+
+Full-player/queue/lyrics panels use `ThemedCardSurface` with a player shape role; transport/tool controls use the control role. Explicit immersive borders/colors remain authoritative. Music-panel text uses surface ink; audiobook text on the player backdrop uses background ink, including opposing custom brightness. System-bar icon selection follows the actual custom/preset backdrop, consistent with [Android's edge-to-edge contrast guidance](https://developer.android.com/develop/ui/compose/system/setup-e2e).
+
 - Add a stable storage ID to `AppThemePreset` and register one complete definition.
 - Supply coordinated light/dark colors, typography, semantic shapes, and surface treatment. Registry coverage tests require one definition per preset.
 - Reference roles such as `geometry.miniPlayer` and `geometry.navigation` from components; do not compare preset IDs inside screens.
@@ -55,7 +61,13 @@ Use `rtk run env JAVA_HOME=/usr/lib/jvm/java-17-openjdk python3 scripts/test_the
 
 The Gradle connected-test runner uninstalls both tested APKs by default (`uninstall_after_test: true`). An initial picker test run removed the development app's local data. Do not use that default workflow on a configured phone again. Assemble the app/test APKs without connected execution, install with `adb install -r`, and invoke the specific test class using `adb shell am instrument` without any clear-data or uninstall step. Verify app retention afterward. Obtain a protected local backup of development app data before any future test workflow that can delete or replace data. Never experiment with the user's active book, _It_.
 
+The runner also distinguishes stale inactive PLAYING sessions from active sessions, and checks actual started audio players before stopping the app. Five runner unit tests cover device selection, instrumentation-result parsing, stale-session handling and real audio blocking. This does not authorize interrupting the user's listening.
+
 ## Validation
+
+Player/overlay checkpoint: 748 GitHub unit tests and 20 targeted F-Droid theme/preference tests pass; GitHub and F-Droid debug APKs assemble. Lint was compared with a detached pre-theme beta baseline (`b7fc3d1`): both have 360 errors / 71 warnings. Normalizing source paths shows no new code findings; only a remote Gradle-version availability warning changed. Lint therefore remains failing for existing repository issues, rather than being reported as passing.
+
+The final safe phone suite passes 10 UI tests: the prior seven, all-preset dialog Cancel/Confirm behavior, all-preset sheet Back dismissal, and fixture music-player rendering/transport callbacks in light/dark plus custom surface contrast. The fixture has no playback service. App retention and unchanged preference hashes are verified. A signed-in Nord _Desperation_ player/speed-sheet spot check left playback paused and speed/progress unchanged. Landscape and the broader live playback/theme-switching matrix remain for the next session; the user requested stopping at this checkpoint rather than declaring the whole main plan complete.
 
 Card/menu consistency checkpoint (2026-11-28): the full GitHub debug unit suite passes **748 tests**; targeted theme tests pass **16 per flavor**; both debug Kotlin variants compile and the GitHub app/test APKs assemble. The safe device runner passes **7 UI tests**, including rendered outlines for filled/outlined/Surface/custom-row containers, book-row navigation and collection-menu callbacks across all presets, and readable title ink with opposite custom background/surface brightness. The preference-file hash matches before/after; the app remains installed. The runner's own three host tests also pass.
 

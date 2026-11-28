@@ -1,6 +1,6 @@
 # Theme architecture: foundation
 
-The foundation and shared selection page/custom color controls are implemented. Midnight, Nord, and Warm Vintage follow after component migration.
+The foundation and shared selection page/custom color controls are implemented and merged into `beta`. Midnight, Nord, and Warm Vintage are implemented in the preset milestone.
 
 ## Resolution
 
@@ -29,7 +29,13 @@ Existing Material switches write the legacy flag and both new choices atomically
 
 ## Current migration coverage
 
-Both backends' mini-player outlines/shapes and home navigation controls now consume shared geometry with exactly their previous defaults. Standard Material colors, typography, and shapes come from the definition. Other explicitly styled cards, artwork, settings groups, and full-player components still need migration before distinctive presets are exposed. Semantic roles for cards, settings groups, and artwork are provided as the starting contract; this milestone does not claim complete screen coverage.
+Both backends' mini-player outlines, shapes, surface roles, artwork, and navigation controls consume shared definitions. Standard Material colors, typography, and shapes come from the definition. Shared Card consumers in 11 screen/statistics files now use `ThemedCard`: Classic/Material retain existing arguments, while new presets supply geometry, elevation, and default borders. Explicit borders remain authoritative so selected-item indicators are preserved. Both clickable and disabled-card behavior are covered by phone UI tests. New header controls use preset geometry while maintaining callbacks and accessible hit targets.
+
+Framed book covers and Navidrome album art use the artwork role without changing aspect ratio or scaling; circular artist images retain their intentional shape. Mini-player/navigation content colors follow their actual surface role, including custom palettes with opposing background/surface brightness. Remaining audit work includes bespoke full-player/lyrics surfaces, popup details, and individual fixed-radius elements that do not use the shared card/artwork/navigation components. This milestone does not claim that every decorative exception has been migrated.
+
+Preset identities are independent of color: Midnight uses technical headings, tight geometry and outlined flat panels; Nord uses softer geometry, raised cards and pill-like player/navigation containers; Warm Vintage uses serif headings, stronger framing and accent-tinted player/navigation panels. Midnight has black dark and crisp white light backgrounds. New definitions are covered by tests for distinct shapes/type/surface roles, coordinated palettes, and foreground contrast.
+
+The preset milestone passed the full GitHub debug unit suite (743 tests before the final player-surface regression case was added), followed by 16 targeted theme checks per flavor on the final implementation. Four phone UI tests pass via direct instrumentation: backend-specific selection, valid/invalid custom input and reset, all presets in light/dark plus 160% text scaling, and card/navigation click and disabled-state behavior. Ten preview captures were generated, with representative Midnight and Warm Vintage captures visually inspected for layout/contrast. A protected local backup was verified before direct testing, and the preference-file hash matched before/after. Actual signed-in backend navigation/playback checks remain pending; isolated picker tests use a mocked view model and do not cover server integration.
 
 The second milestone adds custom accent/background/surface colors, opaque RGB validation, derived foreground colors, persistence, and controls. Preset and color source updates use a DataStore transaction to avoid stale UI snapshots overwriting another choice.
 

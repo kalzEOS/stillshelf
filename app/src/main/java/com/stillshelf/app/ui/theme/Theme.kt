@@ -127,6 +127,7 @@ internal fun resolveAppThemeColors(
     val styled = when (definition.surfaceTreatment) {
         AppSurfaceTreatment.Classic -> base.withNonMaterialSectionSurfaces(darkTheme)
         AppSurfaceTreatment.Tonal -> base.withPronouncedSectionSurfaces(darkTheme)
+        AppSurfaceTreatment.Preset -> base
     }
     return if (selection.colorSource == AppThemeColorSource.Custom) styled.withCustomColors(selection.customColors) else styled
 }

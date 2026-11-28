@@ -160,7 +160,7 @@ import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
+import com.stillshelf.app.ui.theme.ThemedCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -314,6 +314,8 @@ import com.stillshelf.app.ui.screens.ToggleSectionItem
 import com.stillshelf.app.ui.theme.AppThemeMode
 import com.stillshelf.app.ui.theme.LocalMaterialDesignEnabled
 import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
+import com.stillshelf.app.ui.theme.appSurfaceColor
+import com.stillshelf.app.ui.theme.appSurfaceContentColor
 import com.stillshelf.app.core.model.BackendProvider
 import com.stillshelf.app.ui.screens.appearance.ThemesStylesScreen
 import kotlin.math.min
@@ -1163,7 +1165,7 @@ fun NavidromeAppRoute(
                                     .fillMaxSize()
                                     .clip(homeBubbleShape)
                                     .background(
-                                        color = MaterialTheme.colorScheme.surface,
+                                        color = appSurfaceColor(LocalAppThemeDefinition.current.navigationSurface),
                                         shape = homeBubbleShape
                                     )
                                     .border(width = geometry.navigationBorderWidth, color = homeBubbleBorderColor, shape = homeBubbleShape)
@@ -8216,18 +8218,7 @@ private fun CircleActionButton(
     contentDescription: String,
     onClick: () -> Unit
 ) {
-    IconButton(
-        modifier = Modifier
-            .size(42.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surface),
-        onClick = onClick
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription
-        )
-    }
+    com.stillshelf.app.ui.theme.ThemedNavigationButton(icon, contentDescription, onClick)
 }
 
 @Composable
@@ -11147,6 +11138,10 @@ private fun NavidromeMiniPlayerBar(
     val track = state.currentTrack ?: return
     val isRadio = remember(track.id) { track.id.startsWith("radio:") }
     val geometry = LocalAppThemeDefinition.current.geometry
+    val contentTint = appSurfaceContentColor(LocalAppThemeDefinition.current.miniPlayerSurface)
+    val secondaryTint = if (LocalAppThemeDefinition.current.miniPlayerSurface == com.stillshelf.app.ui.theme.AppSurfaceRole.Surface) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else contentTint.copy(alpha = 0.76f)
     val shape = geometry.miniPlayer
     val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = geometry.borderOpacity)
     val progressColor = MaterialTheme.colorScheme.primary
@@ -11167,7 +11162,7 @@ private fun NavidromeMiniPlayerBar(
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
+            .background(appSurfaceColor(LocalAppThemeDefinition.current.miniPlayerSurface))
             .border(width = geometry.miniPlayerBorderWidth, color = borderColor, shape = shape)
             .clickable(onClick = onOpenPlayer)
     ) {
@@ -11191,6 +11186,7 @@ private fun NavidromeMiniPlayerBar(
                 Text(
                     text = track.title,
                     style = MaterialTheme.typography.bodySmall,
+                    color = contentTint,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,
@@ -11206,7 +11202,7 @@ private fun NavidromeMiniPlayerBar(
                 Text(
                     text = track.artistName,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = secondaryTint,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -11217,7 +11213,7 @@ private fun NavidromeMiniPlayerBar(
                     .width(transportButtonWidth)
                     .height(transportButtonHeight)
             ) {
-                Icon(Icons.Outlined.SkipPrevious, contentDescription = "Previous")
+                Icon(Icons.Outlined.SkipPrevious, contentDescription = "Previous", tint = contentTint)
             }
             IconButton(
                 onClick = onPlayPause,
@@ -11262,7 +11258,7 @@ private fun NavidromeMiniPlayerBar(
                     .width(transportButtonWidth)
                     .height(transportButtonHeight)
             ) {
-                Icon(Icons.Outlined.SkipNext, contentDescription = "Next")
+                Icon(Icons.Outlined.SkipNext, contentDescription = "Next", tint = contentTint)
             }
         }
         if (resolvedDurationMs > 0) {
@@ -14116,6 +14112,8 @@ private fun AlbumArt(
     downloadProgressPercent: Int? = null,
     modifier: Modifier = Modifier
 ) {
+    val definition = LocalAppThemeDefinition.current
+    val artworkShape = if (definition.preserveLegacyStyling || shape == CircleShape) shape else definition.geometry.artwork
     Box(
         modifier = modifier
             .width(width)
@@ -14127,7 +14125,7 @@ private fun AlbumArt(
                 contentDescription = null,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(shape),
+                    .clip(artworkShape),
                 contentScale = contentScale
             )
         } else if (url.isNullOrBlank()) {
@@ -14135,7 +14133,7 @@ private fun AlbumArt(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(shape)
+                    .clip(artworkShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
@@ -14152,7 +14150,7 @@ private fun AlbumArt(
                 contentDescription = null,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(shape),
+                    .clip(artworkShape),
                 contentScale = contentScale
             )
         }

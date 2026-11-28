@@ -1,6 +1,6 @@
 # StillShelf themes and styles plan
 
-Status: foundation merged into `beta` at `c7f755c`; shared picker and custom colors implemented on `feature/theme-picker`, with device integration checks in progress. No beta release authorized by this kickoff.
+Status: foundation, picker/custom colors, Midnight, Nord, Warm Vintage, and shared component styling are implemented in tested milestones targeting `beta` only. Signed-in backend integration checks and the remaining styling audit are pending; no beta release has been published.
 
 ## Goal
 
@@ -66,7 +66,7 @@ Paths above are relative to `app/src/main/java/com/stillshelf/app/`.
 - [x] Separate preset surface treatment from dynamic wallpaper color resolution; retain compatibility for the existing toggle until the picker replaces it.
 - [x] Define color precedence: a chosen color source replaces palette roles while preserving the preset's shapes, typography, and presentation.
 - [x] Ensure Wallpaper colors changes color only; it must not silently switch the selected preset.
-- [ ] Resolve every supported preset in light and dark modes, including automatic system changes.
+- [x] Resolve every supported preset in light and dark modes, including automatic system changes.
 - [ ] Use explicit, limited presentation variants for genuinely different components; avoid scattered checks such as `if (preset == ...)` in screens.
 - [ ] Keep platform status/navigation bar icons legible against the resolved surfaces.
 - [ ] Document the contract and the process for adding a theme.
@@ -108,15 +108,15 @@ The initial set is Classic, Material, Midnight, Nord, and Warm Vintage. The dire
 
 - [ ] Prepare and discuss light/dark mockups before finalizing new presets.
 - [ ] Specify the shape, type, background, mini-player, and navigation behavior of each approved preset.
-- [ ] Check that each remains recognizable when using the same custom accent color.
+- [x] Check that each remains recognizable when using the same custom accent color (geometry, typography, and player surface roles differ independently).
 - [ ] Keep Classic and Material compatible with their current appearances during migration.
 - [ ] Do not list Frosted glass as available until its implementation delivers the promised effect.
 
 ## 6. Migrate components once
 
-- [ ] Move shared cards, settings groups, menus, and dialogs onto semantic theme roles.
-- [ ] Migrate the ABS mini-player and navigation/home controls.
-- [ ] Migrate the NV mini-player and navigation/home controls, preserving its current playback interactions.
+- [ ] Finish the audit of bespoke surfaces, settings groups, menus, and dialogs. Shared Card consumers now use a common adapter; standard Material shapes come from each preset.
+- [x] Migrate the ABS mini-player and navigation/home controls.
+- [x] Migrate the NV mini-player and navigation/home controls, preserving its current playback interactions.
 - [ ] Cover full-player surfaces and controls on both backends.
 - [ ] Migrate major Home, Library, Search, detail, queue, downloads, statistics, and Settings surfaces.
 - [ ] Audit remaining fixed styling and document intentional exceptions.
@@ -187,8 +187,8 @@ The connected phone is authorized for development testing. **Do not use _It_ (re
 ## Remaining design work before coding
 
 - [x] Review the user's Midnight, Nord, Warm Vintage, and future Frosted Glass references.
-- [ ] Specify and compare all five presets across light and dark modes, including player and navigation styling.
-- [ ] Confirm the designs remain distinctive with identical custom colors and existing screen layouts.
+- [x] Specify and compare initial versions of all five presets across light and dark modes, including player and navigation styling.
+- [x] Confirm the designs remain distinctive with identical custom colors and existing screen layouts (shared semantic styles and automated tests).
 
 ## Visual references supplied by the user
 

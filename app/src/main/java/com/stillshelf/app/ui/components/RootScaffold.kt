@@ -33,6 +33,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.stillshelf.app.ui.navigation.MainTab
 import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
+import com.stillshelf.app.ui.theme.appSurfaceColor
+import com.stillshelf.app.ui.theme.appSurfaceContentColor
 
 @Composable
 @Suppress("UNUSED_PARAMETER")
@@ -123,7 +125,7 @@ fun RootScaffold(
                                 .fillMaxSize()
                                 .clip(homeBubbleShape)
                                 .background(
-                                    color = MaterialTheme.colorScheme.surface,
+                                    color = appSurfaceColor(LocalAppThemeDefinition.current.navigationSurface),
                                     shape = homeBubbleShape
                                 )
                                 .border(width = geometry.navigationBorderWidth, color = homeBubbleBorderColor, shape = homeBubbleShape)
@@ -133,7 +135,7 @@ fun RootScaffold(
                             Icon(
                                 imageVector = Icons.Outlined.Home,
                                 contentDescription = "Home",
-                                tint = MaterialTheme.colorScheme.onSurface
+                                tint = appSurfaceContentColor(LocalAppThemeDefinition.current.navigationSurface)
                             )
                         }
                     }

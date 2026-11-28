@@ -24,7 +24,8 @@ data class AppThemeGeometry(
     val borderOpacity: Float = 0.72f
 )
 
-enum class AppSurfaceTreatment { Classic, Tonal }
+enum class AppSurfaceTreatment { Classic, Tonal, Preset }
+enum class AppSurfaceRole { Surface, Background, Raised, AccentContainer }
 
 @Immutable
 data class AppThemeDefinition(
@@ -35,14 +36,21 @@ data class AppThemeDefinition(
     val darkColors: ColorScheme = ClassicDarkColors,
     val geometry: AppThemeGeometry = AppThemeGeometry(),
     val typography: Typography = StillShelfTypography,
-    val materialShapes: Shapes = Shapes()
+    val materialShapes: Shapes = Shapes(),
+    val preserveLegacyStyling: Boolean = true,
+    val cardBorderWidth: Dp = 0.dp,
+    val cardBorderOpacity: Float = 0.4f,
+    val cardElevation: Dp = 0.dp,
+    val miniPlayerSurface: AppSurfaceRole = AppSurfaceRole.Surface,
+    val navigationSurface: AppSurfaceRole = AppSurfaceRole.Surface
 )
 
 /** One registration point for complete presets. Existing presets intentionally retain their styling. */
 object AppThemeRegistry {
     val definitions: List<AppThemeDefinition> = listOf(
         AppThemeDefinition(AppThemePreset.Classic, "Classic", AppSurfaceTreatment.Classic),
-        AppThemeDefinition(AppThemePreset.Material, "Material", AppSurfaceTreatment.Tonal)
+        AppThemeDefinition(AppThemePreset.Material, "Material", AppSurfaceTreatment.Tonal),
+        midnightTheme(), nordTheme(), warmVintageTheme()
     )
 
     fun definition(preset: AppThemePreset): AppThemeDefinition = definitions.first { it.preset == preset }

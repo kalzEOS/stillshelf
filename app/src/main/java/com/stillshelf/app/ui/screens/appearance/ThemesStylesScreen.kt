@@ -49,6 +49,7 @@ fun ThemesStylesScreen(
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else null
     BackHandler(onBack = onBack)
+    Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState()).navigationBarsPadding().padding(18.dp),
@@ -119,6 +120,7 @@ fun ThemesStylesScreen(
         TextButton(onClick = { viewModel.resetTheme(backend) }) { Text("Reset to defaults") }
         Spacer(Modifier.height(24.dp))
     }
+    }
 }
 
 @Composable
@@ -161,7 +163,10 @@ internal fun ThemePresetPreview(
                 Text("Library", style = MaterialTheme.typography.titleMedium, color = colors.onBackground,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 repeat(3) { index ->
-                    Surface(shape = geometry.card, color = colors.surfaceContainerHigh) {
+                    Surface(shape = geometry.card, color = colors.surfaceContainerHigh,
+                        shadowElevation = definition.cardElevation,
+                        border = if (definition.preserveLegacyStyling) null else BorderStroke(
+                            definition.cardBorderWidth, colors.outline.copy(alpha = definition.cardBorderOpacity))) {
                         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(22.dp).clip(geometry.artwork).background(colors.primary.copy(alpha = 0.45f)))
                             Spacer(Modifier.width(8.dp))
@@ -172,12 +177,12 @@ internal fun ThemePresetPreview(
                         }
                     }
                 }
-                Surface(shape = geometry.miniPlayer, color = colors.surface,
+                Surface(shape = geometry.miniPlayer, color = appSurfaceColor(definition.miniPlayerSurface),
                     border = BorderStroke(geometry.miniPlayerBorderWidth, colors.outline.copy(alpha = geometry.borderOpacity))) {
                     Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f).height(5.dp).background(colors.primary))
                         Spacer(Modifier.width(10.dp))
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = appSurfaceContentColor(definition.miniPlayerSurface), modifier = Modifier.size(18.dp))
                     }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

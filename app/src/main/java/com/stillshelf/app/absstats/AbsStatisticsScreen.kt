@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.*
 import com.stillshelf.app.ui.theme.ThemedCard as Card
+import com.stillshelf.app.ui.theme.ThemedOutlinedCard as OutlinedCard
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier

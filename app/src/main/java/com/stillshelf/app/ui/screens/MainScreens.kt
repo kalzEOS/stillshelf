@@ -1,5 +1,7 @@
 package com.stillshelf.app.ui.screens
 
+import com.stillshelf.app.ui.theme.ThemedCardRow
+import com.stillshelf.app.ui.theme.themedCardContainer
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -831,6 +833,7 @@ fun HomeScreen(
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.92f)
                         ),
+                        semanticBorder = true,
                         border = BorderStroke(
                             1.dp,
                             MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
@@ -869,6 +872,7 @@ fun HomeScreen(
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.94f)
                         ),
+                        semanticBorder = true,
                         border = BorderStroke(
                             1.dp,
                             MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f)
@@ -2358,11 +2362,13 @@ internal fun BookListItem(
     val hasActiveDownload = downloadProgressPercent != null && downloadProgressPercent in 0..99
     val downloadLabel = if (isDownloaded || hasActiveDownload) "Remove Download" else "Download"
     val progressMetaLabel = book.searchMetadataLabel()
-    Row(
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+            .themedCardContainer(
+                legacyShape = RoundedCornerShape(10.dp),
+                legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+            )
             .clickable(onClick = onClick)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -2472,11 +2478,13 @@ private fun SeriesStackListItem(
     var menuExpanded by remember { mutableStateOf(false) }
     val hasActiveDownload = downloadProgressPercent != null && downloadProgressPercent in 0..99
     val downloadLabel = if (isDownloaded || hasActiveDownload) "Remove Download" else "Download"
-    Row(
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+            .themedCardContainer(
+                legacyShape = RoundedCornerShape(10.dp),
+                legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+            )
             .clickable(onClick = onClick)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -2745,11 +2753,13 @@ fun BookmarksBrowseScreen(
                                 "${item.book.id}:${item.bookmark.id}:${item.bookmark.createdAtMs ?: 0L}:${item.bookmark.timeSeconds ?: 0.0}"
                             }
                         ) { item ->
-                            Row(
+                            ThemedCardRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+                                    .themedCardContainer(
+                                        legacyShape = RoundedCornerShape(10.dp),
+                                        legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+                                    )
                                     .clickable {
                                         onBookmarkClick(
                                             item.book.id,
@@ -3749,11 +3759,13 @@ fun NarratorsBrowseScreen(
             else -> {
                 LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
                     items(uiState.entities, key = { it.id }) { entity ->
-                        Row(
+                        ThemedCardRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+                                .themedCardContainer(
+                                    legacyShape = RoundedCornerShape(10.dp),
+                                    legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+                                )
                                 .clickable { onNarratorClick(entity.name) }
                                 .padding(horizontal = 10.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -3926,11 +3938,13 @@ fun SeriesBrowseScreen(
                                 val layerCount = inferredCount?.coerceIn(2, 3) ?: 3
                                 val frameWidth = 92.dp
                                 val frameHeight = 102.dp
-                                Row(
+                                ThemedCardRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+                                        .themedCardContainer(
+                                            legacyShape = RoundedCornerShape(10.dp),
+                                            legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+                                        )
                                         .clickable { onSeriesClick(series.name, series.id) }
                                         .padding(horizontal = 8.dp, vertical = 6.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -4615,11 +4629,13 @@ fun DownloadsScreen(
                 ) {
                     items(uiState.books, key = { it.id }) { book ->
                         val downloadItem = downloadItemById[book.id]
-                        Row(
+                        ThemedCardRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+                                .themedCardContainer(
+                                    legacyShape = RoundedCornerShape(10.dp),
+                                    legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+                                )
                                 .clickable { onBookClick(book.id) }
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -7328,14 +7344,13 @@ fun BookDetailScreen(
                 }
                 item { Spacer(modifier = Modifier.height(8.dp)) }
                 item {
-                    Row(
+                    ThemedCardRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f))
-                            .border(
-                                BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
-                                shape = RoundedCornerShape(14.dp)
+                            .themedCardContainer(
+                                legacyShape = RoundedCornerShape(14.dp),
+                                legacyColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
+                                legacyBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f))
                             )
                             .padding(3.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -7433,11 +7448,14 @@ fun BookDetailScreen(
                                 } else {
                                     MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
                                 }
-                                Row(
+                                ThemedCardRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(chapterContainerColor)
+                                        .themedCardContainer(
+                                            legacyShape = RoundedCornerShape(8.dp),
+                                            legacyColor = chapterContainerColor,
+                                            semanticColor = isActive
+                                        )
                                         .clickable { viewModel.playChapter(chapter.startSeconds) }
                                         .padding(horizontal = 12.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically
@@ -7498,16 +7516,17 @@ fun BookDetailScreen(
                                 val isActiveBookmark = bookmarkSeconds != null &&
                                     chapterPositionSeconds != null &&
                                     kotlin.math.abs(bookmarkSeconds - chapterPositionSeconds) < 1.0
-                                Row(
+                                ThemedCardRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(
-                                            if (isActiveBookmark) {
+                                        .themedCardContainer(
+                                            legacyShape = RoundedCornerShape(10.dp),
+                                            legacyColor = if (isActiveBookmark) {
                                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
-                                            }
+                                            },
+                                            semanticColor = isActiveBookmark
                                         )
                                         .clickable(enabled = bookmarkSeconds != null) {
                                             viewModel.playBookmark(bookmark)
@@ -8535,6 +8554,7 @@ fun PlayerScreen(
                     .padding(top = bottomToolsTopPadding, bottom = bottomToolsBottomPadding),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = toolsOuterContainerColor),
+                semanticBorder = immersiveEnabled,
                 border = BorderStroke(1.dp, toolsOuterBorderColor)
             ) {
                 Row(
@@ -9137,14 +9157,13 @@ private fun PlayerChapterBookmarkSheet(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-        Row(
+        ThemedCardRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f))
-                .border(
-                    BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
-                    shape = RoundedCornerShape(14.dp)
+                .themedCardContainer(
+                    legacyShape = RoundedCornerShape(14.dp),
+                    legacyColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
+                    legacyBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f))
                 )
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -9205,11 +9224,14 @@ private fun PlayerChapterBookmarkSheet(
                             } else {
                                 MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
                             }
-                            Row(
+                            ThemedCardRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(chapterContainerColor)
+                                    .themedCardContainer(
+                                        legacyShape = RoundedCornerShape(10.dp),
+                                        legacyColor = chapterContainerColor,
+                                        semanticColor = isActiveChapter
+                                    )
                                     .clickable { onPlayChapter(chapter.startSeconds) }
                                     .padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -9278,18 +9300,19 @@ private fun PlayerChapterBookmarkSheet(
                             val bookmarkSeconds = bookmark.timeSeconds
                             val isActiveBookmark = bookmarkSeconds != null &&
                                 kotlin.math.abs(bookmarkSeconds - positionSeconds) < 1.0
-                            Row(
+                            ThemedCardRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        if (isActiveBookmark) {
+                                    .themedCardContainer(
+                                        legacyShape = RoundedCornerShape(10.dp),
+                                        legacyColor = if (isActiveBookmark) {
                                             MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                         } else if (materialDesignEnabled) {
                                             MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
                                         } else {
                                             MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
-                                        }
+                                        },
+                                        semanticColor = isActiveBookmark
                                     )
                                     .clickable(enabled = bookmarkSeconds != null) {
                                         onPlayBookmark(bookmarkSeconds ?: 0.0)
@@ -9898,16 +9921,17 @@ private fun PlayerOutputSheet(
         } else {
             outputDevices.forEach { device ->
                 val selected = device.id == selectedOutputDeviceId
-                Row(
+                ThemedCardRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(
-                            if (selected) {
+                        .themedCardContainer(
+                            legacyShape = RoundedCornerShape(10.dp),
+                            legacyColor = if (selected) {
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                             } else {
                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f)
-                            }
+                            },
+                            semanticColor = selected
                         )
                         .clickable { onSelectOutput(device.id) }
                         .padding(horizontal = 12.dp, vertical = 11.dp),
@@ -11484,11 +11508,13 @@ private fun EntityBrowseScreen(
                     ) {
                         items(uiState.entities, key = { it.id }) { entity ->
                             Column {
-                                Row(
+                                ThemedCardRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+                                        .themedCardContainer(
+                                            legacyShape = RoundedCornerShape(10.dp),
+                                            legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+                                        )
                                         .padding(horizontal = 10.dp, vertical = 14.dp)
                                         .clickable(enabled = onEntityClick != null) {
                                             onEntityClick?.invoke(entity)

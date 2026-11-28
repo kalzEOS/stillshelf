@@ -123,6 +123,57 @@ The initial set is Classic, Material, Midnight, Nord, and Warm Vintage. The dire
 - [ ] Keep changes focused; avoid rewriting backend data, playback, or navigation logic to achieve visual styling.
 - [ ] Verify a new preset can be added without editing the migrated screens.
 
+### 6.1 Theme compliance inventory — follow-up sweep
+
+Added at the user's request during device feedback. Finish the architecture milestones, then work through this inventory one area at a time on **both ABS and NV**. Shared implementation coverage is separate from visual acceptance: a migrated component does not mean every screen using it has passed device review. Keep adding discoveries here rather than fixing isolated screenshots without tracking their shared source.
+
+Status: **implemented** means code exists; **in progress** means current uncommitted audit work; **pending** means further inspection or migration is needed. All device acceptance boxes below remain open until that area has been reviewed deliberately.
+
+Checkpoint evidence (2026-11-28): 748 GitHub unit tests pass; 16 targeted theme tests pass per flavor; both debug Kotlin variants compile. Seven safe phone UI tests pass, including preset borders across all card container types, real book-row actions and custom surface-text contrast. Warm Vintage ABS Home/menu/book-list/stacked-series framing and Nord Home/menu surfaces have been visually inspected. This does not close the cross-preset, two-backend acceptance matrix below.
+
+| Area and source (relative to `app/src/main/java/com/stillshelf/app/`) | Current coverage / remaining work | ABS device acceptance | NV device acceptance |
+| --- | --- | --- | --- |
+| Standard filled cards — `ui/theme/ThemedCard.kt` | Implemented; audit in progress replaces faint decorative border overrides with preset outlines. Preserve explicit warning/state borders through a semantic override. | [ ] | [ ] |
+| Outlined cards — `absstats/AbsStatisticsScreen.kt`, `AbsStatisticsSettings.kt` | In progress: use `ThemedOutlinedCard` so history, annual summaries and settings follow the same preset frame. | [ ] | N/A |
+| Settings groups, Themes & styles preset group | Implemented; check all sections, nesting, container colors, borders and long labels. | [ ] | [ ] |
+| Home library/category menu block — `MainScreens.kt`, `navidrome/NavidromeScreens.kt` | In progress: stop weak legacy decorative borders from overriding preset framing. | [ ] | [ ] |
+| Books and stacked series in list mode — `MainScreens.kt` (`BookListItem`, `SeriesStackListItem`) | In progress: custom row containers now share card shape, background, outline and elevation. Verify cover stacks, download progress and overflow actions. | [ ] | N/A |
+| Authors, narrators, genres, series and generic entity lists — `FacetDetailScreens.kt`, `MainScreens.kt` | In progress: migrate custom whole-row containers; inspect previously framed Card consumers too. | [ ] | N/A |
+| Collections, playlists, series/author details and search result rows | Existing Card consumers migrated; pending whole-screen review, particularly grid artwork versus actual card frames. | [ ] | [ ] |
+| Bookmarks and downloaded content list rows | In progress: include active bookmark styling and download indicators; verify list/grid switching. | [ ] | [ ] |
+| Albums, artists, playlists, tracks and internet-radio rows — `NavidromeScreens.kt` | In progress: migrate custom rows; retain current-track markers, active backgrounds, download badges and all actions. Music-radio generator rows still need review. | N/A | [ ] |
+| Home shelves / Continue Listening / Listen Again / recent albums | Existing Card/cover helpers cover some items. Pending complete shelf review: contrast, clipping, border consistency and scroll behavior. | [ ] | [ ] |
+| Grid tiles and stacked artwork across browse/detail/download screens | Pending: distinguish actual tile containers from artwork/sequence badges; do not add redundant frames around every image. Preserve cover aspect ratios. | [ ] | [ ] |
+| Book/episode details, chapter lists and player chapter/bookmark sheets | In progress: shared custom card frames with meaningful active-row colors retained. Verify tabs, descriptions, long titles and enabled actions. | [ ] | N/A |
+| Listening statistics cards, metrics and history panels — `scrobbling/`, `absstats/` | In progress: Surface-based panels and outlined cards join the shared card contract. Charts/tooltips require their own review. | [ ] | [ ] |
+| Server/library selection — `ui/screens/auth/` | In progress: migrate Surface-based panels; preserve active-server state. Review server-management settings separately; do not change accounts during visual QA. | [ ] | [ ] |
+| Overflow menus — `ui/components/AppMenus.kt` | In progress: shared ordinary and field-anchored popup menus get preset geometry, opaque surfaces, outlines and elevation. Includes the reported Home menu. Retain explicit immersive-player contrast overrides. | [ ] | [ ] |
+| Remaining native dropdowns and backend-specific popup menus | Pending: two direct `DropdownMenu` consumers in `absstats/AbsStatisticsScreen.kt` (library/year selectors) and one in `scrobbling/ListeningTrendsScreen.kt`; review these alongside player-specific menus before deciding whether to use the shared menu component. | [ ] | [ ] |
+| Warning windows and destructive-action confirmations | Pending: explicitly include the reported **Reset Book Progress?** window (`MainScreens.kt`, `ResetBookProgressConfirmationDialog`), shared `ui/components/ActionConfirmation.kt`, finish/unfinish, delete/remove, clear queue/cache/history, disconnect and overwrite prompts. Check preset outline, shape, surface, typography, scrim and action colors; preserve warning meaning, Cancel/default focus and confirmation behavior. Never confirm destructive actions merely to test styling. | [ ] | [ ] |
+| Other dialog/popup windows — every app-owned type | Pending: all `AlertDialog`, `BasicAlertDialog`, custom `Dialog` and `Popup` consumers, including add/edit/rename, download/update, server/login/connection/error, permission explanations, scrobbling/statistics/album chooser, custom-color and player controls. Review outer shell, content groups, keyboard, scrolling, focus, dismissal and contrast. Include new discoveries even when the window is not a card or menu. | [ ] | [ ] |
+| Bottom sheets and their content panels | Pending: queue, playlist, timer/speed/output, lyrics and customization. Frame content panels appropriately; drag handles and chips are not cards. | [ ] | [ ] |
+| Mini-player, floating Home, pinned headers and navigation | Implemented; pending final cross-preset acceptance, landscape/large text and scrolled-header comparisons. | [ ] | [ ] |
+| Full-player surfaces, transport/tool panels and immersive backgrounds | Partial. Pending careful audit of bespoke Surface/Box panels and art-derived contrast overrides; do not blanket-convert transport buttons into cards. | [ ] | [ ] |
+| Lyrics, queue, output-device selection, sleep timer, playback speed | Partial output-row framing in progress; remaining chrome/readability audit pending. Preserve selected/synced/current states. | [ ] | [ ] |
+| Podcasts — `ui/screens/podcasts/` | Settings Card consumers implemented; episode/chapter rows and show panels in progress. Review show/episode list/grid/download variants. | [ ] | N/A |
+| Loading, offline, stale-cache, error and empty states | Preserve meaningful warning colors/borders. Pending screen-by-screen review; don't replace warnings with decoration. | [ ] | [ ] |
+| Buttons, chips, icon backgrounds, toggles, dividers, text fields and artwork badges | Pending separate control audit. These need appropriate control/artwork roles, not indiscriminate card frames. | [ ] | [ ] |
+
+For each area:
+
+- [ ] Inspect all consumers and record additional fixed styling here.
+- [ ] Fix through a shared semantic component/style wherever possible; avoid per-preset conditions in screens.
+- [ ] Review Classic and Material for preserved legacy appearance, including Material wallpaper colors.
+- [ ] Review Midnight, Nord and Warm Vintage in light/dark, then one custom palette and wallpaper colors.
+- [ ] Check long text, large fonts, accessible labels, clipping, scroll behavior and touch targets.
+- [ ] Verify click/long-press/selection/disabled/download/playback behavior using safe fixtures or another book; never alter _It_.
+- [ ] Mark ABS and NV independently, attach reproduction details/screenshots for findings, and keep unfinished items visible.
+- [ ] Run appropriate host tests, both-flavor builds and safe direct device tests before merging the checkpoint into `beta`.
+
+Intentional exceptions to review, not automatically restyle: actual cover art, circular artist portraits, small sequence/download badges, chart marks/tooltips, drag handles, active-track markers, immersive contrast overlays, backend-selection illustrations, and Android-owned notification/lock-screen/Auto UI. App-owned containers around them should still follow their relevant theme roles.
+
+Popup discovery starting points: `ui/components/ActionConfirmation.kt`, `MainScreens.kt`, `FacetDetailScreens.kt`, `NavidromeScreens.kt`, `StillShelfApp.kt`, `DiagnosticLogsSettings.kt`, auth screens, podcast episode details, `absstats/AbsLocalHistoryControls.kt`, and the scrobbling settings/connection/history/album chooser screens. Do a final source search for dialog/popup/menu/sheet consumers rather than assuming these starting points are exhaustive. Android-owned permission/install/system dialogs remain controlled by Android; inspect only app-owned explanations and surrounding UI.
+
 ## 7. Validation and regression checks
 
 - [ ] Add focused tests for theme resolution, backend isolation, preference migration, fallback values, and color-source precedence.

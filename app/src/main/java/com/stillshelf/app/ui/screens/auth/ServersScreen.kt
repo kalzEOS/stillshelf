@@ -1,5 +1,6 @@
 package com.stillshelf.app.ui.screens.auth
 
+import com.stillshelf.app.ui.theme.ThemedCardSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -112,7 +113,7 @@ private fun ServersScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp, vertical = 20.dp)
         ) {
-            Surface(
+            ThemedCardSurface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = panelShape,
                 tonalElevation = 2.dp
@@ -211,7 +212,7 @@ private fun ServersScreen(
                 ) {
                     items(uiState.servers) { server ->
                         val isActive = server.id == uiState.activeServerId
-                        Surface(
+                        ThemedCardSurface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
                             tonalElevation = if (isActive) 3.dp else 1.dp

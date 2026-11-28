@@ -2,6 +2,8 @@
 
 package com.stillshelf.app.ui.screens.navidrome
 
+import com.stillshelf.app.ui.theme.ThemedCardRow
+import com.stillshelf.app.ui.theme.themedCardContainer
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.RadioButton
@@ -1662,6 +1664,7 @@ private fun NavidromeHomeScreen(
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.94f)
                         ),
+                        semanticBorder = true,
                         border = BorderStroke(
                             1.dp,
                             MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f)
@@ -1714,6 +1717,7 @@ private fun NavidromeHomeScreen(
                         modifier = homeFullBleedModifier,
                         colors = CardDefaults.cardColors(containerColor = containerColor),
                         border = BorderStroke(1.dp, borderColor),
+                        semanticBorder = true,
                         shape = RoundedCornerShape(18.dp)
                     ) {
                         Column(
@@ -9976,15 +9980,17 @@ private fun AlbumRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
-        Row(
+        ThemedCardRow(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
-                .background(
-                    if (isCurrent) {
+                .fillMaxWidth()
+                .themedCardContainer(
+                    legacyShape = RoundedCornerShape(14.dp),
+                    legacyColor = if (isCurrent) {
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
                     } else {
                         Color.Transparent
-                    }
+                    },
+                    semanticColor = isCurrent
                 )
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -10038,8 +10044,8 @@ private fun ArtistRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 2.dp, vertical = 12.dp),
+        ThemedCardRow(
+            modifier = Modifier.fillMaxWidth().themedCardContainer().padding(horizontal = 2.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -10120,9 +10126,10 @@ private fun PlaylistRow(
     trailingContent: (@Composable () -> Unit)? = null
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
+        ThemedCardRow(
             modifier = Modifier
                 .fillMaxWidth()
+                .themedCardContainer()
                 .clickable(onClick = onClick)
                 .padding(horizontal = 2.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -10175,15 +10182,17 @@ private fun RadioRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
-        Row(
+        ThemedCardRow(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
-                .background(
-                    if (isCurrent) {
+                .fillMaxWidth()
+                .themedCardContainer(
+                    legacyShape = RoundedCornerShape(14.dp),
+                    legacyColor = if (isCurrent) {
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
                     } else {
                         Color.Transparent
-                    }
+                    },
+                    semanticColor = isCurrent
                 )
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -10246,15 +10255,17 @@ private fun TrackRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
-        Row(
+        ThemedCardRow(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
-                .background(
-                    if (isCurrent) {
+                .fillMaxWidth()
+                .themedCardContainer(
+                    legacyShape = RoundedCornerShape(14.dp),
+                    legacyColor = if (isCurrent) {
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
                     } else {
                         Color.Transparent
-                    }
+                    },
+                    semanticColor = isCurrent
                 )
                 .drawWithCache {
                     val markerWidth = 3.dp.toPx()
@@ -13394,16 +13405,17 @@ private fun NavidromePlayerOutputSheet(
         } else {
             outputDevices.forEach { device ->
                 val selected = device.id == selectedOutputDeviceId
-                Row(
+                ThemedCardRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(
-                            if (selected) {
+                        .themedCardContainer(
+                            legacyShape = RoundedCornerShape(10.dp),
+                            legacyColor = if (selected) {
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                             } else {
                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f)
-                            }
+                            },
+                            semanticColor = selected
                         )
                         .clickable { onSelectOutput(device.id) }
                         .padding(horizontal = 12.dp, vertical = 11.dp),

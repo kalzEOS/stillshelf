@@ -1,5 +1,7 @@
 package com.stillshelf.app.absstats
 
+import com.stillshelf.app.ui.theme.ThemedOutlinedCard as OutlinedCard
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape

@@ -17,13 +17,14 @@ fun ThemedCard(
     colors: CardColors = CardDefaults.cardColors(),
     elevation: CardElevation = CardDefaults.cardElevation(),
     border: BorderStroke? = null,
+    semanticBorder: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val definition = LocalAppThemeDefinition.current
     Card(modifier = modifier, shape = if (definition.preserveLegacyStyling) shape else definition.geometry.card,
         colors = colors, elevation = if (definition.preserveLegacyStyling) elevation else
             CardDefaults.cardElevation(defaultElevation = definition.cardElevation),
-        border = themedCardBorder(definition, border), content = content)
+        border = themedCardBorder(border, semanticBorder), content = content)
 }
 
 @Composable
@@ -36,6 +37,7 @@ fun ThemedCard(
     elevation: CardElevation = CardDefaults.cardElevation(),
     border: BorderStroke? = null,
     interactionSource: MutableInteractionSource? = null,
+    semanticBorder: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val definition = LocalAppThemeDefinition.current
@@ -43,14 +45,25 @@ fun ThemedCard(
         shape = if (definition.preserveLegacyStyling) shape else definition.geometry.card,
         colors = colors, elevation = if (definition.preserveLegacyStyling) elevation else
             CardDefaults.cardElevation(defaultElevation = definition.cardElevation),
-        border = themedCardBorder(definition, border), interactionSource = interactionSource, content = content)
+        border = themedCardBorder(border, semanticBorder), interactionSource = interactionSource, content = content)
 }
 
 @Composable
-private fun themedCardBorder(definition: AppThemeDefinition, legacy: BorderStroke?): BorderStroke? =
-    if (definition.preserveLegacyStyling) legacy else legacy ?: BorderStroke(
-        definition.cardBorderWidth, MaterialTheme.colorScheme.outline.copy(alpha = definition.cardBorderOpacity)
+fun themedCardBorder(legacy: BorderStroke? = null, semantic: Boolean = false): BorderStroke? =
+    resolveCardBorder(LocalAppThemeDefinition.current, MaterialTheme.colorScheme.outline, legacy, semantic)
+
+internal fun resolveCardBorder(
+    definition: AppThemeDefinition,
+    outline: Color,
+    legacy: BorderStroke?,
+    semantic: Boolean
+): BorderStroke? = when {
+    definition.preserveLegacyStyling || (semantic && legacy != null) -> legacy
+    definition.cardBorderWidth.value > 0f -> BorderStroke(
+        definition.cardBorderWidth, outline.copy(alpha = definition.cardBorderOpacity)
     )
+    else -> null
+}
 
 @Composable
 fun appSurfaceColor(role: AppSurfaceRole): Color = themedSurfaceColor(MaterialTheme.colorScheme, role)

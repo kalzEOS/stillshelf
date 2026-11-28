@@ -1,5 +1,7 @@
 package com.stillshelf.app.ui.screens
 
+import com.stillshelf.app.ui.theme.ThemedCardRow
+import com.stillshelf.app.ui.theme.themedCardContainer
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -4251,11 +4253,13 @@ fun GenresBrowseScreen(
                 else -> {
                     LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
                         items(uiState.genres, key = { it.name }) { item ->
-                            Row(
+                            ThemedCardRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+                                    .themedCardContainer(
+                                        legacyShape = RoundedCornerShape(10.dp),
+                                        legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+                                    )
                                     .clickable { onGenreClick(item.name) }
                                     .padding(horizontal = 10.dp, vertical = 13.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -5362,11 +5366,13 @@ private fun SeriesDetailBookRow(
     val hasActiveDownload = downloadProgressPercent != null && downloadProgressPercent in 0..99
     val downloadLabel = if (isDownloaded || hasActiveDownload) "Remove Download" else "Download"
     val progressMetaLabel = book.remainingStatusTimeLabel().ifBlank { formatDuration(book.durationSeconds) }
-    Row(
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+            .themedCardContainer(
+                legacyShape = RoundedCornerShape(10.dp),
+                legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),

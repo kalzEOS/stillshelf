@@ -1,5 +1,6 @@
 package com.stillshelf.app.ui.screens.podcasts
 
+import com.stillshelf.app.ui.theme.ThemedCardSurface
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -678,7 +679,7 @@ private fun EpisodeList(
                             isCurrent -> "Paused"
                             else -> "Last played"
                         }
-                        Surface(
+                        ThemedCardSurface(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 14.dp, bottom = 16.dp),

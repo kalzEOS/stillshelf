@@ -1,5 +1,6 @@
 package com.stillshelf.app.ui.screens.auth
 
+import com.stillshelf.app.ui.theme.ThemedCardSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -94,7 +95,7 @@ private fun LibraryPickerScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp, vertical = 20.dp)
         ) {
-            Surface(
+            ThemedCardSurface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
                 tonalElevation = 2.dp
@@ -196,7 +197,7 @@ private fun LibraryPickerScreen(
                 }
             } else {
                 if (showLibrarySelectionLoading) {
-                    Surface(
+                    ThemedCardSurface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
                         tonalElevation = 3.dp
@@ -232,7 +233,7 @@ private fun LibraryPickerScreen(
                 }
                 val reachableLayout = uiState.libraries.size <= 3
                 if (reachableLayout) {
-                    Surface(
+                    ThemedCardSurface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
                         tonalElevation = 1.dp
@@ -299,7 +300,7 @@ private fun LibraryListSurface(
     onLibrarySelected: (String) -> Unit,
     selectionEnabled: Boolean
 ) {
-    Surface(
+    ThemedCardSurface(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
         tonalElevation = 2.dp

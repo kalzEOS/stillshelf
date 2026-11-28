@@ -3,6 +3,21 @@ package com.stillshelf.app.ui.screens.appearance
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.stillshelf.app.ui.screens.BookListItem
+import com.stillshelf.app.ui.theme.ThemedCardSurface
+import com.stillshelf.app.ui.theme.ThemedOutlinedCard
+import com.stillshelf.app.ui.theme.themedCardContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import com.stillshelf.app.ui.theme.AppThemeRegistry
@@ -97,6 +112,83 @@ class ThemesStylesScreenTest {
             compose.onNodeWithContentDescription("Home").performClick()
             compose.runOnIdle { assertEquals((index + 1) * 2, calls) }
         }
+    }
+
+    @Test fun allCardContainersRenderThePresetBorderInsteadOfLegacyDecorativeBorders() {
+        val preset = mutableStateOf(AppThemePreset.WarmVintage)
+        var expected = Color.Transparent
+        var borderPixel = 0
+        compose.setContent {
+            StillShelfTheme(AppThemeMode.Light, AppThemeSelection(preset.value)) {
+                val definition = LocalAppThemeDefinition.current
+                val surface = MaterialTheme.colorScheme.surface
+                expected = MaterialTheme.colorScheme.outline.copy(alpha = definition.cardBorderOpacity).compositeOver(surface)
+                borderPixel = with(LocalDensity.current) { (definition.cardBorderWidth.toPx() / 2).toInt() }
+                val legacy = BorderStroke(4.dp, Color.Magenta)
+                Column(Modifier.padding(8.dp)) {
+                    ThemedCard(Modifier.size(120.dp, 64.dp).testTag("card"),
+                        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = surface), border = legacy) {}
+                    ThemedOutlinedCard(Modifier.size(120.dp, 64.dp).testTag("outlined"),
+                        colors = androidx.compose.material3.CardDefaults.outlinedCardColors(containerColor = surface), border = legacy) {}
+                    ThemedCardSurface(Modifier.size(120.dp, 64.dp).testTag("panel"), border = legacy) {}
+                    Box(Modifier.size(120.dp, 64.dp).testTag("row").themedCardContainer(
+                        legacyShape = RoundedCornerShape(24.dp), legacyColor = surface, legacyBorder = legacy))
+                }
+            }
+        }
+        for (value in listOf(AppThemePreset.Midnight, AppThemePreset.Nord, AppThemePreset.WarmVintage)) {
+            compose.runOnIdle { preset.value = value }
+            for (tag in listOf("card", "outlined", "panel", "row")) {
+                val pixels = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+                val actual = pixels[pixels.width / 2, borderPixel]
+                org.junit.Assert.assertTrue("$value $tag must use the preset outline: $actual vs $expected",
+                    kotlin.math.abs(actual.red - expected.red) < .12f &&
+                    kotlin.math.abs(actual.green - expected.green) < .12f &&
+                    kotlin.math.abs(actual.blue - expected.blue) < .12f)
+            }
+        }
+    }
+
+    @Test fun realBookListRowsKeepNavigationAndActionsAcrossEveryPreset() {
+        val preset = mutableStateOf(AppThemePreset.Classic)
+        val custom = mutableStateOf(AppThemeCustomColors())
+        var opened = 0
+        var collected = 0
+        var destructive = 0
+        val book = BookSummary("theme-fixture", "fixture", "Theme test book", "Test author", null,
+            durationSeconds = 3600.0, coverUrl = null, currentTimeSeconds = 600.0, progressPercent = .16)
+        compose.setContent {
+            StillShelfTheme(AppThemeMode.Light, AppThemeSelection(preset.value,
+                if (custom.value == AppThemeCustomColors()) AppThemeColorSource.Theme else AppThemeColorSource.Custom,
+                custom.value)) {
+                Column(Modifier.padding(12.dp)) {
+                    BookListItem(book, onClick = { opened++ }, isDownloaded = false, downloadProgressPercent = 42,
+                        onAddToCollection = { collected++ }, onMarkFinished = { destructive++ },
+                        onResetProgress = { destructive++ }, onToggleDownload = { destructive++ })
+                }
+            }
+        }
+        for ((index, value) in AppThemePreset.entries.withIndex()) {
+            compose.runOnIdle { preset.value = value }
+            compose.onNodeWithText("Theme test book").performClick()
+            compose.onNodeWithContentDescription("Book actions").performClick()
+            compose.onNodeWithText("Add to Collection").performClick()
+            compose.runOnIdle {
+                assertEquals(index + 1, opened)
+                assertEquals(index + 1, collected)
+                assertEquals(0, destructive)
+            }
+        }
+        // Root background ink is black here, but a black custom card needs white title ink.
+        compose.runOnIdle {
+            preset.value = AppThemePreset.WarmVintage
+            custom.value = AppThemeCustomColors(background = "#FFFFFF", surface = "#000000")
+        }
+        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNodeWithText("Theme test book").performSemanticsAction(
+            androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult
+        ) { it(layouts) }
+        assertEquals(Color.White, layouts.single().layoutInput.style.color)
     }
 
     @Test fun navidromeChoiceTargetsOnlyNavidrome_andPreservesIndependentSelection() {

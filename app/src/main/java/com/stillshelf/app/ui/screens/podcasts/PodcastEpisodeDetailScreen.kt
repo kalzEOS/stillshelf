@@ -1,5 +1,7 @@
 package com.stillshelf.app.ui.screens.podcasts
 
+import com.stillshelf.app.ui.theme.ThemedCardRow
+import com.stillshelf.app.ui.theme.themedCardContainer
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -256,14 +258,13 @@ fun PodcastEpisodeDetailScreen(
                         )
                     }
                     item {
-                        Row(
+                        ThemedCardRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f))
-                                .border(
-                                    BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
-                                    shape = RoundedCornerShape(14.dp)
+                                .themedCardContainer(
+                                    legacyShape = RoundedCornerShape(14.dp),
+                                    legacyColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
+                                    legacyBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f))
                                 )
                                 .padding(3.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -356,16 +357,17 @@ fun PodcastEpisodeDetailScreen(
                                     "${chapter.startSeconds}-$index-${chapter.title}"
                                 }) { index, chapter ->
                                     val isActiveChapter = index == activeChapterIndex
-                                    Row(
+                                    ThemedCardRow(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(
-                                                if (isActiveChapter) {
+                                            .themedCardContainer(
+                                                legacyShape = RoundedCornerShape(12.dp),
+                                                legacyColor = if (isActiveChapter) {
                                                     MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
                                                 } else {
                                                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                                                }
+                                                },
+                                                semanticColor = isActiveChapter
                                             )
                                             .clickable {
                                                 onPlayEpisode(show.id, episode.id, chapter.startSeconds)

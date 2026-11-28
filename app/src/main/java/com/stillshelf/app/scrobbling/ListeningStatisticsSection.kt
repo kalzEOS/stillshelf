@@ -1,5 +1,6 @@
 package com.stillshelf.app.scrobbling
 
+import com.stillshelf.app.ui.theme.ThemedCardSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,7 +74,7 @@ internal fun ListeningSummaryTiles(stats: ListeningStatistics?, loading: Boolean
 
 @Composable
 private fun ListeningMetric(label: String, value: String, modifier: Modifier, kind: String, artworkUrl: String? = null) {
-    Surface(modifier.heightIn(min = 136.dp).testTag("metric-$label"), shape = RoundedCornerShape(14.dp),
+    ThemedCardSurface(modifier.heightIn(min = 136.dp).testTag("metric-$label"), shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)) {

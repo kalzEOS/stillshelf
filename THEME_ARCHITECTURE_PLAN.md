@@ -127,9 +127,11 @@ The initial set is Classic, Material, Midnight, Nord, and Warm Vintage. The dire
 
 Added at the user's request during device feedback. Finish the architecture milestones, then work through this inventory one area at a time on **both ABS and NV**. Shared implementation coverage is separate from visual acceptance: a migrated component does not mean every screen using it has passed device review. Keep adding discoveries here rather than fixing isolated screenshots without tracking their shared source.
 
-Status: **implemented** means code exists; **in progress** means current uncommitted audit work; **pending** means further inspection or migration is needed. All device acceptance boxes below remain open until that area has been reviewed deliberately.
+Status: **implemented** means code exists; **in progress** means the component migration or consumer audit is incomplete; **pending** means further inspection or migration is needed. All device acceptance boxes below remain open until the full area has been reviewed deliberately.
 
 Checkpoint evidence (2026-11-28): 748 GitHub unit tests pass; 16 targeted theme tests pass per flavor; both debug Kotlin variants compile. Seven safe phone UI tests pass, including preset borders across all card container types, real book-row actions and custom surface-text contrast. Warm Vintage ABS Home/menu/book-list/stacked-series framing and Nord Home/menu surfaces have been visually inspected. This does not close the cross-preset, two-backend acceptance matrix below.
+
+Additional device coverage: Warm Vintage NV songs, artists and album list rows show consistent preset outlines. The original NV Material preset and album grid mode were restored afterward. Check row spacing and redundant legacy dividers during the later polish pass, particularly on dense artist/album lists; this checkpoint establishes framing, not final acceptance of every list layout.
 
 | Area and source (relative to `app/src/main/java/com/stillshelf/app/`) | Current coverage / remaining work | ABS device acceptance | NV device acceptance |
 | --- | --- | --- | --- |
@@ -171,6 +173,8 @@ For each area:
 - [ ] Run appropriate host tests, both-flavor builds and safe direct device tests before merging the checkpoint into `beta`.
 
 Intentional exceptions to review, not automatically restyle: actual cover art, circular artist portraits, small sequence/download badges, chart marks/tooltips, drag handles, active-track markers, immersive contrast overlays, backend-selection illustrations, and Android-owned notification/lock-screen/Auto UI. App-owned containers around them should still follow their relevant theme roles.
+
+Confirmed exception: the two illustrated backend-selection cards (`ProductModeScreens.kt`, `BackendSelectionCard`) retain their original gradient, rounded shape and border-free treatment. The user prefers their original presentation; a preset's smaller outer frame must not surround their rounded inner artwork. This exception applies only to these two chooser cards, not ordinary Home/settings/library cards.
 
 Popup discovery starting points: `ui/components/ActionConfirmation.kt`, `MainScreens.kt`, `FacetDetailScreens.kt`, `NavidromeScreens.kt`, `StillShelfApp.kt`, `DiagnosticLogsSettings.kt`, auth screens, podcast episode details, `absstats/AbsLocalHistoryControls.kt`, and the scrobbling settings/connection/history/album chooser screens. Do a final source search for dialog/popup/menu/sheet consumers rather than assuming these starting points are exhaustive. Android-owned permission/install/system dialogs remain controlled by Android; inspect only app-owned explanations and surrounding UI.
 

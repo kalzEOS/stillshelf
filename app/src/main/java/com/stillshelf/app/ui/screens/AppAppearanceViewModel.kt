@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.stillshelf.app.core.datastore.SessionPreferences
 import com.stillshelf.app.core.model.BackendProvider
 import com.stillshelf.app.core.model.AppThemeSelection
+import com.stillshelf.app.core.model.AppThemePreset
+import com.stillshelf.app.core.model.AppThemeColorSource
+import com.stillshelf.app.core.model.AppThemeCustomColors
 import com.stillshelf.app.core.model.NavidromeContinuousPlaybackMode
 import com.stillshelf.app.ui.theme.AppThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -91,6 +94,38 @@ class AppAppearanceViewModel @Inject constructor(
 
     fun setThemeSelection(backend: BackendProvider, selection: AppThemeSelection) {
         viewModelScope.launch { sessionPreferences.setThemeSelection(backend, selection) }
+    }
+
+    fun setThemePreset(backend: BackendProvider, preset: AppThemePreset) {
+        viewModelScope.launch { sessionPreferences.updateThemeSelection(backend) { it.copy(preset = preset) } }
+    }
+
+    fun setThemeColorSource(backend: BackendProvider, source: AppThemeColorSource) {
+        viewModelScope.launch { sessionPreferences.updateThemeSelection(backend) { it.copy(colorSource = source) } }
+    }
+
+    fun setCustomColor(backend: BackendProvider, role: String, value: String) {
+        val normalized = AppThemeCustomColors.normalize(value) ?: return
+        viewModelScope.launch {
+            sessionPreferences.updateThemeSelection(backend) { selection ->
+                val colors = selection.customColors
+                selection.copy(customColors = when (role) {
+                    "accent" -> colors.copy(accent = normalized)
+                    "background" -> colors.copy(background = normalized)
+                    "surface" -> colors.copy(surface = normalized)
+                    else -> colors
+                })
+            }
+        }
+    }
+
+    fun setBackendThemeMode(backend: BackendProvider, mode: AppThemeMode) {
+        if (backend == BackendProvider.NAVIDROME) setNavidromeThemeMode(mode) else setThemeMode(mode)
+    }
+
+    fun resetTheme(backend: BackendProvider) {
+        setThemeSelection(backend, AppThemeSelection())
+        setBackendThemeMode(backend, AppThemeMode.FollowSystem)
     }
 
     fun setNavidromeThemeMode(mode: AppThemeMode) {

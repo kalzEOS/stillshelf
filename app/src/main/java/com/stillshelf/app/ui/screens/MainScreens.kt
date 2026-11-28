@@ -252,6 +252,7 @@ import com.stillshelf.app.ui.navigation.MainRoute
 import com.stillshelf.app.ui.navigation.MainTab
 import com.stillshelf.app.ui.theme.AppThemeMode
 import com.stillshelf.app.ui.theme.LocalMaterialDesignEnabled
+import com.stillshelf.app.ui.screens.appearance.ThemesStylesScreen
 import java.io.File
 import java.io.RandomAccessFile
 import java.text.SimpleDateFormat
@@ -4821,6 +4822,15 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var showThemes by rememberSaveable { mutableStateOf(false) }
+    if (showThemes) {
+        ThemesStylesScreen(
+            backend = com.stillshelf.app.core.model.BackendProvider.AUDIOBOOKSHELF,
+            onBack = { showThemes = false },
+            onHome = onHomeClick?.let { home -> { showThemes = false; home() } }
+        )
+        return
+    }
     var infoMessage by remember { mutableStateOf<String?>(null) }
     var skipForwardDialogVisible by remember { mutableStateOf(false) }
     var skipBackwardDialogVisible by remember { mutableStateOf(false) }
@@ -4894,37 +4904,15 @@ fun SettingsScreen(
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
         ) {
-            SettingsSwitchRow(
-                title = "Material Design",
-                checked = uiState.materialDesignEnabled,
-                onCheckedChange = viewModel::setMaterialDesignEnabled
+            SettingsRow(
+                title = "Themes & styles",
+                onClick = { showThemes = true }
             )
             HorizontalDivider()
             SettingsSwitchRow(
                 title = "Immersive Player",
                 checked = uiState.immersivePlayerEnabled,
                 onCheckedChange = viewModel::setImmersivePlayerEnabled
-            )
-            HorizontalDivider()
-            SettingsRow(
-                title = "Follow System Theme",
-                selected = uiState.themeMode == AppThemeMode.FollowSystem,
-                showChevronWhenUnselected = false,
-                onClick = { viewModel.setThemeMode(AppThemeMode.FollowSystem) }
-            )
-            HorizontalDivider()
-            SettingsRow(
-                title = "Light Theme",
-                selected = uiState.themeMode == AppThemeMode.Light,
-                showChevronWhenUnselected = false,
-                onClick = { viewModel.setThemeMode(AppThemeMode.Light) }
-            )
-            HorizontalDivider()
-            SettingsRow(
-                title = "Dark Theme",
-                selected = uiState.themeMode == AppThemeMode.Dark,
-                showChevronWhenUnselected = false,
-                onClick = { viewModel.setThemeMode(AppThemeMode.Dark) }
             )
         }
 

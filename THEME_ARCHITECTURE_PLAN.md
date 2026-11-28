@@ -1,6 +1,6 @@
 # StillShelf themes and styles plan
 
-Status: implementation started with user authorization; shared architecture milestone in progress on `feature/theme-architecture`, based on synchronized `beta`. No beta release authorized by this kickoff.
+Status: foundation merged into `beta` at `c7f755c`; shared picker and custom colors implemented on `feature/theme-picker`, with device integration checks in progress. No beta release authorized by this kickoff.
 
 ## Goal
 
@@ -83,14 +83,14 @@ Paths above are relative to `app/src/main/java/com/stillshelf/app/`.
 
 ## 4. Create the Themes & styles page
 
-- [ ] Reuse one page implementation for both backends, parameterized by backend identity and preference actions.
-- [ ] Replace duplicated Appearance theme controls with an entry to this page; retain unrelated controls such as Immersive Player in an appropriate location.
-- [ ] Show a responsive preview grid with preset names and accessible selection state.
-- [ ] Build previews from the same resolved definitions used by the real UI.
+- [x] Reuse one page implementation for both backends, parameterized by backend identity and preference actions.
+- [x] Replace duplicated Appearance theme controls with an entry to this page; retain unrelated controls such as Immersive Player in an appropriate location.
+- [x] Show a responsive preview grid with preset names and accessible selection state.
+- [x] Build previews from the same resolved definitions used by the real UI.
 - [ ] Include a small card/list, typography sample, mini-player, and navigation sample where space permits.
-- [ ] Show System / Light / Dark controls and the three color-source choices.
-- [ ] Implement custom accent, background, and surface colors with derived readable foregrounds and contrast validation.
-- [ ] Apply selections immediately, without an Apply button; retain an easy reset.
+- [x] Show System / Light / Dark controls and the three color-source choices.
+- [x] Implement custom accent, background, and surface colors with derived readable foregrounds and contrast validation.
+- [x] Apply selections immediately, without an Apply button; retain an easy reset.
 - [ ] Handle compact screens, large fonts, landscape, and screen readers.
 
 ## 5. Design genuinely distinct presets

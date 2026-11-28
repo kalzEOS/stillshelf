@@ -1,6 +1,6 @@
 # Theme architecture: foundation
 
-This is the first implementation milestone of `THEME_ARCHITECTURE_PLAN.md`. The current UI still exposes its existing controls. Midnight, Nord, Warm Vintage, custom colors, and the selection page follow in later milestones.
+The foundation and shared selection page/custom color controls are implemented. Midnight, Nord, and Warm Vintage follow after component migration.
 
 ## Resolution
 
@@ -31,7 +31,13 @@ Existing Material switches write the legacy flag and both new choices atomically
 
 Both backends' mini-player outlines/shapes and home navigation controls now consume shared geometry with exactly their previous defaults. Standard Material colors, typography, and shapes come from the definition. Other explicitly styled cards, artwork, settings groups, and full-player components still need migration before distinctive presets are exposed. Semantic roles for cards, settings groups, and artwork are provided as the starting contract; this milestone does not claim complete screen coverage.
 
-Custom accent/background/surface colors require a later validated palette resolver, foreground contrast handling, persistence, and controls. No unavailable preset or unfinished color source is exposed to users.
+The second milestone adds custom accent/background/surface colors, opaque RGB validation, derived foreground colors, persistence, and controls. Preset and color source updates use a DataStore transaction to avoid stale UI snapshots overwriting another choice.
+
+The picker milestone passes 12 theme tests per flavor and two automated phone UI tests. Those UI tests use a mocked appearance view model; full navigation and actual backend persistence checks are still pending after the connected phone's server connections are restored. Custom accent shades are adjusted toward black/white for contrast against background and surface. Some contrasting surface pairs cannot share one accent with 4.5:1 contrast; the resolver uses the best available shade and the page explains how to improve it.
+
+## Device-test data preservation
+
+The Gradle connected-test runner uninstalls both tested APKs by default (`uninstall_after_test: true`). An initial picker test run removed the development app's local data. Do not use that default workflow on a configured phone again. Assemble the app/test APKs without connected execution, install with `adb install -r`, and invoke the specific test class using `adb shell am instrument` without any clear-data or uninstall step. Verify app retention afterward. Obtain a protected local backup of development app data before any future test workflow that can delete or replace data. Never experiment with the user's active book, _It_.
 
 ## Validation
 

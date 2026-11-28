@@ -314,6 +314,8 @@ import com.stillshelf.app.ui.screens.ToggleSectionItem
 import com.stillshelf.app.ui.theme.AppThemeMode
 import com.stillshelf.app.ui.theme.LocalMaterialDesignEnabled
 import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
+import com.stillshelf.app.core.model.BackendProvider
+import com.stillshelf.app.ui.screens.appearance.ThemesStylesScreen
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.cos
@@ -5189,6 +5191,16 @@ private fun NavidromeSettingsRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val equalizerUiState by equalizerViewModel.uiState.collectAsStateWithLifecycle()
     val appearanceUiState by appearanceViewModel.uiState.collectAsStateWithLifecycle()
+    var showThemes by rememberSaveable { mutableStateOf(false) }
+    if (showThemes) {
+        ThemesStylesScreen(
+            backend = BackendProvider.NAVIDROME,
+            onBack = { showThemes = false },
+            onHome = onHome?.let { home -> { showThemes = false; home() } },
+            viewModel = appearanceViewModel
+        )
+        return
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     var signOutDialogVisible by rememberSaveable { mutableStateOf(false) }
     var resyncDialogVisible by rememberSaveable { mutableStateOf(false) }
@@ -5267,34 +5279,15 @@ private fun NavidromeSettingsRoute(
                 containerColor = sectionCardColor,
                 border = sectionCardBorder
             ) {
-                SettingsSwitchRow(
-                    title = "Material Design",
-                    checked = appearanceUiState.navidromeMaterialDesignEnabled,
-                    onCheckedChange = appearanceViewModel::setNavidromeMaterialDesignEnabled
+                NavidromeSettingsRow(
+                    title = "Themes & styles",
+                    onClick = { showThemes = true }
                 )
                 DividerLine()
                 SettingsSwitchRow(
                     title = "Immersive Player",
                     checked = appearanceUiState.navidromeImmersivePlayerEnabled,
                     onCheckedChange = appearanceViewModel::setNavidromeImmersivePlayerEnabled
-                )
-                DividerLine()
-                ThemeSettingsRow(
-                    title = "Follow System Theme",
-                    selected = appearanceUiState.navidromeThemeMode == AppThemeMode.FollowSystem,
-                    onClick = { appearanceViewModel.setNavidromeThemeMode(AppThemeMode.FollowSystem) }
-                )
-                DividerLine()
-                ThemeSettingsRow(
-                    title = "Light Theme",
-                    selected = appearanceUiState.navidromeThemeMode == AppThemeMode.Light,
-                    onClick = { appearanceViewModel.setNavidromeThemeMode(AppThemeMode.Light) }
-                )
-                DividerLine()
-                ThemeSettingsRow(
-                    title = "Dark Theme",
-                    selected = appearanceUiState.navidromeThemeMode == AppThemeMode.Dark,
-                    onClick = { appearanceViewModel.setNavidromeThemeMode(AppThemeMode.Dark) }
                 )
             }
         }

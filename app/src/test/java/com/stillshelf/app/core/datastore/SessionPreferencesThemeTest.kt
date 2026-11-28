@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.stillshelf.app.core.model.AppThemeColorSource
+import com.stillshelf.app.core.model.AppThemeCustomColors
 import com.stillshelf.app.core.model.AppThemePreset
 import com.stillshelf.app.core.model.AppThemeSelection
 import com.stillshelf.app.core.model.BackendProvider
@@ -16,6 +17,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,6 +26,33 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SessionPreferencesThemeTest {
+    @Test fun concurrentPartialUpdatesDoNotLoseOtherChoices_andResetIsBackendSpecific() = runBlocking {
+        val directory = createTempDirectory("theme-atomic").toFile()
+        val job = SupervisorJob()
+        try {
+            val preferences = SessionPreferences(PreferenceDataStoreFactory.create(
+                scope = CoroutineScope(Dispatchers.IO + job),
+                produceFile = { File(directory, "session.preferences_pb") }
+            ))
+            val backend = BackendProvider.NAVIDROME
+            val colors = AppThemeCustomColors("#112233", "#FFFFFF", "#445566")
+            coroutineScope {
+                launch { preferences.updateThemeSelection(backend) { it.copy(preset = AppThemePreset.Material) } }
+                launch { preferences.updateThemeSelection(backend) { it.copy(colorSource = AppThemeColorSource.Custom) } }
+                launch { preferences.updateThemeSelection(backend) { it.copy(customColors = colors) } }
+            }
+            val expected = AppThemeSelection(AppThemePreset.Material, AppThemeColorSource.Custom, colors)
+            assertEquals(expected, withTimeout(5_000) {
+                preferences.state.first { it.navidromeThemeSelection == expected }.navidromeThemeSelection
+            })
+            preferences.setThemeSelection(BackendProvider.AUDIOBOOKSHELF, AppThemeSelection())
+            assertEquals(expected, preferences.state.first().navidromeThemeSelection)
+        } finally {
+            job.cancelAndJoin()
+            directory.deleteRecursively()
+        }
+    }
+
     @Test
     fun legacyPreferences_preserveBothBackendsWithoutRewritingOldKeys() = runBlocking {
         val directory = createTempDirectory("theme-legacy").toFile()
@@ -61,7 +91,8 @@ class SessionPreferencesThemeTest {
                 scope = CoroutineScope(Dispatchers.IO + firstJob), produceFile = { file }
             )
             val preferences = SessionPreferences(firstStore)
-            val classicWallpaper = AppThemeSelection(AppThemePreset.Classic, AppThemeColorSource.Wallpaper)
+            val customColors = AppThemeCustomColors("#123456", "#FFFFFF", "#112233")
+            val classicWallpaper = AppThemeSelection(AppThemePreset.Classic, AppThemeColorSource.Custom, customColors)
             val materialThemeColors = AppThemeSelection(AppThemePreset.Material, AppThemeColorSource.Theme)
             preferences.setThemeSelection(BackendProvider.AUDIOBOOKSHELF, classicWallpaper)
             preferences.setThemeSelection(BackendProvider.NAVIDROME, materialThemeColors)
@@ -83,7 +114,7 @@ class SessionPreferencesThemeTest {
             reopened.setMaterialDesignEnabled(true)
             reopened.setNavidromeMaterialDesignEnabled(false)
             val updated = withTimeout(5_000) {
-                reopened.state.first { it.appThemeSelection == AppThemeSelection.legacy(true) &&
+                reopened.state.first { it.appThemeSelection == AppThemeSelection.legacy(true).copy(customColors = customColors) &&
                     it.navidromeThemeSelection == AppThemeSelection.legacy(false) }
             }
             assertTrue(updated.materialDesignEnabled)

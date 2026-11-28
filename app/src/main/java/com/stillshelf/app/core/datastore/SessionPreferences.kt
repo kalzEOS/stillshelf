@@ -111,6 +111,8 @@ class SessionPreferences @Inject constructor(
     private val appThemeColorSourceKey = stringPreferencesKey("app_theme_color_source")
     private val navidromeThemePresetKey = stringPreferencesKey("navidrome_theme_preset")
     private val navidromeThemeColorSourceKey = stringPreferencesKey("navidrome_theme_color_source")
+    private val appThemeCustomColorsKey = stringPreferencesKey("app_theme_custom_colors")
+    private val navidromeThemeCustomColorsKey = stringPreferencesKey("navidrome_theme_custom_colors")
     private val playerBottomToolsStyleKey = stringPreferencesKey("player_bottom_tools_style")
     private val skipForwardSecondsKey = intPreferencesKey("skip_forward_seconds")
     private val skipBackwardSecondsKey = intPreferencesKey("skip_backward_seconds")
@@ -972,10 +974,22 @@ class SessionPreferences @Inject constructor(
     }
 
     suspend fun setThemeSelection(backend: BackendProvider, selection: AppThemeSelection) {
+        updateThemeSelection(backend) { selection }
+    }
+
+    suspend fun updateThemeSelection(backend: BackendProvider, update: (AppThemeSelection) -> AppThemeSelection) {
         dataStore.edit { prefs ->
             val navidrome = backend == BackendProvider.NAVIDROME
+            val presetKey = if (navidrome) navidromeThemePresetKey else appThemePresetKey
+            val sourceKey = if (navidrome) navidromeThemeColorSourceKey else appThemeColorSourceKey
+            val legacyKey = if (navidrome) navidromeMaterialDesignEnabledKey else materialDesignEnabledKey
+            val customKey = if (navidrome) navidromeThemeCustomColorsKey else appThemeCustomColorsKey
+            val selection = update(AppThemeSelection.fromPreferences(
+                prefs[presetKey], prefs[sourceKey], prefs[legacyKey] ?: false, prefs[customKey]
+            ))
             prefs[if (navidrome) navidromeThemePresetKey else appThemePresetKey] = selection.preset.key
             prefs[if (navidrome) navidromeThemeColorSourceKey else appThemeColorSourceKey] = selection.colorSource.key
+            prefs[customKey] = selection.customColors.toStorage()
             // Existing Settings controls still read the legacy style flag during staged migration.
             prefs[if (navidrome) navidromeMaterialDesignEnabledKey else materialDesignEnabledKey] =
                 selection.preset == AppThemePreset.Material
@@ -2050,7 +2064,7 @@ class SessionPreferences @Inject constructor(
             navidromeMaterialDesignEnabled = this[navidromeMaterialDesignEnabledKey] ?: false,
             navidromeThemeSelection = AppThemeSelection.fromPreferences(
                 this[navidromeThemePresetKey], this[navidromeThemeColorSourceKey],
-                this[navidromeMaterialDesignEnabledKey] ?: false
+                this[navidromeMaterialDesignEnabledKey] ?: false, this[navidromeThemeCustomColorsKey]
             ),
             navidromeImmersivePlayerEnabled = this[navidromeImmersivePlayerEnabledKey] ?: false,
             navidromeKeepScreenOnForLyrics = this[navidromeKeepScreenOnForLyricsKey] ?: false,
@@ -2078,7 +2092,8 @@ class SessionPreferences @Inject constructor(
             appThemeMode = this[appThemeModeKey] ?: "follow_system",
             materialDesignEnabled = this[materialDesignEnabledKey] ?: false,
             appThemeSelection = AppThemeSelection.fromPreferences(
-                this[appThemePresetKey], this[appThemeColorSourceKey], this[materialDesignEnabledKey] ?: false
+                this[appThemePresetKey], this[appThemeColorSourceKey], this[materialDesignEnabledKey] ?: false,
+                this[appThemeCustomColorsKey]
             ),
             playerBottomToolsStyle = this[playerBottomToolsStyleKey] ?: "dock",
             skipForwardSeconds = (this[skipForwardSecondsKey] ?: 15).coerceIn(5, 600),

@@ -124,10 +124,11 @@ internal fun resolveAppThemeColors(
     } else {
         if (darkTheme) definition.darkColors else definition.lightColors
     }
-    return when (definition.surfaceTreatment) {
+    val styled = when (definition.surfaceTreatment) {
         AppSurfaceTreatment.Classic -> base.withNonMaterialSectionSurfaces(darkTheme)
         AppSurfaceTreatment.Tonal -> base.withPronouncedSectionSurfaces(darkTheme)
     }
+    return if (selection.colorSource == AppThemeColorSource.Custom) styled.withCustomColors(selection.customColors) else styled
 }
 
 private fun ColorScheme.withPronouncedSectionSurfaces(darkTheme: Boolean): ColorScheme {

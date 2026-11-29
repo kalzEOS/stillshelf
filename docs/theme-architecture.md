@@ -25,6 +25,18 @@ The shared picker uses the same `StandardTopScreen` as Scrobbling & Statistics: 
 
 `LocalResolvedAppTheme` now supplies the immutable resolved definition, color scheme and light/dark state at the root. `LocalAppThemeDefinition` remains available for semantic component styling. The geometry contract also includes `control`, `playerPanel`, `dialog` and `sheet`: Midnight has tight/cut controls and compact panels, Nord uses soft rounded panels, and Warm Vintage uses smaller editorial corners. The preset preview includes a navigation sample in addition to typography, rows and mini-player.
 
+Filled cards and Surface-based panels select `AppPanelShape.Card`, `SettingsGroup`, `Player` or `Control`. New presets resolve that role from their definition; Classic/Material retain the caller's legacy shape. Main ABS settings groups, the NV grouped-settings helper and the preset-selector group use the settings role. Intentionally transparent frames retain their outline without casting a shadow through an unfilled center. These rules are shared by both card overloads and the Surface adapter.
+
+| Preset | Headings | Card / settings group | Player panel / controls | Dialog / sheet top corners |
+| --- | --- | --- | --- | --- |
+| Classic | Original StillShelf | Caller-provided legacy shapes | Original player/control treatment | Original Material defaults |
+| Material | Original StillShelf | Caller-provided legacy shapes; original tonal treatment | Original Material treatment and native wallpaper palette | Original Material defaults |
+| Midnight | Semibold monospace | 3 dp / 3 dp rounded | 4 dp rounded / 4 dp cut corners | 6 dp / 6 dp |
+| Nord | Medium sans serif | 14 dp / 20 dp rounded | 24 dp / 18 dp rounded | 24 dp / 24 dp |
+| Warm Vintage | Semibold serif | 6 dp / 8 dp rounded | 8 dp / 6 dp rounded | 8 dp / 8 dp |
+
+The registry owns palettes, fonts, shapes, border opacity/width, elevation and player/navigation surface roles. A new preset needs a stable model/storage ID, one definition/registration and coverage; migrated screens choose roles without knowing its ID. The role-resolution regression test deliberately gives a Classic-ID definition different geometry with legacy preservation disabled, to catch accidental ID-based presentation logic.
+
 `ThemedAlertDialog` and `ThemedBottomSheet` forward the original actions, properties, state, gestures and insets to Material components. They preserve legacy default shapes/colors and apply the new presets' geometry/outline. The source audit finds 80 alert-dialog and 9 sheet consumers using these adapters; the three remaining statistics dropdowns now use `AppDropdownMenu`. Full-screen statistics/lyrics Dialog windows remain page containers, rather than receiving an alert-dialog frame.
 
 Full-player/queue/lyrics panels use `ThemedCardSurface` with a player shape role; transport/tool controls use the control role. Explicit immersive borders/colors remain authoritative. Music-panel text uses surface ink; audiobook text on the player backdrop uses background ink, including opposing custom brightness. System-bar icon selection follows the actual custom/preset backdrop, consistent with [Android's edge-to-edge contrast guidance](https://developer.android.com/develop/ui/compose/system/setup-e2e).
@@ -40,6 +52,8 @@ Full-player/queue/lyrics panels use `ThemedCardSurface` with a player shape role
 Both backends' mini-player outlines, shapes, surface roles, artwork, and navigation controls consume shared definitions. Standard Material colors, typography, and shapes come from the definition. Shared Card consumers use `ThemedCard`: Classic/Material retain existing arguments, while new presets supply geometry, elevation, and borders. Decorative legacy borders must yield to preset framing; meaningful warnings or state indicators explicitly opt in with `semanticBorder = true`. Both clickable and disabled-card behavior are covered by phone UI tests. New header controls use preset geometry while maintaining callbacks and accessible hit targets.
 
 The current compliance audit extends this contract to `ThemedOutlinedCard`, `ThemedCardSurface`, and `Modifier.themedCardContainer`. Use the modifier for custom whole-row containers without changing their click/drag handlers; provide the original shape/color for Classic/Material compatibility. `semanticColor` retains meaningful active-row highlights over an opaque preset surface. Omitting legacy shape leaves previously unframed Classic/Material rows intact. Do not apply card framing to drag handles, artwork badges, chart marks or individual tabs.
+
+For custom palettes with opposite page/panel brightness, legacy rows also composite their fill/highlight onto the panel and use its readable text. This is the exception to the unframed legacy-row behavior: otherwise a transparent row and panel-colored text could disappear against the page. Normal Classic/Material palettes retain their original rendering. Tests cover both brightness directions across all five presets.
 
 `AppDropdownMenu` resolves ordinary and field-anchored menu shapes, outlines and elevation from the same preset. New presets use opaque surfaces; explicit player contrast colors/borders remain authoritative. Native dropdowns that bypass this component are tracked separately. The screen/component inventory and independent ABS/NV device acceptance checklist are in section 6.1 of `THEME_ARCHITECTURE_PLAN.md`; implemented shared styling is not equivalent to completing that checklist.
 
@@ -64,6 +78,14 @@ The Gradle connected-test runner uninstalls both tested APKs by default (`uninst
 The runner also distinguishes stale inactive PLAYING sessions from active sessions, and checks actual started audio players before stopping the app. Five runner unit tests cover device selection, instrumentation-result parsing, stale-session handling and real audio blocking. This does not authorize interrupting the user's listening.
 
 ## Validation
+
+Development coverage checkpoint (2026-11-29): **752 GitHub unit tests**, **32 targeted F-Droid theme/preference/lyrics tests**, both debug APK builds and the GitHub test APK pass in one serial clean build. The safe runner passes **13 phone UI tests** and its **5 host safety tests**. Added coverage exercises both backends at compact sizes and up to 200% text scaling, every preset with opposite custom page/panel brightness, transparent Nord frames and the actual lyrics component's light/dark/live-custom window icon flags. Paused/plain lyrics now use the supplied playback position without a perpetual frame subscription; playing synced lyrics retain frame interpolation. This also lets paused lyrics reach Compose idle normally.
+
+Signed-in playback continued while ABS changed Nord/System to Warm Vintage/Dark and NV changed Nord/System to Midnight/Dark. Backend selection stopped actual audio, ABS retained its own preset, and Nord remained selected after a cold restart. Both backends were restored to Nord / System / Theme colors with playback stopped. Testing used _Desperation_ (advancing approximately 48 seconds to 3:42) and an NV music track, never _It_. The activity remains portrait-locked; short/wide tests exercise the constrained shared component without changing app orientation policy.
+
+Lint still reports the pre-existing 360 errors / 71 warnings, with no added finding IDs or normalized locations compared with pre-theme `b7fc3d1`. The clean rebuild followed that comparison. No application ID, signing, release workflow or flavor-specific updater configuration changed. These checks complete the representative development coverage; manual TalkBack traversal, exhaustive screen-by-screen visual acceptance and long-duration/device-specific testing remain in the plan. In particular, the user deferred the redundant outer outline around ABS player **Buttons** and similar grouping artifacts until that visual sweep. No release or stable promotion is implied.
+
+Earlier checkpoint records below are historical; their pending signed-in checks are superseded by the development coverage checkpoint above.
 
 Player/overlay checkpoint: 748 GitHub unit tests and 20 targeted F-Droid theme/preference tests pass; GitHub and F-Droid debug APKs assemble. Lint was compared with a detached pre-theme beta baseline (`b7fc3d1`): both have 360 errors / 71 warnings. Normalizing source paths shows no new code findings; only a remote Gradle-version availability warning changed. Lint therefore remains failing for existing repository issues, rather than being reported as passing.
 

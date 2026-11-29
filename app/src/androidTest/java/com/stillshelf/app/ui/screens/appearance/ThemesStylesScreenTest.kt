@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -66,6 +67,123 @@ class ThemesStylesScreenTest {
 
     private fun scrollToTop() {
         compose.onNodeWithTag("themes-styles-list").performScrollToIndex(0)
+    }
+
+    @Test fun compactSettingsRemainReachableForBothBackendsAndLargeText() {
+        val backend = mutableStateOf(BackendProvider.AUDIOBOOKSHELF)
+        val viewport = mutableStateOf(androidx.compose.ui.unit.DpSize(320.dp, 600.dp))
+        val fontScale = mutableStateOf(1f)
+        val state = AppAppearanceUiState(
+            appThemeSelection = AppThemeSelection(AppThemePreset.Nord, AppThemeColorSource.Custom),
+            navidromeThemeSelection = AppThemeSelection(AppThemePreset.Midnight, AppThemeColorSource.Custom)
+        )
+        val model = mockk<AppAppearanceViewModel>(relaxed = true)
+        every { model.uiState } returns MutableStateFlow(state)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale.value)) {
+                StillShelfTheme(AppThemeMode.Light, state.themeSelectionForBackend(backend.value)) {
+                    Box(Modifier.size(viewport.value.width, viewport.value.height)) {
+                        HostedThemesScreen(backend.value, onBack = {}, onHome = {}, viewModel = model)
+                    }
+                }
+            }
+        }
+        val profiles = listOf(
+            Triple(320.dp, 600.dp, 1f), Triple(320.dp, 240.dp, 1f),
+            Triple(320.dp, 300.dp, 1.6f), Triple(280.dp, 480.dp, 2f)
+        )
+        for (provider in listOf(BackendProvider.AUDIOBOOKSHELF, BackendProvider.NAVIDROME)) {
+            for ((width, height, scale) in profiles) {
+                compose.runOnIdle {
+                    backend.value = provider
+                    viewport.value = androidx.compose.ui.unit.DpSize(width, height)
+                    fontScale.value = scale
+                }
+                scrollTo("Warm Vintage").assertIsDisplayed()
+                scrollTo("Surface").assertIsDisplayed()
+                scrollTo("Reset to defaults").assertIsDisplayed().assertHasClickAction()
+                scrollToTop()
+                compose.onNodeWithContentDescription("Back").assertIsDisplayed().assertHasClickAction()
+                compose.onNodeWithContentDescription("Home").assertIsDisplayed().assertHasClickAction()
+            }
+        }
+    }
+
+    @Test fun transparentNordFramesDoNotDarkenTheBackdropInsideTheirOutline() {
+        compose.setContent {
+            StillShelfTheme(AppThemeMode.Light, AppThemeSelection(AppThemePreset.Nord)) {
+                Column(Modifier.padding(12.dp).then(Modifier.background(Color.Magenta))) {
+                    ThemedCard(Modifier.size(100.dp, 80.dp).testTag("unfilled-card"),
+                        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color.Transparent)) {}
+                    ThemedCardSurface(Modifier.size(100.dp, 80.dp).testTag("unfilled-panel"), color = Color.Transparent) {}
+                }
+            }
+        }
+        for (tag in listOf("unfilled-card", "unfilled-panel")) {
+            val pixels = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+            val center = pixels[pixels.width / 2, pixels.height / 2]
+            org.junit.Assert.assertTrue("Empty $tag should retain its backdrop: $center",
+                kotlin.math.abs(center.red - 1f) < .02f && center.green < .02f && kotlin.math.abs(center.blue - 1f) < .02f)
+        }
+    }
+
+    @Test fun lyricsWindowIconsFollowDarkLightAndLiveCustomBackdrops() {
+        val mode = mutableStateOf(AppThemeMode.Light)
+        val selection = mutableStateOf(AppThemeSelection(AppThemePreset.Nord))
+        var dialogView: android.view.View? = null
+        compose.setContent {
+            StillShelfTheme(mode.value, selection.value) {
+                androidx.compose.ui.window.Dialog(onDismissRequest = {}, properties = androidx.compose.ui.window.DialogProperties(
+                    usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
+                    dismissOnBackPress = false, dismissOnClickOutside = false
+                )) {
+                    dialogView = androidx.compose.ui.platform.LocalView.current
+                    com.stillshelf.app.ui.screens.navidrome.NavidromeLyricsSheetContent(
+                        uiState = com.stillshelf.app.ui.screens.navidrome.NavidromeLyricsUiState(
+                            trackTitle = "Fixture song", lyrics = listOf(NavidromeLyricsLine(null, "Fixture lyric line"))
+                        ),
+                        playbackPositionMs = 1_000, isPlaying = false, isRadio = false,
+                        keepScreenOn = false, durationMs = 180_000, coverUrl = null,
+                        onPrevious = {}, onPlayPause = {}, onNext = {}, onDismiss = {}
+                    )
+                }
+            }
+        }
+        for (dark in listOf(false, true)) {
+            compose.runOnIdle { mode.value = if (dark) AppThemeMode.Dark else AppThemeMode.Light }
+            compose.onNodeWithText("Fixture lyric line").assertIsDisplayed()
+            compose.runOnIdle {
+                val view = requireNotNull(dialogView)
+                val window = (view.parent as androidx.compose.ui.window.DialogWindowProvider).window
+                val icons = androidx.core.view.WindowCompat.getInsetsController(window, view)
+                assertEquals(!dark, icons.isAppearanceLightStatusBars)
+                assertEquals(!dark, icons.isAppearanceLightNavigationBars)
+            }
+        }
+        compose.runOnIdle {
+            selection.value = AppThemeSelection(AppThemePreset.Nord, AppThemeColorSource.Custom,
+                AppThemeCustomColors(background = "#999999", surface = "#FFFFFF"))
+        }
+        compose.runOnIdle {
+            val view = requireNotNull(dialogView)
+            val window = (view.parent as androidx.compose.ui.window.DialogWindowProvider).window
+            assertEquals(true, androidx.core.view.WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars)
+        }
+        for (darkPanel in listOf(true, false)) {
+            compose.runOnIdle {
+                selection.value = AppThemeSelection(AppThemePreset.Nord, AppThemeColorSource.Custom,
+                    AppThemeCustomColors(background = if (darkPanel) "#FFFFFF" else "#000000",
+                        surface = if (darkPanel) "#000000" else "#FFFFFF"))
+            }
+            compose.runOnIdle {
+                val view = requireNotNull(dialogView)
+                val window = (view.parent as androidx.compose.ui.window.DialogWindowProvider).window
+                val icons = androidx.core.view.WindowCompat.getInsetsController(window, view)
+                assertEquals(!darkPanel, icons.isAppearanceLightStatusBars)
+                assertEquals(!darkPanel, icons.isAppearanceLightNavigationBars)
+            }
+        }
     }
 
     @Test fun navigationStaysPinnedAndTitleMovesIntoTheHeaderWhenScrolled() {
@@ -267,16 +385,21 @@ class ThemesStylesScreenTest {
                 assertEquals(0, destructive)
             }
         }
-        // Root background ink is black here, but a black custom card needs white title ink.
-        compose.runOnIdle {
-            preset.value = AppThemePreset.WarmVintage
-            custom.value = AppThemeCustomColors(background = "#FFFFFF", surface = "#000000")
+        // Root and panel ink must remain readable with opposing custom brightness in every preset.
+        for (value in AppThemePreset.entries) for (darkPanel in listOf(true, false)) {
+            compose.runOnIdle {
+                preset.value = value
+                custom.value = AppThemeCustomColors(
+                    background = if (darkPanel) "#FFFFFF" else "#000000",
+                    surface = if (darkPanel) "#000000" else "#FFFFFF"
+                )
+            }
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            compose.onNodeWithText("Theme test book").performSemanticsAction(
+                androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult
+            ) { it(layouts) }
+            assertEquals(if (darkPanel) Color.White else Color.Black, layouts.single().layoutInput.style.color)
         }
-        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-        compose.onNodeWithText("Theme test book").performSemanticsAction(
-            androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult
-        ) { it(layouts) }
-        assertEquals(Color.White, layouts.single().layoutInput.style.color)
     }
 
     @Test fun navidromeChoiceTargetsOnlyNavidrome_andPreservesIndependentSelection() {

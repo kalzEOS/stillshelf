@@ -14,7 +14,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalContext
@@ -94,8 +93,8 @@ fun StillShelfTheme(
             } else {
                 colorScheme.surface
             }
-            insetsController.isAppearanceLightStatusBars = statusBarColor.luminance() > 0.5f
-            insetsController.isAppearanceLightNavigationBars = navigationBarColor.luminance() > 0.5f
+            insetsController.isAppearanceLightStatusBars = systemBarIconsAreDark(statusBarColor)
+            insetsController.isAppearanceLightNavigationBars = systemBarIconsAreDark(navigationBarColor)
             @Suppress("DEPRECATION")
             activity.window.statusBarColor = statusBarColor.toArgb()
             @Suppress("DEPRECATION")

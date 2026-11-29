@@ -67,6 +67,7 @@ fun ThemesStylesScreen(
                 ) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
+                        shapeRole = AppPanelShape.SettingsGroup,
                         shape = LocalAppThemeDefinition.current.geometry.settingsGroup,
                         colors = CardDefaults.cardColors(containerColor = if (LocalMaterialDesignEnabled.current) {
                             MaterialTheme.colorScheme.surfaceContainerHigh

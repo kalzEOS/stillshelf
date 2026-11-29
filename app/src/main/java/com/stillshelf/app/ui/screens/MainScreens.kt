@@ -1,5 +1,7 @@
 package com.stillshelf.app.ui.screens
 
+import com.stillshelf.app.ui.theme.systemBarIconsAreDark
+import com.stillshelf.app.ui.theme.AppPanelShape
 import com.stillshelf.app.ui.theme.appSheetShape
 import com.stillshelf.app.ui.theme.appControlShape
 import com.stillshelf.app.ui.theme.ThemedBottomSheet as ModalBottomSheet
@@ -4892,7 +4894,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -4917,7 +4919,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -4939,7 +4941,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -4966,7 +4968,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -4993,7 +4995,7 @@ fun SettingsScreen(
         }
 
         Text("LISTENING STATISTICS", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Card(colors = CardDefaults.cardColors(containerColor = sectionCardColor), shape = RoundedCornerShape(18.dp), border = sectionCardBorder) {
+        Card(shapeRole = AppPanelShape.SettingsGroup,colors = CardDefaults.cardColors(containerColor = sectionCardColor), shape = RoundedCornerShape(18.dp), border = sectionCardBorder) {
             SettingsRow(title = "Listening History & Statistics", onClick = onOpenAbsStatistics)
         }
         if (uiState.appUpdatesEnabled) {
@@ -5002,7 +5004,7 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Card(
+            Card(shapeRole = AppPanelShape.SettingsGroup,
                 colors = CardDefaults.cardColors(containerColor = sectionCardColor),
                 shape = RoundedCornerShape(18.dp),
                 border = sectionCardBorder
@@ -5038,7 +5040,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -5072,7 +5074,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -5089,7 +5091,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -5101,7 +5103,7 @@ fun SettingsScreen(
                 onClick = onOpenAdvanced
             )
         }
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -8119,7 +8121,7 @@ fun PlayerScreen(
                 @Suppress("DEPRECATION")
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
                 insetsController.isAppearanceLightStatusBars = !immersiveEnabled &&
-                    statusBarBackgroundColor.luminance() > 0.5f
+                    systemBarIconsAreDark(statusBarBackgroundColor)
                 onDispose {
                     @Suppress("DEPRECATION")
                     window.statusBarColor = previousStatusBarColor
@@ -8557,6 +8559,7 @@ fun PlayerScreen(
                     .fillMaxWidth()
                     .padding(top = bottomToolsTopPadding, bottom = bottomToolsBottomPadding),
                 shape = RoundedCornerShape(18.dp),
+                shapeRole = AppPanelShape.Player,
                 colors = CardDefaults.cardColors(containerColor = toolsOuterContainerColor),
                 semanticBorder = immersiveEnabled,
                 border = BorderStroke(1.dp, toolsOuterBorderColor)

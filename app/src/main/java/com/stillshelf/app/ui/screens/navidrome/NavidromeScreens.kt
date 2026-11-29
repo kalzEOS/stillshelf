@@ -2,6 +2,7 @@
 
 package com.stillshelf.app.ui.screens.navidrome
 
+import com.stillshelf.app.ui.theme.systemBarIconsAreDark
 import com.stillshelf.app.ui.theme.AppPanelShape
 import com.stillshelf.app.ui.theme.ThemedCardSurface
 import com.stillshelf.app.ui.theme.appControlShape
@@ -10479,7 +10480,7 @@ private fun GroupedSettingsCard(
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
+    Card(shapeRole = AppPanelShape.SettingsGroup,
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = border
@@ -11531,11 +11532,11 @@ internal fun NavidromeExpandedPlayerSheet(
             } else {
                 @Suppress("DEPRECATION")
                 window.statusBarColor = currentColorScheme.background.toArgb()
-                insetsController.isAppearanceLightStatusBars = currentColorScheme.background.luminance() > 0.5f
+                insetsController.isAppearanceLightStatusBars = systemBarIconsAreDark(currentColorScheme.background)
             }
             @Suppress("DEPRECATION")
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
-            insetsController.isAppearanceLightNavigationBars = playerBackgroundColor.luminance() > 0.5f
+            insetsController.isAppearanceLightNavigationBars = systemBarIconsAreDark(playerBackgroundColor)
             onDispose {
                 @Suppress("DEPRECATION")
                 window.statusBarColor = if (immersiveEnabled) {
@@ -12497,12 +12498,15 @@ internal fun NavidromeLyricsSheetContent(
     val showSyncLyricsButton = uiState.isSynced && !autoSyncLyrics
     val syncLyricsReservedWidth = 164.dp
     val latestPlaybackPositionMs by rememberUpdatedState(playbackPositionMs)
-    val smoothedPlaybackPositionMs by produceState(
+    val interpolateLyricsProgress = isPlaying && uiState.isSynced && uiState.lyrics.isNotEmpty()
+    val interpolatedPositionMs by produceState(
         initialValue = playbackPositionMs,
         key1 = uiState.trackId,
-        key2 = isPlaying,
+        key2 = interpolateLyricsProgress,
         key3 = durationMs
     ) {
+        // Paused/plain lyrics do not need a perpetual frame subscription. Use the live input below.
+        if (!interpolateLyricsProgress) return@produceState
         var anchorPositionMs = latestPlaybackPositionMs
         var anchorFrameNanos = withFrameNanos { it }
         while (true) {
@@ -12522,6 +12526,7 @@ internal fun NavidromeLyricsSheetContent(
             }
         }
     }
+    val smoothedPlaybackPositionMs = if (interpolateLyricsProgress) interpolatedPositionMs else playbackPositionMs
     val syncProgressState = remember(uiState.lyrics, uiState.isSynced, smoothedPlaybackPositionMs) {
         resolveSyncedLyricsProgress(
             lyrics = uiState.lyrics,
@@ -12563,7 +12568,9 @@ internal fun NavidromeLyricsSheetContent(
         -1
     }
     val isPreStartFocus = syncProgressState?.isPreStart == true && autoSyncLyrics && focusedLineIndex == 0
-    DisposableEffect(lyricsWindow, view, immersiveEnabled) {
+    // The non-immersive surface scrim covers the artwork behind both system bars.
+    val lyricsBackdrop = if (immersiveEnabled) Color.Black else MaterialTheme.colorScheme.surface
+    DisposableEffect(lyricsWindow, view, immersiveEnabled, lyricsBackdrop) {
         val window = lyricsWindow
         if (window == null) {
             onDispose { }
@@ -12592,8 +12599,8 @@ internal fun NavidromeLyricsSheetContent(
                 window.isNavigationBarContrastEnforced = false
                 window.isStatusBarContrastEnforced = false
             }
-            insetsController.isAppearanceLightStatusBars = !immersiveEnabled
-            insetsController.isAppearanceLightNavigationBars = !immersiveEnabled
+            insetsController.isAppearanceLightStatusBars = systemBarIconsAreDark(lyricsBackdrop)
+            insetsController.isAppearanceLightNavigationBars = systemBarIconsAreDark(lyricsBackdrop)
             onDispose {
                 WindowCompat.setDecorFitsSystemWindows(window, true)
                 @Suppress("DEPRECATION")

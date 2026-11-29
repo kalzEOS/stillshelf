@@ -23,7 +23,19 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-enum class AppPanelShape { Card, Player, Control }
+enum class AppPanelShape { Card, SettingsGroup, Player, Control }
+
+internal fun resolvePanelShape(definition: AppThemeDefinition, legacy: Shape, role: AppPanelShape): Shape =
+    if (definition.preserveLegacyStyling) legacy else when (role) {
+        AppPanelShape.Card -> definition.geometry.card
+        AppPanelShape.SettingsGroup -> definition.geometry.settingsGroup
+        AppPanelShape.Player -> definition.geometry.playerPanel
+        AppPanelShape.Control -> definition.geometry.control
+    }
+
+/** An intentionally unfilled frame must not cast a dark shadow through its own empty center. */
+internal fun presetSurfaceElevation(definition: AppThemeDefinition, color: Color): Dp =
+    if (color.alpha == 0f) 0.dp else definition.cardElevation
 
 /** Card frame for custom containers. Pair text-bearing rows with [ThemedCardRow] for readable ink. */
 @Composable
@@ -35,12 +47,15 @@ fun Modifier.themedCardContainer(
     semanticBorder: Boolean = false
 ): Modifier {
     val definition = LocalAppThemeDefinition.current
-    if (definition.preserveLegacyStyling && legacyShape == null) return this
-    val shape = if (definition.preserveLegacyStyling) legacyShape!! else definition.geometry.card
+    val colors = MaterialTheme.colorScheme
+    val opposingInk = readableOn(colors.background) != readableOn(colors.surface)
+    if (definition.preserveLegacyStyling && legacyShape == null && !opposingInk) return this
+    val shape = if (definition.preserveLegacyStyling && legacyShape != null) legacyShape else definition.geometry.card
     val color = when {
-        definition.preserveLegacyStyling -> legacyColor
-        semanticColor -> legacyColor.compositeOver(MaterialTheme.colorScheme.surface)
-        else -> MaterialTheme.colorScheme.surface
+        definition.preserveLegacyStyling && !opposingInk -> legacyColor
+        // Transparent legacy highlights still need a readable panel when custom brightness differs.
+        definition.preserveLegacyStyling || semanticColor -> legacyColor.compositeOver(colors.surface)
+        else -> colors.surface
     }
     val border = themedCardBorder(legacyBorder, semanticBorder)
     val elevation = if (definition.preserveLegacyStyling) 0.dp else definition.cardElevation
@@ -58,7 +73,9 @@ fun ThemedCardRow(
     verticalAlignment: Alignment.Vertical = Alignment.Top,
     content: @Composable RowScope.() -> Unit
 ) {
-    val ink = if (LocalAppThemeDefinition.current.preserveLegacyStyling) LocalContentColor.current
+    val colors = MaterialTheme.colorScheme
+    val opposingInk = readableOn(colors.background) != readableOn(colors.surface)
+    val ink = if (LocalAppThemeDefinition.current.preserveLegacyStyling && !opposingInk) LocalContentColor.current
         else MaterialTheme.colorScheme.onSurface
     CompositionLocalProvider(LocalContentColor provides ink) {
         Row(modifier, horizontalArrangement, verticalAlignment, content)
@@ -82,15 +99,11 @@ fun ThemedCardSurface(
     val definition = LocalAppThemeDefinition.current
     Surface(
         modifier = modifier,
-        shape = if (definition.preserveLegacyStyling) shape else when (shapeRole) {
-            AppPanelShape.Card -> definition.geometry.card
-            AppPanelShape.Player -> definition.geometry.playerPanel
-            AppPanelShape.Control -> definition.geometry.control
-        },
+        shape = resolvePanelShape(definition, shape, shapeRole),
         color = color, contentColor = contentColor,
         border = themedCardBorder(border, semanticBorder),
         tonalElevation = if (definition.preserveLegacyStyling) tonalElevation else 0.dp,
-        shadowElevation = if (definition.preserveLegacyStyling) shadowElevation else definition.cardElevation,
+        shadowElevation = if (definition.preserveLegacyStyling) shadowElevation else presetSurfaceElevation(definition, color),
         content = content
     )
 }

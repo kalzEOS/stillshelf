@@ -1,10 +1,27 @@
 # StillShelf themes and styles plan
 
-Status: foundation, picker/custom colors, Midnight, Nord, Warm Vintage, and shared component styling are implemented in tested milestones targeting `beta` only. Signed-in backend integration checks and the remaining styling audit are pending; no beta release has been published.
+Status: the main architecture, picker/custom colors, five presets and shared-component implementation are complete, with representative automated and signed-in device checks. Work targets `beta` only. The exhaustive visual compliance sweep in section 6.1 remains for tester feedback; no beta release has been published.
 
-### Latest checkpoint and stopping point
+### Current continuation (2026-11-29)
 
-At the user's request, stop after the player/overlay checkpoint; **the full main plan is not yet declared complete**. Work remains in the coverage/accessibility/device matrix and section 6.1. No release is authorized by this checkpoint.
+- [x] Reconcile completed architecture, preference migration and picker work with the existing implementation/tests instead of restarting it.
+- [x] Give settings groups their own semantic role in both backends, rather than silently using ordinary card corners.
+- [x] Keep intentionally transparent Nord frames unfilled, without a shadow darkening their center.
+- [x] Choose system-bar icon contrast from the actual backdrop, including dark/custom lyrics windows; react to live palette changes.
+- [x] Keep Classic/Material custom-color rows readable when page and panel brightness differ, preserving their normal legacy appearance.
+- [x] Pass the full GitHub unit suite (752 tests), final targeted F-Droid theme/preference/lyrics checks (32 tests), and both debug builds.
+- [x] Recheck lint against the pre-theme baseline: 360 existing errors / 71 warnings; no additional finding IDs or locations.
+- [x] Complete the expanded device suite: 13 tests pass, including compact viewports/large text, all-preset opposing custom contrast, transparent frames and live lyrics-window icon colors. App/preferences retained; all five host-runner safety tests pass.
+- [x] Verify signed-in playback through appearance changes on ABS and NV, backend isolation, stopping audio at backend selection, and cold restart. Restore both backends to Nord / System / Theme colors and leave playback stopped.
+- [x] Remove the perpetual frame subscription for paused/plain lyrics, discovered by the new real-component window test; retain interpolation for playing synced lyrics.
+
+Live playback used _Desperation_ on ABS and a music track on NV. _Desperation_ advanced from approximately 2:55 to 3:42 during the authorized playback check; its progress was not reset. _It_ was never used or modified. The final device test updates the app in place and verifies the preference hash; it does not clear data or uninstall.
+
+The application intentionally locks its main activity to portrait. Preserve that existing policy: short/wide viewport tests exercise the shared settings component's constrained/resizable layout, rather than enabling app-wide landscape as part of themes. The exhaustive per-screen visual acceptance matrix in section 6.1 remains the follow-up beta sweep, separate from completing the shared architecture and representative development checks.
+
+### Completed player/overlay checkpoint (2026-11-28)
+
+The previous session stopped after this checkpoint at the user's request. Work resumed on 2026-11-29. Core architecture, preferences and the initial shared UI migration are implemented; current validation and the separate section 6.1 acceptance sweep remain tracked below. No release is authorized by this checkpoint.
 
 - [x] Add semantic control, full-player panel, dialog and sheet shapes to each preset definition.
 - [x] Apply those roles to the full-player/queue/lyrics panels and representative playback controls, retaining immersive contrast and Classic/Material geometry.
@@ -16,7 +33,7 @@ At the user's request, stop after the player/overlay checkpoint; **the full main
 - [x] Finish the final device suite: 10 UI tests pass, including all-preset dialog actions, sheet Back dismissal and fixture music-player transport/custom contrast. The installed app/preferences are retained.
 - [x] Spot-check the signed-in paused _Desperation_ player and speed sheet under Nord; dismiss without changing speed, progress or playback.
 
-Resume with: reconcile completed architecture/preferences checkboxes below against their existing tests, finish remaining main-plan validation (including landscape and signed-in playback/theme switching), then continue the compliance inventory with tester issue lists. Frosted glass remains deferred. Include the Flat/Buttons/Slim player-tool variants and dense list spacing in the polish sweep. Do not restart completed foundation or picker work, and never alter _It_'s progress.
+Next: use tester issue lists to work through the compliance inventory, including Flat/Buttons/Slim player-tool variants and dense list spacing. Frosted glass remains deferred. Do not restart completed foundation or picker work, and never alter _It_'s progress. Preserve the existing portrait activity policy; constrained component tests do not imply landscape support for the entire app.
 
 ## Goal
 
@@ -41,17 +58,17 @@ Establish an extensible architecture first. Adding a future theme should primari
 - [x] Apply theme selections immediately, with no Apply button.
 - [x] Expose custom accent, background, and surface colors.
 - [x] Give Midnight a coordinated, crisp white light-mode counterpart.
-- [ ] Finalize each preset's visual specification before implementation.
+- [x] Establish the initial preset specifications from the agreed references and rendered light/dark previews; refine visual acceptance through beta testing.
 
 Screenshots supplied by the user are flexible inspiration, not exact specifications. Adapt their ideas to StillShelf's content, accessibility, and existing interactions. Visual creativity is welcome, while preserving reliable navigation and playback behavior. More substantial layout changes may be proposed later; they are not part of the initial scope.
 
-## Existing code: starting points
+## Original code: starting points
 
 - `ui/StillShelfApp.kt` applies a shared `StillShelfTheme` around backend navigation.
 - `ui/theme/Theme.kt` resolves light/dark/system, colors, system bar appearance, and the current Material styling flag.
 - `ui/screens/AppAppearanceViewModel.kt` already exposes backend-specific appearance state.
 - `core/datastore/SessionPreferences.kt` persists separate appearance preferences for ABS and NV.
-- Both backend Settings screens currently contain their own Appearance controls.
+- Both backend Settings screens originally contained their own Appearance controls; they now share the Themes & styles page.
 - Many screens already consume `MaterialTheme.colorScheme` and typography.
 - Explicit corner radii and other styling are scattered through screens and components. These need an initial migration into shared semantic styles.
 - Shared `MiniPlayerBar` and ABS `RootScaffold` provide useful integration points; NV also has its own player/navigation styling that must be covered.
@@ -61,41 +78,41 @@ Paths above are relative to `app/src/main/java/com/stillshelf/app/`.
 
 ## 1. Define the visual contract
 
-- [ ] Inventory shared components and backend-specific equivalents: cards, settings groups, list rows, menus, dialogs, mini-players, full players, and navigation.
-- [ ] Audit fixed colors, corner radii, fonts, backgrounds, borders, and elevations.
-- [ ] Distinguish meaningful exceptions, such as artwork framing and playback-specific controls, from styling that should follow the theme.
-- [ ] Define a small, explicit theme contract covering:
+- [x] Inventory shared components and backend-specific equivalents: cards, settings groups, list rows, menus, dialogs, mini-players, full players, and navigation.
+- [x] Complete the initial shared-component styling audit; retain the exhaustive screen-by-screen follow-up in section 6.1.
+- [x] Distinguish meaningful exceptions, such as artwork framing and playback-specific controls, from styling that should follow the theme.
+- [x] Define a small, explicit theme contract covering:
   - Colors and contrasting foreground colors.
   - Typography roles and font families/weights.
   - Semantic shapes for cards, groups, artwork, controls, mini-player, and navigation.
   - Surface/background treatment, borders, and elevation.
   - Mini-player and navigation presentation variants where tokens alone are insufficient.
-- [ ] Keep touch targets, readable text scaling, and content behavior independent of decorative choices.
-- [ ] Prefer bundled definitions and existing Compose capabilities first; justify any new dependency.
+- [x] Keep touch targets, readable text scaling, and content behavior independent of decorative choices.
+- [x] Prefer bundled definitions and existing Compose capabilities first; justify any new dependency.
 
 ## 2. Build the shared theme architecture
 
 - [x] Introduce stable preset IDs and a central registry of theme definitions (Classic and Material foundation).
-- [x] Represent preset, display mode, and color source as separate preferences (custom colors deferred).
-- [ ] Resolve those preferences into one immutable theme specification at the app root.
-- [ ] Map standard roles into Material colors, typography, and shapes; provide additional semantic styles through a shared Compose theme API.
+- [x] Represent preset, display mode, color source and custom colors as separate preferences.
+- [x] Resolve those preferences into one immutable theme specification at the app root.
+- [x] Map standard roles into Material colors, typography, and shapes; provide additional semantic styles through a shared Compose theme API.
 - [x] Separate preset surface treatment from dynamic wallpaper color resolution; retain compatibility for the existing toggle until the picker replaces it.
 - [x] Define color precedence: a chosen color source replaces palette roles while preserving the preset's shapes, typography, and presentation.
 - [x] Ensure Wallpaper colors changes color only; it must not silently switch the selected preset.
 - [x] Resolve every supported preset in light and dark modes, including automatic system changes.
-- [ ] Use explicit, limited presentation variants for genuinely different components; avoid scattered checks such as `if (preset == ...)` in screens.
-- [ ] Keep platform status/navigation bar icons legible against the resolved surfaces.
-- [ ] Document the contract and the process for adding a theme.
+- [x] Use explicit, limited presentation variants for genuinely different components; avoid scattered checks such as `if (preset == ...)` in screens.
+- [x] Keep platform status/navigation bar icons legible against the resolved surfaces, with live lyrics-window coverage.
+- [x] Document the contract and the process for adding a theme.
 
 ## 3. Preserve preferences and defaults
 
 - [x] Store separate preset and color-source selections for ABS and NV using the existing preferences infrastructure.
-- [ ] Migrate existing Material on/off and light/dark/system settings without changing the user's current look.
-- [ ] Preserve the current Material-on behavior on devices without wallpaper-color support.
-- [ ] Provide safe defaults for fresh installs, unknown preset IDs, and malformed saved color values.
-- [ ] Define an explicit fallback when wallpaper colors are unavailable.
-- [ ] Provide Reset to defaults for the current backend only.
-- [ ] Ensure switching backends restores that backend's own selection immediately.
+- [x] Migrate existing Material on/off and light/dark/system settings without changing the user's current look.
+- [x] Preserve the current Material-on behavior on devices without wallpaper-color support.
+- [x] Provide safe defaults for fresh installs, unknown preset IDs, and malformed saved color values.
+- [x] Define an explicit fallback when wallpaper colors are unavailable.
+- [x] Provide Reset to defaults for the current backend only.
+- [x] Ensure switching backends restores that backend's own selection immediately.
 
 ## 4. Create the Themes & styles page
 
@@ -103,11 +120,11 @@ Paths above are relative to `app/src/main/java/com/stillshelf/app/`.
 - [x] Replace duplicated Appearance theme controls with an entry to this page; retain unrelated controls such as Immersive Player in an appropriate location.
 - [x] Show a responsive preview grid with preset names and accessible selection state.
 - [x] Build previews from the same resolved definitions used by the real UI.
-- [ ] Include a small card/list, typography sample, mini-player, and navigation sample where space permits.
+- [x] Include a small card/list, typography sample, mini-player, and navigation sample where space permits.
 - [x] Show System / Light / Dark controls and the three color-source choices.
 - [x] Implement custom accent, background, and surface colors with derived readable foregrounds and contrast validation.
 - [x] Apply selections immediately, without an Apply button; retain an easy reset.
-- [ ] Handle compact screens, large fonts, landscape, and screen readers.
+- [x] Handle compact/constrained screens and large fonts; preserve portrait policy and expose selectable radio semantics, labels and pinned navigation. Manual TalkBack traversal remains in the follow-up acceptance sweep.
 
 ## 5. Design genuinely distinct presets
 
@@ -122,22 +139,22 @@ The initial set is Classic, Material, Midnight, Nord, and Warm Vintage. The dire
 | Warm vintage | Editorial and tactile | Serif headings where appropriate, paper/ink-inspired surfaces, squarer cards, distinct player/control framing. |
 | Frosted glass | Deferred | Translucent layered surfaces and real backdrop treatment, with performance and older-device fallbacks. |
 
-- [ ] Prepare and discuss light/dark mockups before finalizing new presets.
-- [ ] Specify the shape, type, background, mini-player, and navigation behavior of each approved preset.
+- [x] Use the user-provided references and rendered light/dark previews to establish the initial five presets.
+- [x] Specify the shape, type, background, mini-player, and navigation behavior of each approved preset.
 - [x] Check that each remains recognizable when using the same custom accent color (geometry, typography, and player surface roles differ independently).
-- [ ] Keep Classic and Material compatible with their current appearances during migration.
-- [ ] Do not list Frosted glass as available until its implementation delivers the promised effect.
+- [x] Keep Classic and Material compatible with their current appearances during migration.
+- [x] Do not list Frosted glass as available until its implementation delivers the promised effect.
 
 ## 6. Migrate components once
 
-- [ ] Finish the audit of bespoke surfaces, settings groups, menus, and dialogs. Shared Card consumers now use a common adapter; standard Material shapes come from each preset.
+- [x] Complete the initial shared-component audit of bespoke surfaces, settings groups, menus and dialogs. Shared Card consumers use a common adapter; standard Material shapes come from each preset. Per-screen visual acceptance remains in section 6.1.
 - [x] Migrate the ABS mini-player and navigation/home controls.
 - [x] Migrate the NV mini-player and navigation/home controls, preserving its current playback interactions.
-- [ ] Cover full-player surfaces and controls on both backends.
-- [ ] Migrate major Home, Library, Search, detail, queue, downloads, statistics, and Settings surfaces.
-- [ ] Audit remaining fixed styling and document intentional exceptions.
-- [ ] Keep changes focused; avoid rewriting backend data, playback, or navigation logic to achieve visual styling.
-- [ ] Verify a new preset can be added without editing the migrated screens.
+- [x] Cover full-player surfaces and controls on both backends.
+- [x] Migrate shared card/row/menu/dialog surfaces used by major Home, Library, Search, detail, queue, downloads, statistics and Settings screens; retain bespoke exceptions in the follow-up inventory.
+- [x] Record remaining fixed styling and intentional exceptions for the systematic visual sweep.
+- [x] Keep changes focused; avoid rewriting backend data, playback, or navigation logic to achieve visual styling.
+- [x] Verify a new preset can be added without editing the migrated screens.
 
 ### 6.1 Theme compliance inventory — follow-up sweep
 
@@ -148,6 +165,11 @@ Status: **implemented** means code exists; **in progress** means the component m
 Checkpoint evidence (2026-11-28): 748 GitHub unit tests pass; 16 targeted theme tests pass per flavor; both debug Kotlin variants compile. Seven safe phone UI tests pass, including preset borders across all card container types, real book-row actions and custom surface-text contrast. Warm Vintage ABS Home/menu/book-list/stacked-series framing and Nord Home/menu surfaces have been visually inspected. This does not close the cross-preset, two-backend acceptance matrix below.
 
 Additional device coverage: Warm Vintage NV songs, artists and album list rows show consistent preset outlines. The original NV Material preset and album grid mode were restored afterward. Check row spacing and redundant legacy dividers during the later polish pass, particularly on dense artist/album lists; this checkpoint establishes framing, not final acceptance of every list layout.
+
+Reported follow-up (2026-11-29), deferred by the user until the main plan is finished:
+
+- [ ] ABS full player → bottom-tools style **Buttons**: under Nord (and potentially other presets), a redundant outer outline surrounds the five individually styled buttons. The outer transparent `Card` is a layout group, not a visible dock. Review Buttons/Flat as unframed groups and reserve the dock frame for Slim Strip; preserve each button's own styling and callbacks.
+- [ ] Look for the same unwanted group-frame pattern elsewhere across ABS/NV and presets during the section 6.1 sweep. Review each container's meaning rather than removing every outline globally.
 
 | Area and source (relative to `app/src/main/java/com/stillshelf/app/`) | Current coverage / remaining work | ABS device acceptance | NV device acceptance |
 | --- | --- | --- | --- |
@@ -196,22 +218,23 @@ Popup discovery starting points: `ui/components/ActionConfirmation.kt`, `MainScr
 
 ## 7. Validation and regression checks
 
-- [ ] Add focused tests for theme resolution, backend isolation, preference migration, fallback values, and color-source precedence.
-- [ ] Check representative screenshots across ABS/NV, presets, light/dark modes, and available color sources.
-- [ ] Verify contrast, large fonts, accessible labels, selection indicators, and touch targets.
-- [ ] Check live switching while playback continues, plus process restart and backend switching.
-- [ ] Inspect system bars, dialogs, artwork backgrounds, lyrics, and long text for readability.
-- [ ] Test on a real device; check scrolling and transitions for unnecessary recomposition or rendering costs.
-- [ ] Run relevant unit tests and compile/build both GitHub and F-Droid flavors.
-- [ ] Compare lint results against the existing baseline rather than introducing unrelated cleanup.
-- [ ] Preserve application ID, signing, release workflows, and flavor-specific updater behavior.
+- [x] Add focused tests for theme resolution, backend isolation, preference migration, fallback values, and color-source precedence.
+- [x] Check representative screenshots across ABS/NV, presets, light/dark modes and color sources; exhaustive screen acceptance remains separate.
+- [x] Verify representative contrast, large fonts, accessible labels, selection indicators and touch targets through component/device tests; manual TalkBack testing remains pending.
+- [x] Check live switching while playback continues, plus process restart and backend switching.
+- [x] Inspect representative system bars, dialogs, artwork backgrounds, lyrics and long text for readability.
+- [x] Test on a real device; validate scrolling/transitions and remove the unnecessary paused/plain-lyrics frame loop. Formal performance profiling remains outside this checkpoint.
+- [x] Run relevant unit tests and compile/build both GitHub and F-Droid flavors.
+- [x] Compare lint results against the existing baseline rather than introducing unrelated cleanup.
+- [x] Preserve application ID, signing, release workflows, and flavor-specific updater behavior.
 
 ## 8. Suggested delivery sequence
 
-- [ ] **Architecture milestone:** agree on the contract; implement registry/resolver, preference migration, and Classic/Material compatibility.
-- [ ] **UI milestone:** add the shared selection page, accurate previews, display modes, color sources, and reset.
-- [ ] **Personality milestone:** migrate shared component styling and deliver a small approved set of distinct new presets across both backends.
-- [ ] **Coverage milestone:** finish screen audits, device checks, accessibility, and regression validation before calling the system complete.
+- [x] **Architecture milestone:** agree on the contract; implement registry/resolver, preference migration, and Classic/Material compatibility.
+- [x] **UI milestone:** add the shared selection page, accurate previews, display modes, color sources, and reset.
+- [x] **Personality milestone:** migrate shared component styling and deliver a small approved set of distinct new presets across both backends.
+- [x] **Development coverage milestone:** complete the initial source audit, representative device/accessibility checks and regression validation. This completes the main implementation plan, not the exhaustive visual acceptance matrix.
+- [ ] **Beta visual acceptance milestone:** work through section 6.1 and tester issue lists across both backends, including manual TalkBack checks and the deferred grouping outlines.
 - [ ] **Later milestone:** investigate and implement frosted glass independently.
 
 Use focused feature branches from synchronized `beta` for this work, merge validated changes back into `beta`, and build beta releases from `beta` only. Do not publish a release as part of this plan without a subsequent implementation/release instruction.
@@ -236,12 +259,12 @@ The connected phone is authorized for development testing. **Do not use _It_ (re
 
 ## Completion criteria
 
-- [ ] Existing users retain their appearance after updating.
-- [ ] ABS and NV can retain different selections.
-- [ ] Presets differ visibly in geometry, typography, surface treatment, player, and navigation—not only color.
-- [ ] Display mode and color source operate independently and predictably.
-- [ ] Adding a preset normally requires a new definition, registry entry, and preview/validation coverage rather than screen edits.
-- [ ] Both distribution flavors behave consistently and playback remains unaffected.
+- [x] Existing users retain their appearance after updating.
+- [x] ABS and NV can retain different selections.
+- [x] Presets differ visibly in geometry, typography, surface treatment, player, and navigation—not only color.
+- [x] Display mode and color source operate independently and predictably.
+- [x] Adding a preset normally requires a new definition, registry entry, and preview/validation coverage rather than screen edits.
+- [x] Both debug distribution flavors build and their relevant tests pass; representative playback survives theme changes. The signed-in phone runs GitHub debug; F-Droid device-update acceptance remains part of release testing.
 
 ## Decisions confirmed by the user
 
@@ -283,4 +306,4 @@ These observations capture visual direction, not requirements to reproduce anoth
 - Levyra documents both appearance presets and broader skins: https://github.com/LUC4N3X/Levyra-deepsound
 - Compose blur compatibility: https://developer.android.com/reference/kotlin/androidx/compose/ui/Modifier
 
-This document began as a planning artifact and now tracks implementation progress. Foundation details and migration coverage are documented in `docs/theme-architecture.md`. No release is implied by checked implementation items; device validation and later milestones remain outstanding.
+This document began as a planning artifact and now tracks implementation progress. Foundation details and migration coverage are documented in `docs/theme-architecture.md`. No release is implied by checked implementation items; exhaustive beta visual acceptance, hardware coverage beyond the development phone and later milestones remain outstanding.

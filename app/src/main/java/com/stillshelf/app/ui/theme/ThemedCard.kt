@@ -18,12 +18,13 @@ fun ThemedCard(
     elevation: CardElevation = CardDefaults.cardElevation(),
     border: BorderStroke? = null,
     semanticBorder: Boolean = false,
+    shapeRole: AppPanelShape = AppPanelShape.Card,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val definition = LocalAppThemeDefinition.current
-    Card(modifier = modifier, shape = if (definition.preserveLegacyStyling) shape else definition.geometry.card,
+    Card(modifier = modifier, shape = resolvePanelShape(definition, shape, shapeRole),
         colors = colors, elevation = if (definition.preserveLegacyStyling) elevation else
-            CardDefaults.cardElevation(defaultElevation = definition.cardElevation),
+            CardDefaults.cardElevation(defaultElevation = presetSurfaceElevation(definition, colors.containerColor)),
         border = themedCardBorder(border, semanticBorder), content = content)
 }
 
@@ -38,13 +39,14 @@ fun ThemedCard(
     border: BorderStroke? = null,
     interactionSource: MutableInteractionSource? = null,
     semanticBorder: Boolean = false,
+    shapeRole: AppPanelShape = AppPanelShape.Card,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val definition = LocalAppThemeDefinition.current
     Card(onClick = onClick, modifier = modifier, enabled = enabled,
-        shape = if (definition.preserveLegacyStyling) shape else definition.geometry.card,
+        shape = resolvePanelShape(definition, shape, shapeRole),
         colors = colors, elevation = if (definition.preserveLegacyStyling) elevation else
-            CardDefaults.cardElevation(defaultElevation = definition.cardElevation),
+            CardDefaults.cardElevation(defaultElevation = presetSurfaceElevation(definition, colors.containerColor)),
         border = themedCardBorder(border, semanticBorder), interactionSource = interactionSource, content = content)
 }
 

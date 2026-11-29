@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 
+internal fun systemBarIconsAreDark(background: Color): Boolean = readableOn(background) == Color.Black
+
 /** Call sites select a role; new themes never require a preset-name check in a screen. */
 @Composable
 fun appControlShape(legacy: Shape): Shape = LocalAppThemeDefinition.current.let {

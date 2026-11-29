@@ -166,10 +166,24 @@ Checkpoint evidence (2026-11-28): 748 GitHub unit tests pass; 16 targeted theme 
 
 Additional device coverage: Warm Vintage NV songs, artists and album list rows show consistent preset outlines. The original NV Material preset and album grid mode were restored afterward. Check row spacing and redundant legacy dividers during the later polish pass, particularly on dense artist/album lists; this checkpoint establishes framing, not final acceptance of every list layout.
 
-Reported follow-up (2026-11-29), deferred by the user until the main plan is finished:
+First tester issue batch (2026-11-29), authorized after the main implementation:
 
-- [ ] ABS full player → bottom-tools style **Buttons**: under Nord (and potentially other presets), a redundant outer outline surrounds the five individually styled buttons. The outer transparent `Card` is a layout group, not a visible dock. Review Buttons/Flat as unframed groups and reserve the dock frame for Slim Strip; preserve each button's own styling and callbacks.
+- [x] ABS player Buttons: remove the redundant group frame; keep the preset outline on each button.
+- [x] ABS player Flat: leave both the group and individual tool backgrounds unframed. Dock keeps its panel frame.
+- [x] Non-immersive ABS play/pause: use the selected preset's control outline, preserving immersive and legacy styling.
+- [x] Replace redundant chapter/bookmark/series/genre/download/search list separators with spacing for outlined presets; retain legacy and menu/settings-section separators.
+- [x] Give podcast show/episode rows the common preset card treatment and circular author portraits the preset outline without changing their crop.
+- [x] Finish the batch's automated and signed-in phone checks before merging to beta: both debug flavors build; 20 theme unit tests pass per flavor; all 15 safe phone UI tests pass on the final APK. Visually inspect Warm Vintage Flat/Buttons/Dock, Nord Buttons, Midnight Flat, chapter gaps, podcast show/episode frames and circular author outlines. Preserve saved preferences during installation.
 - [ ] Look for the same unwanted group-frame pattern elsewhere across ABS/NV and presets during the section 6.1 sweep. Review each container's meaning rather than removing every outline globally.
+
+This batch leaves ABS on Warm Vintage / System / Theme colors with Flat tools, matching the tester's starting choices. _Desperation_ was briefly resumed through its Home Continue Listening tile during navigation, then paused at approximately 4:15; no progress reset was performed. _It_ was never opened or modified. The final app update was installed in place, with a verified private backup and unchanged preference hash during instrumentation.
+
+Pre-beta review follow-up:
+
+- [x] Resolve ABS player foregrounds against their actual composited backdrop for Flat/Buttons/Dock and play/pause, including opposite custom brightness and mid-gray surfaces.
+- [x] Make the shared ABS/NV custom editor inherit the root's wallpaper-aware palette; keep untouched fields current without discarding editing drafts. Use page ink for page labels and a themed panel for the color fields.
+- [x] Pass 22 targeted theme unit tests per distribution flavor and assemble both debug APKs.
+- [x] Complete the expanded phone regression suite: all 18 tests pass, including the actual ABS player across five presets, three tool styles and three custom palettes, plus the shared editor on both backends. Inspect black/white/mid-gray player captures; app/preferences retained and no real playback started.
 
 | Area and source (relative to `app/src/main/java/com/stillshelf/app/`) | Current coverage / remaining work | ABS device acceptance | NV device acceptance |
 | --- | --- | --- | --- |

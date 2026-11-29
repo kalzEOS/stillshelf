@@ -1,9 +1,16 @@
 package com.stillshelf.app.ui.screens
 
+import com.stillshelf.app.ui.theme.ThemedListDivider
+import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
+import com.stillshelf.app.ui.theme.readableForeground
+import androidx.compose.ui.graphics.compositeOver
+
 import com.stillshelf.app.ui.theme.systemBarIconsAreDark
 import com.stillshelf.app.ui.theme.AppPanelShape
 import com.stillshelf.app.ui.theme.appSheetShape
 import com.stillshelf.app.ui.theme.appControlShape
+import com.stillshelf.app.ui.theme.themedCardBorder
+import com.stillshelf.app.ui.theme.presetOutline
 import com.stillshelf.app.ui.theme.ThemedBottomSheet as ModalBottomSheet
 import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import com.stillshelf.app.ui.theme.ThemedCardRow
@@ -3793,7 +3800,7 @@ fun NarratorsBrowseScreen(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                     }
                 }
             }
@@ -3993,7 +4000,7 @@ fun SeriesBrowseScreen(
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                                ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                             }
                         }
                     }
@@ -4369,11 +4376,12 @@ private fun SearchRecentRow(
     text: String,
     onClick: () -> Unit
 ) {
-    Row(
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
+            .themedCardContainer()
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(horizontal = if (LocalAppThemeDefinition.current.preserveLegacyStyling) 0.dp else 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -4392,7 +4400,7 @@ private fun SearchRecentRow(
                 .padding(start = 10.dp)
         )
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
 }
 @Composable
 private fun SearchBookRow(
@@ -4507,7 +4515,7 @@ private fun SearchBookRow(
             }
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
 }
 
 @Composable
@@ -4537,7 +4545,7 @@ private fun SearchEntityRow(
             )
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
 }
 
 @Composable
@@ -4726,7 +4734,7 @@ fun DownloadsScreen(
                                 }
                             }
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     }
                 }
             }
@@ -7495,7 +7503,7 @@ fun BookDetailScreen(
                                         )
                                     }
                                 }
-                                HorizontalDivider()
+                                ThemedListDivider()
                             }
                         }
                     }
@@ -7599,7 +7607,7 @@ fun BookDetailScreen(
                                         }
                                     }
                                 }
-                                HorizontalDivider()
+                                ThemedListDivider()
                             }
                         }
                     }
@@ -7927,7 +7935,7 @@ fun PlayerScreen(
         MaterialTheme.colorScheme.onBackground
     }
     val menuItemTextColor = MaterialTheme.colorScheme.onSurface
-    val bottomToolsPrimaryColor = if (immersiveEnabled) {
+    val legacyBottomToolsPrimaryColor = if (immersiveEnabled) {
         Color.White
     } else if (isMaterialNonImmersive) {
         menuItemTextColor
@@ -7936,7 +7944,7 @@ fun PlayerScreen(
     } else {
         Color(0xFFF5F5F5)
     }
-    val bottomToolsSecondaryColor = if (immersiveEnabled) {
+    val legacyBottomToolsSecondaryColor = if (immersiveEnabled) {
         Color.White.copy(alpha = 0.72f)
     } else if (isMaterialNonImmersive) {
         menuItemTextColor
@@ -8025,6 +8033,13 @@ fun PlayerScreen(
         useSlimStripTools -> Color.Transparent
         else -> Color.Transparent
     }
+    val toolsBackdrop = toolsItemContainerColor.compositeOver(
+        toolsOuterContainerColor.compositeOver(MaterialTheme.colorScheme.background)
+    )
+    val bottomToolsPrimaryColor = if (immersiveEnabled) legacyBottomToolsPrimaryColor
+        else readableForeground(legacyBottomToolsPrimaryColor, toolsBackdrop)
+    val bottomToolsSecondaryColor = if (immersiveEnabled) legacyBottomToolsSecondaryColor
+        else readableForeground(legacyBottomToolsSecondaryColor, toolsBackdrop)
     val toolsRowHorizontalPadding = when {
         useFloatingChipsTools -> 6.dp
         useSlimStripTools -> 6.dp
@@ -8060,13 +8075,16 @@ fun PlayerScreen(
         isMaterialNonImmersive -> progressActiveColor
         else -> immersiveDockBorderColor
     }
-    val mainPlayButtonIconTint = if (immersiveEnabled) {
+    val legacyMainPlayButtonIconTint = if (immersiveEnabled) {
         Color.Black
     } else if (mainPlayButtonContainer.luminance() > 0.5f) {
         Color.Black
     } else {
         Color.White
     }
+    val mainPlayBackdrop = mainPlayButtonContainer.compositeOver(MaterialTheme.colorScheme.background)
+    val mainPlayButtonIconTint = if (immersiveEnabled) legacyMainPlayButtonIconTint
+        else readableForeground(legacyMainPlayButtonIconTint, mainPlayBackdrop)
     val progressTrackColor = if (immersiveEnabled) {
         Color.White.copy(alpha = 0.24f)
     } else {
@@ -8494,11 +8512,9 @@ fun PlayerScreen(
                         .size(64.dp)
                         .clip(appControlShape(CircleShape))
                         .background(mainPlayButtonContainer)
-                        .border(
-                            width = if (mainPlayButtonBorderColor.alpha > 0f) 1.dp else 0.dp,
-                            color = mainPlayButtonBorderColor,
-                            shape = appControlShape(CircleShape)
-                        )
+                        .then(themedCardBorder(BorderStroke(1.dp, mainPlayButtonBorderColor), immersiveEnabled)?.let {
+                            Modifier.border(it, appControlShape(CircleShape))
+                        } ?: Modifier)
                         .clickable(
                             enabled = !playbackUiState.isLoading,
                             onClick = viewModel::onPlayPauseClick
@@ -8515,7 +8531,7 @@ fun PlayerScreen(
                         }
                     }
                     val mainPlayIconTint = if (!playbackUiState.isPlaying && isMaterialNonImmersive) {
-                        progressActiveColor
+                        readableForeground(progressActiveColor, mainPlayBackdrop)
                     } else {
                         mainPlayButtonIconTint
                     }
@@ -8527,11 +8543,7 @@ fun PlayerScreen(
                             } else {
                                 Color.White.copy(alpha = 0.28f)
                             },
-                            sweepTint = if (mainPlayButtonContainer.luminance() > 0.5f) {
-                                Color.Black.copy(alpha = 0.95f)
-                            } else {
-                                Color.White.copy(alpha = 0.95f)
-                            }
+                            sweepTint = mainPlayButtonIconTint
                         )
                     } else {
                         Icon(
@@ -8560,6 +8572,7 @@ fun PlayerScreen(
                     .padding(top = bottomToolsTopPadding, bottom = bottomToolsBottomPadding),
                 shape = RoundedCornerShape(18.dp),
                 shapeRole = AppPanelShape.Player,
+                applyPresetFrame = useSlimStripTools,
                 colors = CardDefaults.cardColors(containerColor = toolsOuterContainerColor),
                 semanticBorder = immersiveEnabled,
                 border = BorderStroke(1.dp, toolsOuterBorderColor)
@@ -8581,6 +8594,7 @@ fun PlayerScreen(
                         secondaryColor = bottomToolsSecondaryColor,
                         containerColor = toolsItemContainerColor,
                         containerBorderColor = toolsItemBorderColor,
+                        applyPresetFrame = useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
@@ -8599,6 +8613,7 @@ fun PlayerScreen(
                         secondaryColor = bottomToolsSecondaryColor,
                         containerColor = toolsItemContainerColor,
                         containerBorderColor = toolsItemBorderColor,
+                        applyPresetFrame = useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
@@ -8618,6 +8633,7 @@ fun PlayerScreen(
                         secondaryColor = bottomToolsSecondaryColor,
                         containerColor = toolsItemContainerColor,
                         containerBorderColor = toolsItemBorderColor,
+                        applyPresetFrame = useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
@@ -8636,6 +8652,7 @@ fun PlayerScreen(
                         secondaryColor = bottomToolsSecondaryColor,
                         containerColor = toolsItemContainerColor,
                         containerBorderColor = toolsItemBorderColor,
+                        applyPresetFrame = useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
@@ -8656,6 +8673,7 @@ fun PlayerScreen(
                             secondaryColor = bottomToolsSecondaryColor,
                             containerColor = toolsItemContainerColor,
                             containerBorderColor = toolsItemBorderColor,
+                            applyPresetFrame = useFloatingChipsTools,
                             isImmersive = immersiveEnabled,
                             showIconBubble = toolsShowIconBubble,
                             showSecondaryLabelWhenValue = false,
@@ -9276,7 +9294,7 @@ private fun PlayerChapterBookmarkSheet(
                                     )
                                 }
                             }
-                            HorizontalDivider()
+                            ThemedListDivider()
                         }
                     }
                 }
@@ -9407,7 +9425,7 @@ private fun PlayerChapterBookmarkSheet(
                                     }
                                 }
                             }
-                            HorizontalDivider()
+                            ThemedListDivider()
                         }
                     }
                 }
@@ -9652,7 +9670,7 @@ private fun PlayerProgressBar(
 }
 
 @Composable
-private fun PlayerBottomToolItem(
+internal fun PlayerBottomToolItem(
     modifier: Modifier = Modifier,
     itemHeight: Dp = 76.dp,
     label: String,
@@ -9663,6 +9681,7 @@ private fun PlayerBottomToolItem(
     secondaryColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     containerColor: Color = Color.Transparent,
     containerBorderColor: Color = Color.Transparent,
+    applyPresetFrame: Boolean = false,
     isImmersive: Boolean = false,
     showIconBubble: Boolean = true,
     showSecondaryLabelWhenValue: Boolean = true,
@@ -9707,6 +9726,8 @@ private fun PlayerBottomToolItem(
     }
     val primaryValueColor = if (isHighlighted) primaryColor else primaryColor.copy(alpha = 0.96f)
     val itemShape = appControlShape(RoundedCornerShape(14.dp))
+    val legacyBorder = BorderStroke(1.dp, containerBorderColor)
+    val itemBorder = if (applyPresetFrame) themedCardBorder(legacyBorder, isImmersive) else legacyBorder
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressedContainerColor = if (isPressed) {
@@ -9723,11 +9744,7 @@ private fun PlayerBottomToolItem(
             .height(itemHeight)
             .clip(itemShape)
             .background(pressedContainerColor)
-            .border(
-                width = if (containerBorderColor.alpha > 0f) 1.dp else 0.dp,
-                color = containerBorderColor,
-                shape = itemShape
-            )
+            .then(itemBorder?.let { Modifier.border(it, itemShape) } ?: Modifier)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -11535,7 +11552,8 @@ private fun EntityBrowseScreen(
                                                 contentDescription = entity.name,
                                                 modifier = Modifier
                                                     .size(36.dp)
-                                                    .clip(CircleShape),
+                                                    .clip(CircleShape)
+                                                    .presetOutline(CircleShape),
                                                 contentScale = ContentScale.Crop
                                             )
                                         } else {
@@ -11543,6 +11561,7 @@ private fun EntityBrowseScreen(
                                                 modifier = Modifier
                                                     .size(36.dp)
                                                     .clip(CircleShape)
+                                                    .presetOutline(CircleShape)
                                                     .background(MaterialTheme.colorScheme.surfaceVariant),
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -11579,7 +11598,7 @@ private fun EntityBrowseScreen(
                                         )
                                     }
                                 }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                                ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                             }
                         }
                     }
@@ -11734,6 +11753,7 @@ private fun AuthorCircleChip(
             modifier = Modifier
                 .size(avatarSize)
                 .clip(CircleShape)
+                .presetOutline(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {

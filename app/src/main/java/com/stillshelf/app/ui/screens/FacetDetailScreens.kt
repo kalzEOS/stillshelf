@@ -1,5 +1,8 @@
 package com.stillshelf.app.ui.screens
 
+import com.stillshelf.app.ui.theme.presetOutline
+import com.stillshelf.app.ui.theme.ThemedListDivider
+
 import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import com.stillshelf.app.ui.theme.ThemedCardRow
 import com.stillshelf.app.ui.theme.themedCardContainer
@@ -2451,6 +2454,7 @@ private fun AuthorDetailHeader(
                 .padding(top = 2.dp)
                 .size(92.dp)
                 .clip(CircleShape)
+                .presetOutline(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
                 .align(Alignment.CenterHorizontally),
             contentAlignment = Alignment.Center
@@ -3184,7 +3188,7 @@ fun SeriesDetailScreen(
                                     )
                                 }
                             }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                            ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                         }
                     } else {
                         val entryRows = displayEntries.chunked(2)
@@ -4283,7 +4287,7 @@ fun GenresBrowseScreen(
                                     modifier = Modifier.padding(start = 4.dp)
                                 )
                             }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                            ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                         }
                     }
                 }

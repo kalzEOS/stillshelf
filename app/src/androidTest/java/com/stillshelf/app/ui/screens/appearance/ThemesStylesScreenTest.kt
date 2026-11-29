@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.stillshelf.app.ui.screens.BookListItem
@@ -59,6 +60,228 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ThemesStylesScreenTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun audiobookPlayerControlsStayReadableAcrossCustomBackdropsAndToolStyles() {
+        val state = MutableStateFlow(AppAppearanceUiState())
+        val model = mockk<AppAppearanceViewModel>(relaxed = true)
+        every { model.uiState } returns state
+        val player = mockk<com.stillshelf.app.ui.screens.PlayerViewModel>(relaxed = true)
+        every { player.uiState } returns MutableStateFlow(com.stillshelf.app.playback.controller.PlaybackUiState(
+            book = BookSummary("fixture", "fixture", "Fixture", "Author", null, durationSeconds = 180.0, coverUrl = null),
+            durationMs = 180_000))
+        every { player.previewItem } returns MutableStateFlow(null)
+        every { player.chapters } returns MutableStateFlow(emptyList())
+        every { player.bookmarks } returns MutableStateFlow(emptyList())
+        every { player.actionMessage } returns MutableStateFlow(null)
+        every { player.markFinishedUndoEvents } returns kotlinx.coroutines.flow.MutableSharedFlow<Unit>()
+        every { player.controlPrefs } returns MutableStateFlow(com.stillshelf.app.ui.screens.PlayerControlPrefs())
+        every { player.downloadedBookKeys } returns MutableStateFlow(emptySet())
+        every { player.downloadProgressPercent } returns MutableStateFlow(null)
+        every { player.downloadProgressByUiKey } returns MutableStateFlow(emptyMap())
+        val collections = mockk<com.stillshelf.app.ui.screens.CollectionPickerViewModel>(relaxed = true)
+        every { collections.uiState } returns MutableStateFlow(com.stillshelf.app.ui.screens.CollectionPickerUiState())
+        compose.setContent {
+            val appearance by state.collectAsState()
+            StillShelfTheme(AppThemeMode.Light, appearance.appThemeSelection) {
+                com.stillshelf.app.ui.screens.PlayerScreen(viewModel = player, appearanceViewModel = model,
+                    collectionPickerViewModel = collections)
+            }
+        }
+        val profiles = listOf(
+            AppThemeCustomColors(background = "#FFFFFF", surface = "#000000"),
+            AppThemeCustomColors(background = "#000000", surface = "#FFFFFF"),
+            AppThemeCustomColors(background = "#FFFFFF", surface = "#999999")
+        )
+        for (preset in AppThemePreset.entries) for (style in listOf("flat", "buttons", "dock")) {
+            for ((index, colors) in profiles.withIndex()) {
+                compose.runOnIdle {
+                    state.value = AppAppearanceUiState(materialDesignEnabled = preset == AppThemePreset.Material,
+                        playerBottomToolsStyle = style,
+                        appThemeSelection = AppThemeSelection(preset, AppThemeColorSource.Custom, colors))
+                }
+                val node = compose.onNodeWithText("Speed", useUnmergedTree = true)
+                val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                node.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val pixels = node.captureToImage().toPixelMap()
+                val backdrop = pixels[0, 0]
+                val ink = layouts.single().layoutInput.style.color.compositeOver(backdrop)
+                org.junit.Assert.assertTrue("$preset $style $index label contrast",
+                    com.stillshelf.app.ui.theme.themeContrast(ink, backdrop) >= 4.5f)
+                val icon = compose.onNodeWithContentDescription("Play", useUnmergedTree = true).captureToImage().toPixelMap()
+                val iconBackdrop = icon[0, 0]
+                var visiblePixels = 0
+                for (x in 0 until icon.width) for (y in 0 until icon.height) {
+                    if (com.stillshelf.app.ui.theme.themeContrast(icon[x, y], iconBackdrop) >= 3f) visiblePixels++
+                }
+                org.junit.Assert.assertTrue("$preset $style $index play icon contrast", visiblePixels > 15)
+                if (preset == AppThemePreset.WarmVintage && style == "flat") {
+                    val directory = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "theme-review")
+                    directory.mkdirs()
+                    File(directory, "custom-player-$index.png").outputStream().use {
+                        compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+                    }
+                }
+            }
+        }
+        verify(exactly = 0) { player.onPlayPauseClick() }
+    }
+
+    @Test fun materialCustomEditorMatchesRootPaletteAndUsesTheRightPanelInkForBothBackends() {
+        val backend = mutableStateOf(BackendProvider.AUDIOBOOKSHELF)
+        val selection = AppThemeSelection(AppThemePreset.Material, AppThemeColorSource.Custom)
+        val state = MutableStateFlow(AppAppearanceUiState(appThemeSelection = selection, navidromeThemeSelection = selection))
+        val model = mockk<AppAppearanceViewModel>(relaxed = true)
+        every { model.uiState } returns state
+        var backgroundHex = ""
+        var surfaceHex = ""
+        var pageInk = Color.Unspecified
+        compose.setContent {
+            val appearance by state.collectAsState()
+            StillShelfTheme(appearance.themeModeForBackend(backend.value), appearance.themeSelectionForBackend(backend.value)) {
+                fun hex(color: Color) = "#%06X".format(color.toArgb() and 0xFFFFFF)
+                backgroundHex = hex(MaterialTheme.colorScheme.background)
+                surfaceHex = hex(MaterialTheme.colorScheme.surface)
+                pageInk = MaterialTheme.colorScheme.onBackground
+                HostedThemesScreen(backend.value, onBack = {}, viewModel = model)
+            }
+        }
+        for (provider in listOf(BackendProvider.AUDIOBOOKSHELF, BackendProvider.NAVIDROME)) {
+            compose.runOnIdle { backend.value = provider }
+            for (dark in listOf(false, true)) {
+                compose.runOnIdle {
+                    val mode = if (dark) AppThemeMode.Dark else AppThemeMode.Light
+                    state.value = AppAppearanceUiState(themeMode = mode, navidromeThemeMode = mode,
+                        appThemeSelection = selection, navidromeThemeSelection = selection)
+                }
+                scrollTo("Background")
+                assertEquals(backgroundHex, compose.onNodeWithText("Background").fetchSemanticsNode()
+                    .config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+                scrollTo("Surface")
+                assertEquals(surfaceHex, compose.onNodeWithText("Surface").fetchSemanticsNode()
+                    .config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+            }
+            for (darkPanel in listOf(false, true)) {
+                compose.runOnIdle {
+                    val custom = selection.copy(customColors = AppThemeCustomColors(
+                        background = if (darkPanel) "#FFFFFF" else "#000000",
+                        surface = if (darkPanel) "#000000" else "#FFFFFF"))
+                    state.value = AppAppearanceUiState(appThemeSelection = custom, navidromeThemeSelection = custom)
+                }
+                scrollTo("DISPLAY MODE")
+                val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                compose.onNodeWithText("DISPLAY MODE").performSemanticsAction(
+                    androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                assertEquals(pageInk, layouts.single().layoutInput.style.color)
+                scrollTo("Background")
+                val textLayouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                compose.onNodeWithText("Background").performSemanticsAction(
+                    androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(textLayouts) }
+                assertEquals(if (darkPanel) Color.White else Color.Black, textLayouts.single().layoutInput.style.color)
+            }
+        }
+    }
+
+    @Test fun inheritedCustomFieldsTrackPaletteChangesWithoutDiscardingAnEditingDraft() {
+        val background = mutableStateOf(Color.White)
+        compose.setContent {
+            MaterialTheme {
+                CustomColorControls(AppThemeCustomColors(), MaterialTheme.colorScheme.copy(background = background.value)) { _, _ -> }
+            }
+        }
+        compose.onNodeWithText("Background").assertTextContains("#FFFFFF")
+        compose.runOnIdle { background.value = Color.Black }
+        compose.onNodeWithText("Background").assertTextContains("#000000")
+        compose.onNodeWithText("Background").performTextReplacement("#12")
+        compose.runOnIdle { background.value = Color.White }
+        compose.onNodeWithText("Background").assertTextContains("#12")
+    }
+
+    @Test fun playerToolsFrameIndividualButtonsAndLeaveLayoutGroupsUnfilled() {
+        val preset = mutableStateOf(AppThemePreset.Nord)
+        var edgeY = 0
+        compose.setContent {
+            StillShelfTheme(AppThemeMode.Light, AppThemeSelection(preset.value)) {
+                val definition = LocalAppThemeDefinition.current
+                edgeY = with(LocalDensity.current) { (definition.cardBorderWidth.toPx() / 2).toInt() }
+                Column(Modifier.background(Color.Magenta).padding(12.dp)) {
+                    ThemedCard(Modifier.size(180.dp, 70.dp).testTag("tools-group"),
+                        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color.Transparent),
+                        applyPresetFrame = false) {}
+                    com.stillshelf.app.ui.screens.PlayerBottomToolItem(
+                        modifier = Modifier.size(100.dp, 70.dp).testTag("tool-button"), label = "Speed",
+                        imageVector = Icons.Filled.Home, topText = "1x", showIconBubble = false,
+                        applyPresetFrame = true, onClick = {}
+                    )
+                    com.stillshelf.app.ui.screens.PlayerBottomToolItem(
+                        modifier = Modifier.size(100.dp, 70.dp).testTag("flat-tool"), label = "Timer",
+                        imageVector = Icons.Filled.Home, showIconBubble = false, onClick = {}
+                    )
+                }
+            }
+        }
+        for (value in listOf(AppThemePreset.Nord, AppThemePreset.Midnight, AppThemePreset.WarmVintage)) {
+            compose.runOnIdle { preset.value = value }
+            compose.waitForIdle()
+            for (tag in listOf("tools-group", "flat-tool", "tool-button")) {
+                val pixels = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+                val actual = pixels[pixels.width / 2, edgeY]
+                // Cut and rounded outlines rasterize differently: test presence, not exact edge coverage.
+                val difference = kotlin.math.abs(actual.red - 1f) + actual.green + kotlin.math.abs(actual.blue - 1f)
+                org.junit.Assert.assertTrue("$value $tag: $actual",
+                    if (tag == "tool-button") difference > .08f else difference < .04f)
+            }
+        }
+    }
+
+    @Test fun podcastShowAndEpisodeRowsUsePresetFramesAndKeepTheirActions() {
+        val preset = mutableStateOf(AppThemePreset.Nord)
+        var opens = 0
+        var plays = 0
+        var expected = Color.Unspecified
+        var edgeY = 0
+        compose.setContent {
+            StillShelfTheme(AppThemeMode.Light, AppThemeSelection(preset.value)) {
+                val definition = LocalAppThemeDefinition.current
+                expected = MaterialTheme.colorScheme.outline.copy(alpha = definition.cardBorderOpacity)
+                    .compositeOver(MaterialTheme.colorScheme.surface)
+                edgeY = with(LocalDensity.current) { (definition.cardBorderWidth.toPx() / 2).toInt() }
+                Column(Modifier.size(320.dp, 420.dp).padding(12.dp)) {
+                    Box(Modifier.testTag("show-row")) {
+                        com.stillshelf.app.ui.screens.podcasts.PodcastShowListItem(
+                            PodcastShow("show", "library", "Fixture podcast", "Author", null, null, 3, null),
+                            onClick = { opens++ })
+                    }
+                    com.stillshelf.app.ui.theme.ThemedListDivider(Modifier.testTag("list-gap"))
+                    Box(Modifier.testTag("episode-row")) {
+                        com.stillshelf.app.ui.screens.podcasts.EpisodeRow(
+                            episode = PodcastEpisode("episode", "show", "Fixture episode", description = "Description",
+                                pubDate = null, durationSeconds = 1800.0, season = null, episode = null, audioUrl = null),
+                            isCurrent = false, isPlaying = false, progressFraction = null, cachedProgressFraction = null,
+                            isDownloaded = false, downloadProgressPercent = null, allowDeviceDownloads = false,
+                            onOpenDetails = { opens++ }, onPlay = { plays++ }, onTogglePlayPause = {},
+                            onMarkPlayed = {}, onMarkUnplayed = {}, onToggleDownload = {}, onResetProgress = {}
+                        )
+                    }
+                }
+            }
+        }
+        for (value in listOf(AppThemePreset.Nord, AppThemePreset.Midnight, AppThemePreset.WarmVintage)) {
+            compose.runOnIdle { preset.value = value }
+            for (tag in listOf("show-row", "episode-row")) {
+                val pixels = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+                val actual = pixels[pixels.width / 2, edgeY]
+                org.junit.Assert.assertTrue("$value $tag: $actual vs $expected",
+                    kotlin.math.abs(actual.red - expected.red) < .08f && kotlin.math.abs(actual.green - expected.green) < .08f &&
+                        kotlin.math.abs(actual.blue - expected.blue) < .08f)
+            }
+            compose.onNodeWithTag("list-gap").assertHeightIsEqualTo(8.dp)
+            compose.onNodeWithText("Fixture podcast").performClick()
+            compose.onNodeWithText("Fixture episode").performClick()
+            compose.onNodeWithContentDescription("Play episode").performClick()
+        }
+        assertEquals(6, opens)
+        assertEquals(3, plays)
+    }
 
     private fun scrollTo(text: String): SemanticsNodeInteraction {
         compose.onNodeWithTag("themes-styles-list").performScrollToNode(hasText(text))

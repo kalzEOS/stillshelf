@@ -1,5 +1,13 @@
 package com.stillshelf.app.ui.screens.podcasts
 
+import com.stillshelf.app.ui.theme.appControlShape
+import com.stillshelf.app.ui.theme.themedCardBorder
+
+import com.stillshelf.app.ui.theme.ThemedListDivider
+import com.stillshelf.app.ui.theme.ThemedCardRow
+import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
+import com.stillshelf.app.ui.theme.themedCardContainer
+
 import com.stillshelf.app.ui.theme.ThemedCardSurface
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -352,7 +360,8 @@ private fun ShowDetailHeader(
     ) {
         if (onBackClick != null) {
             Surface(
-                shape = CircleShape,
+                shape = appControlShape(CircleShape),
+                border = themedCardBorder(),
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.size(36.dp)
             ) {
@@ -368,7 +377,8 @@ private fun ShowDetailHeader(
         }
         if (onHomeClick != null) {
             Surface(
-                shape = CircleShape,
+                shape = appControlShape(CircleShape),
+                border = themedCardBorder(),
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.size(36.dp)
             ) {
@@ -577,7 +587,7 @@ private fun ShowHero(show: PodcastShow, episodeCount: Int) {
                 }
             }
         }
-        HorizontalDivider()
+        ThemedListDivider()
     }
 }
 
@@ -735,7 +745,7 @@ private fun EpisodeList(
                                 )
                             }
                         }
-                        HorizontalDivider(
+                        ThemedListDivider(
                             modifier = Modifier.padding(bottom = 8.dp),
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
                         )
@@ -784,7 +794,7 @@ private fun EpisodeList(
                         onToggleDownload = { onToggleDownload(episode.id) },
                         onResetProgress = { onResetProgress(episode.id) }
                     )
-                    HorizontalDivider()
+                    ThemedListDivider()
                 }
             }
         }
@@ -822,7 +832,7 @@ private fun EpisodeList(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EpisodeRow(
+internal fun EpisodeRow(
     episode: PodcastEpisode,
     isCurrent: Boolean,
     isPlaying: Boolean,
@@ -847,11 +857,12 @@ private fun EpisodeRow(
     val displayedProgress = progressFraction ?: cachedProgressFraction ?: episode.resolvedProgressFraction()
     val isPlaybackComplete = displayedProgress?.let { it >= 0.995 } ?: episode.isPlaybackComplete()
 
-    Row(
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .padding(vertical = 12.dp),
+            .themedCardContainer()
+            .padding(horizontal = if (LocalAppThemeDefinition.current.preserveLegacyStyling) 0.dp else 8.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {

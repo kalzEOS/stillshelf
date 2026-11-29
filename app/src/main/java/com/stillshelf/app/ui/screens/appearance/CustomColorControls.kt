@@ -25,13 +25,14 @@ internal fun CustomColorControls(colors: AppThemeCustomColors, resolved: ColorSc
 @Composable
 private fun ColorField(label: String, saved: String?, fallback: Color, onChange: (String) -> Unit) {
     // Do not key editing state on the live saved value: persistence must not reset the cursor mid-entry.
-    var input by rememberSaveable(label) { mutableStateOf(saved ?: "#%06X".format(fallback.toArgb() and 0xFFFFFF)) }
+    var draft by rememberSaveable(label) { mutableStateOf<String?>(null) }
+    val input = draft ?: saved ?: "#%06X".format(fallback.toArgb() and 0xFFFFFF)
     val normalized = AppThemeCustomColors.normalize(input)
     OutlinedTextField(
         value = input,
         onValueChange = { value ->
             if (value.length <= 7) {
-                input = value
+                draft = value
                 AppThemeCustomColors.normalize(value)?.let(onChange)
             }
         },

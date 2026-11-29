@@ -113,7 +113,7 @@ fun ThemesStylesScreen(
                     if (selection.colorSource == AppThemeColorSource.Theme && wallpaper != null &&
                         AppThemeRegistry.definition(selection.preset).wallpaperPaletteByDefault) {
                         Text("Material uses your phone's wallpaper palette by default.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground)
                     }
                     Column(Modifier.selectableGroup()) {
                         ChoiceRow("Theme colors", selection.colorSource == AppThemeColorSource.Theme) {
@@ -129,18 +129,26 @@ fun ThemesStylesScreen(
                         }
                     }
                     if (selection.colorSource == AppThemeColorSource.Custom) {
-                        val resolved = resolveAppThemeColors(selection, dark)
-                        key(selection.preset, mode) {
-                            CustomColorControls(selection.customColors, resolved) { role, value ->
-                                viewModel.setCustomColor(backend, role, value)
+                        val resolved = resolveAppThemeColors(selection, dark, wallpaper)
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shapeRole = AppPanelShape.SettingsGroup,
+                            colors = CardDefaults.cardColors(containerColor = resolved.surface)
+                        ) {
+                            Box(Modifier.padding(12.dp)) {
+                                key(backend, selection.preset, mode) {
+                                    CustomColorControls(selection.customColors, resolved) { role, value ->
+                                        viewModel.setCustomColor(backend, role, value)
+                                    }
+                                }
                             }
                         }
                         Text("Custom colors are shared by light and dark mode. Accent shades and text adjust for readability.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground)
                         if (minOf(themeContrast(resolved.primary, resolved.background),
                                 themeContrast(resolved.primary, resolved.surface)) < 4.5f) {
                             Text("For clearer accents, choose background and surface colors with similar brightness.",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground)
                         }
                     }
                     TextButton(onClick = { viewModel.resetTheme(backend) }) { Text("Reset to defaults") }
@@ -153,7 +161,7 @@ fun ThemesStylesScreen(
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(text, style = MaterialTheme.typography.labelLarge, color = LocalContentColor.current)
 }
 
 @Composable

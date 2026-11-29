@@ -19,13 +19,14 @@ fun ThemedCard(
     border: BorderStroke? = null,
     semanticBorder: Boolean = false,
     shapeRole: AppPanelShape = AppPanelShape.Card,
+    applyPresetFrame: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val definition = LocalAppThemeDefinition.current
     Card(modifier = modifier, shape = resolvePanelShape(definition, shape, shapeRole),
-        colors = colors, elevation = if (definition.preserveLegacyStyling) elevation else
+        colors = colors, elevation = if (definition.preserveLegacyStyling || !applyPresetFrame) elevation else
             CardDefaults.cardElevation(defaultElevation = presetSurfaceElevation(definition, colors.containerColor)),
-        border = themedCardBorder(border, semanticBorder), content = content)
+        border = if (applyPresetFrame) themedCardBorder(border, semanticBorder) else border, content = content)
 }
 
 @Composable

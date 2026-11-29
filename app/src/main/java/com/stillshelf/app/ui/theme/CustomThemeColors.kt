@@ -12,6 +12,10 @@ internal fun parseThemeColor(value: String?): Color? = AppThemeCustomColors.norm
 /** Choose the better black/white contrast, including for arbitrary user-supplied opaque colors. */
 internal fun readableOn(color: Color): Color = if (color.luminance() > 0.179f) Color.Black else Color.White
 
+/** Preserve familiar ink when legible, otherwise use the stronger contrast on the drawn backdrop. */
+internal fun readableForeground(preferred: Color, backdrop: Color): Color =
+    if (themeContrast(preferred, backdrop) >= 4.5f) preferred else readableOn(backdrop)
+
 internal fun themeContrast(first: Color, second: Color): Float {
     val a = first.luminance(); val b = second.luminance()
     return (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)

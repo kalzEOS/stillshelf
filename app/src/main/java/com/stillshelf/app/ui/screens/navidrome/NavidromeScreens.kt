@@ -2,6 +2,8 @@
 
 package com.stillshelf.app.ui.screens.navidrome
 
+import com.stillshelf.app.ui.theme.ThemedListDivider
+
 import com.stillshelf.app.ui.theme.systemBarIconsAreDark
 import com.stillshelf.app.ui.theme.AppPanelShape
 import com.stillshelf.app.ui.theme.ThemedCardSurface
@@ -4782,11 +4784,12 @@ private fun SearchRecentRow(
     text: String,
     onClick: () -> Unit
 ) {
-    Row(
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
+            .themedCardContainer()
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(horizontal = if (LocalAppThemeDefinition.current.preserveLegacyStyling) 0.dp else 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -4805,7 +4808,7 @@ private fun SearchRecentRow(
                 .padding(start = 10.dp)
         )
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
 }
 
 @Composable

@@ -27,6 +27,8 @@ The shared picker uses the same `StandardTopScreen` as Scrobbling & Statistics: 
 
 Filled cards and Surface-based panels select `AppPanelShape.Card`, `SettingsGroup`, `Player` or `Control`. New presets resolve that role from their definition; Classic/Material retain the caller's legacy shape. Main ABS settings groups, the NV grouped-settings helper and the preset-selector group use the settings role. Intentionally transparent frames retain their outline without casting a shadow through an unfilled center. These rules are shared by both card overloads and the Surface adapter.
 
+Layout-only player tool groups opt out with `applyPresetFrame = false`: Flat has no frame and Buttons frames each control separately. Dock retains the player-panel frame. Non-immersive play/pause and individual Buttons controls use the same preset border resolver as other controls; immersive contrast overrides remain authoritative. `ThemedListDivider` replaces redundant separators between outlined list cards with spacing, while Classic/Material keep their original separators. Menu, section and grouped-settings dividers are intentionally distinct. Podcast show/episode rows share the card-row adapter; circular author portraits use the preset outline while retaining their circular crop.
+
 | Preset | Headings | Card / settings group | Player panel / controls | Dialog / sheet top corners |
 | --- | --- | --- | --- | --- |
 | Classic | Original StillShelf | Caller-provided legacy shapes | Original player/control treatment | Original Material defaults |
@@ -54,6 +56,10 @@ Both backends' mini-player outlines, shapes, surface roles, artwork, and navigat
 The current compliance audit extends this contract to `ThemedOutlinedCard`, `ThemedCardSurface`, and `Modifier.themedCardContainer`. Use the modifier for custom whole-row containers without changing their click/drag handlers; provide the original shape/color for Classic/Material compatibility. `semanticColor` retains meaningful active-row highlights over an opaque preset surface. Omitting legacy shape leaves previously unframed Classic/Material rows intact. Do not apply card framing to drag handles, artwork badges, chart marks or individual tabs.
 
 For custom palettes with opposite page/panel brightness, legacy rows also composite their fill/highlight onto the panel and use its readable text. This is the exception to the unframed legacy-row behavior: otherwise a transparent row and panel-colored text could disappear against the page. Normal Classic/Material palettes retain their original rendering. Tests cover both brightness directions across all five presets.
+
+Audiobook player tool ink is checked against the composited item/group/page backdrop for Flat, Buttons and Dock. Legible legacy ink is retained; opposing custom brightness and middle-gray controls fall back to stronger contrast. Play/pause and its loading sweep use the same contrast rule, including Material's accent glyph. Immersive contrast choices remain explicit.
+
+The shared ABS/NV custom editor resolves colors with the same wallpaper palette as the root theme. Untouched fields track their inherited colors when the palette changes; a user's editing draft remains stable. Color fields sit on a themed surface card, while page section/help text uses background ink, keeping both readable with opposite custom page/panel brightness.
 
 `AppDropdownMenu` resolves ordinary and field-anchored menu shapes, outlines and elevation from the same preset. New presets use opaque surfaces; explicit player contrast colors/borders remain authoritative. Native dropdowns that bypass this component are tracked separately. The screen/component inventory and independent ABS/NV device acceptance checklist are in section 6.1 of `THEME_ARCHITECTURE_PLAN.md`; implemented shared styling is not equivalent to completing that checklist.
 

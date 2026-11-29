@@ -1,5 +1,7 @@
 package com.stillshelf.app.ui.screens.podcasts
 
+import com.stillshelf.app.ui.theme.ThemedListDivider
+
 import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import com.stillshelf.app.ui.theme.ThemedCardRow
 import com.stillshelf.app.ui.theme.themedCardContainer
@@ -409,7 +411,7 @@ fun PodcastEpisodeDetailScreen(
                                             )
                                         }
                                     }
-                                    HorizontalDivider()
+                                    ThemedListDivider()
                                 }
                             }
                         }

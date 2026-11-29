@@ -7,6 +7,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CustomThemeColorsTest {
+    @Test fun controlsUseReadableInkOnOpposingAndMiddleGrayBackdrops() {
+        assertEquals(Color.Black, readableForeground(Color(0xFFF5F5F5), Color.White))
+        assertEquals(Color.White, readableForeground(Color(0xFF1C1C1C), Color.Black))
+        assertEquals(Color.Black, readableForeground(Color.White, Color(0xFF999999)))
+        for (backdrop in listOf(Color.White, Color.Black, Color(0xFF777777), Color(0xFF999999))) {
+            assertTrue(themeContrast(readableForeground(Color.White, backdrop), backdrop) >= 4.5f)
+        }
+    }
+
+    @Test fun legibleLegacyControlInkIsPreserved() {
+        val lightInk = Color(0xFFF5F5F5)
+        val darkInk = Color(0xFF1C1C1C)
+        assertEquals(lightInk, readableForeground(lightInk, Color.Black))
+        assertEquals(darkInk, readableForeground(darkInk, Color.White))
+    }
+
     @Test fun invalidAndTransparentValuesFallBackSafely() {
         assertNull(parseThemeColor("#00112233"))
         assertNull(parseThemeColor("invalid"))

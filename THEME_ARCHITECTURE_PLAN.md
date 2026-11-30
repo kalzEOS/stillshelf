@@ -1,6 +1,23 @@
 # StillShelf themes and styles plan
 
-Status: the main architecture, picker/custom colors, five presets and shared-component implementation are complete, with representative automated and signed-in device checks. Work targets `beta` only. The exhaustive visual compliance sweep in section 6.1 remains for tester feedback; no beta release has been published.
+Status: the main architecture, picker/custom colors, five presets and shared-component implementation are complete, with representative automated and signed-in device checks. Work targets `beta` only. The exhaustive visual compliance sweep in section 6.1 continues with tester feedback on the published v0.9.4-beta.1.
+
+### Beta visual fixes (2026-11-29)
+
+- [x] Prepare the next beta as `0.9.4-beta.2`, version code `145`, above the live F-Droid stable/beta codes `143`/`144`.
+- [x] Make ABS/NV portrait rings visible over photos with a shared minimum width/opacity, preserving each preset's card borders and legacy themes.
+- [x] Allow the signed-release workflow to build from `beta`, validate beta version names, test both flavors and create a prerelease draft with the existing APK/ZIP asset layout.
+- [x] Complete beta.2 review and validation: full unit suites each report 754 tests, zero failures and three skipped; all 18 safe phone UI tests pass. Fix the existing Books test's DataStore scheduler race. Visually confirm home author rings under Nord and Warm Vintage; verify the debug APK contains version `0.9.4-beta.2` / code `145`.
+- [x] Remove misplaced external sheet outlines from the shared wrapper used by ABS Speed/Timer/Output and NV Output; retain sheet shapes/colors and content-card borders.
+- [x] Migrate NV queue track rows to preset card frames while retaining the current-track highlight, actions and immersive styling.
+- [x] Migrate Music Radio rows to preset card frames; use spacing instead of thin separators for outlined presets.
+- [x] Migrate Downloaded track/album list rows to the same preset card frames and separator rules.
+- [x] Match the Downloaded/Music Radio 8 dp outlined-card spacing in shared NV artist, album, song, playlist and internet-radio rows. Preserve legacy separators and section/menu dividers. GitHub debug build/F-Droid Kotlin compilation pass; visually verify artist and album list spacing on the development phone.
+- [x] Apply the same 8 dp spacing policy to ABS book/author/genre/facet lists, search, series and downloads; remove doubled gaps where both the list and its divider supplied spacing. Existing ABS entity, chapter/bookmark and podcast rows already use the shared divider. Preserve Classic/Material spacing and settings/menu separators.
+- [x] Build the final spacing update for GitHub debug and compile F-Droid Kotlin; visually check ABS Books and Authors on the Pixel, with playback stopped. Remove the duplicate NV Albums page separator in addition to its shared row spacing.
+- [x] Outline NV artist portraits, including fallback portraits, through the shared preset border resolver without framing download badges.
+- [x] Visually verify Warm Vintage on the connected Pixel development phone: ABS Speed/Timer/Output, NV queue plus nested Output, Music Radio, Downloaded track rows and home artist portraits. No ghost frames or redundant radio/download separators remain on these screens. ABS stayed paused at 4:15; _It_ was not opened. Changes use shared preset rules for Midnight/Nord/Warm Vintage; the exhaustive visual matrix remains separate.
+- [x] Validate the final batch: GitHub debug APK and Android test APK assemble, F-Droid Kotlin compilation passes, 22 theme unit tests pass per flavor, and all 18 safe phone UI tests pass with the app and preference hash retained.
 
 ### Current continuation (2026-11-29)
 

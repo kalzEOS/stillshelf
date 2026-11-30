@@ -1,11 +1,13 @@
 package com.stillshelf.app.ui.theme
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
 
 internal fun systemBarIconsAreDark(background: Color): Boolean = readableOn(background) == Color.Black
 
@@ -27,6 +29,18 @@ internal fun Modifier.presetOutline(shape: Shape): Modifier {
     if (definition.preserveLegacyStyling) return this
     val border = themedCardBorder() ?: return this
     return border(border, shape)
+}
+
+/** Photo edges need a clearer ring than borders drawn against uniform card surfaces. */
+@Composable
+internal fun Modifier.presetPortraitOutline(): Modifier {
+    val definition = LocalAppThemeDefinition.current
+    if (definition.preserveLegacyStyling || themedCardBorder() == null) return this
+    return border(
+        width = maxOf(definition.cardBorderWidth, 1.dp),
+        color = MaterialTheme.colorScheme.outline.copy(alpha = maxOf(definition.cardBorderOpacity, 0.65f)),
+        shape = CircleShape
+    )
 }
 
 @Composable

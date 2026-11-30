@@ -23,6 +23,9 @@ import java.io.File
 import java.lang.reflect.Proxy
 import kotlin.io.path.createTempDirectory
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -50,6 +53,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class BooksBrowseViewModelTest {
     private val dispatcher: TestDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
+    private val preferencesScope = CoroutineScope(SupervisorJob() + dispatcher)
 
     @Before
     fun setUp() {
@@ -58,6 +62,7 @@ class BooksBrowseViewModelTest {
 
     @After
     fun tearDown() {
+        preferencesScope.cancel()
         Dispatchers.resetMain()
     }
 
@@ -231,6 +236,7 @@ class BooksBrowseViewModelTest {
         dir.deleteOnExit()
         return SessionPreferences(
             dataStore = PreferenceDataStoreFactory.create(
+                scope = preferencesScope,
                 produceFile = { File(dir, "browse_test.preferences_pb") }
             )
         )

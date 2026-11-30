@@ -31,7 +31,10 @@ fun ThemedBottomSheet(
 ) {
     val resolvedShape = appSheetShape(shape)
     MaterialBottomSheet(
-        onDismissRequest = onDismissRequest, modifier = modifier.presetOutline(resolvedShape),
+        // Material positions the sheet inside this modifier. An outline here stays at the
+        // unshifted origin, drawing a ghost rectangle over the page behind shorter sheets.
+        // Keep this layout shell unframed; cards inside the sheet retain their preset borders.
+        onDismissRequest = onDismissRequest, modifier = modifier,
         sheetState = sheetState, sheetMaxWidth = sheetMaxWidth, shape = resolvedShape,
         containerColor = containerColor, contentColor = contentColor, tonalElevation = tonalElevation,
         scrimColor = scrimColor, dragHandle = dragHandle, contentWindowInsets = contentWindowInsets,

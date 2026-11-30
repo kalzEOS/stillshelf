@@ -3,6 +3,7 @@
 package com.stillshelf.app.ui.screens.navidrome
 
 import com.stillshelf.app.ui.theme.ThemedListDivider
+import com.stillshelf.app.ui.theme.presetPortraitOutline
 
 import com.stillshelf.app.ui.theme.systemBarIconsAreDark
 import com.stillshelf.app.ui.theme.AppPanelShape
@@ -3190,7 +3191,6 @@ private fun NavidromeAlbumsRoute(
                                     downloadProgressPercent = downloadUiState.albumProgressById[album.id],
                                     onClick = { onOpenAlbum(album.id) }
                                 )
-                                DividerLine()
                             }
                         }
                     }
@@ -3974,14 +3974,12 @@ private fun MusicRadioRow(
     onClick: () -> Unit
 ) {
     val accentColor = remember(colorSeed) { musicRadioColor(colorSeed) }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-    ) {
-        Row(
+    Column {
+        ThemedCardRow(
             modifier = Modifier
+                .fillMaxWidth()
+                .themedCardContainer(legacyShape = RoundedCornerShape(14.dp))
+                .clickable(enabled = enabled, onClick = onClick)
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -4026,7 +4024,7 @@ private fun MusicRadioRow(
                 contentDescription = null
             )
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -8427,14 +8425,12 @@ private fun NavidromeHomeDownloadedRow(
     onRequestRemove: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-    ) {
-        Row(
+    Column {
+        ThemedCardRow(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
+                .fillMaxWidth()
+                .themedCardContainer(legacyShape = RoundedCornerShape(14.dp))
+                .clickable(onClick = onClick)
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -8499,7 +8495,7 @@ private fun NavidromeHomeDownloadedRow(
                 )
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10035,7 +10031,7 @@ private fun AlbumRow(
                 )
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10079,7 +10075,7 @@ private fun ArtistRow(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10169,7 +10165,7 @@ private fun PlaylistRow(
                 )
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10240,7 +10236,7 @@ private fun RadioRow(
                 )
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10348,7 +10344,7 @@ private fun TrackRow(
                 }
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -13525,18 +13521,21 @@ private fun PlayerQueueRow(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     val nowPlayingAccentColor = navidromeNowPlayingAccentColor(immersiveEnabled = immersiveEnabled)
+    val rowColor = if (isCurrent) currentBackgroundColor else Color.Transparent
+    val rowFrame = if (immersiveEnabled) {
+        Modifier.clip(RoundedCornerShape(14.dp)).background(rowColor)
+    } else {
+        Modifier.themedCardContainer(
+            legacyShape = RoundedCornerShape(14.dp),
+            legacyColor = rowColor,
+            semanticColor = isCurrent
+        )
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .then(rowFrame)
             .clickable(onClick = onClick)
-            .background(
-                if (isCurrent) {
-                    currentBackgroundColor
-                } else {
-                    Color.Transparent
-                }
-            )
             .drawWithCache {
                 val markerWidth = 3.dp.toPx()
                 val markerInset = 8.dp.toPx()
@@ -14207,6 +14206,7 @@ private fun ArtistArt(
                 modifier = Modifier
                     .matchParentSize()
                     .clip(CircleShape)
+                    .presetPortraitOutline()
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
@@ -14218,7 +14218,8 @@ private fun ArtistArt(
                 contentDescription = null,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(CircleShape),
+                    .clip(CircleShape)
+                    .presetPortraitOutline(),
                 contentScale = ContentScale.Crop
             )
         }

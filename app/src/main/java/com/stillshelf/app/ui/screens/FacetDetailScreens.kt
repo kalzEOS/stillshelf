@@ -1,7 +1,8 @@
 package com.stillshelf.app.ui.screens
 
-import com.stillshelf.app.ui.theme.presetOutline
+import com.stillshelf.app.ui.theme.presetPortraitOutline
 import com.stillshelf.app.ui.theme.ThemedListDivider
+import com.stillshelf.app.ui.theme.themedListItemSpacing
 
 import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import com.stillshelf.app.ui.theme.ThemedCardRow
@@ -2215,7 +2216,7 @@ fun AuthorDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = AppScreenHorizontalPadding, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(6.dp)),
             contentPadding = PaddingValues(bottom = 120.dp)
         ) {
             item {
@@ -2454,7 +2455,7 @@ private fun AuthorDetailHeader(
                 .padding(top = 2.dp)
                 .size(92.dp)
                 .clip(CircleShape)
-                .presetOutline(CircleShape)
+                .presetPortraitOutline()
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
                 .align(Alignment.CenterHorizontally),
             contentAlignment = Alignment.Center
@@ -2961,7 +2962,7 @@ fun SeriesDetailScreen(
                 val displayEntries = uiState.entries.applySeriesEntryStatusFilter(statusFilter)
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(10.dp)),
                     contentPadding = PaddingValues(bottom = 120.dp)
                 ) {
                     item {
@@ -3188,7 +3189,7 @@ fun SeriesDetailScreen(
                                     )
                                 }
                             }
-                            ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                            ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), outlinedSpacing = 0.dp)
                         }
                     } else {
                         val entryRows = displayEntries.chunked(2)
@@ -4504,7 +4505,7 @@ fun GenreDetailScreen(
 
                 else -> {
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(10.dp)),
                         contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
                         items(displayBooks, key = { it.id }) { book ->
@@ -4727,7 +4728,7 @@ private fun FacetBooksScreen(
 
                 else -> {
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(6.dp)),
                         contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
                         items(uiState.books, key = { it.id }) { book ->

@@ -699,6 +699,7 @@ class NavidromeBrowseViewModel @Inject constructor(
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(NavidromeBrowseUiState())
     val uiState: StateFlow<NavidromeBrowseUiState> = mutableUiState.asStateFlow()
+    private var albumRequestId = 0L
 
     init {
         refresh(forceRefresh = false)
@@ -713,7 +714,7 @@ class NavidromeBrowseViewModel @Inject constructor(
 
     fun setAlbumSort(sort: NavidromeAlbumSortOption) {
         if (sort == mutableUiState.value.albumSort) return
-        mutableUiState.update { it.copy(albumSort = sort) }
+        mutableUiState.update { it.copy(albumSort = sort, isLoading = true, errorMessage = null) }
         refreshAlbums(sort, forceRefresh = true)
     }
 
@@ -724,10 +725,12 @@ class NavidromeBrowseViewModel @Inject constructor(
     }
 
     private fun refreshAlbums(sort: NavidromeAlbumSortOption, forceRefresh: Boolean) {
+        val requestId = ++albumRequestId
         viewModelScope.launch {
             mutableUiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val result = navidromeRepository.fetchAlbums(sort, forceRefresh = forceRefresh)) {
                 is AppResult.Success -> {
+                    if (requestId != albumRequestId) return@launch
                     mutableUiState.update {
                         it.copy(
                             albums = result.value,
@@ -737,6 +740,7 @@ class NavidromeBrowseViewModel @Inject constructor(
                 }
 
                 is AppResult.Error -> {
+                    if (requestId != albumRequestId) return@launch
                     mutableUiState.update {
                         it.copy(isLoading = false, errorMessage = result.message)
                     }

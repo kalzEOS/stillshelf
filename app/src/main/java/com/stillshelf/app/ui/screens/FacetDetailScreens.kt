@@ -3937,7 +3937,8 @@ private fun CollectionBookRow(
     Card(
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+            containerColor = if (com.stillshelf.app.ui.theme.LocalAppThemeDefinition.current.preserveLegacyStyling)
+                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f) else MaterialTheme.colorScheme.surface
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -4027,7 +4028,8 @@ private fun PlaylistBookRow(
     Card(
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+            containerColor = if (com.stillshelf.app.ui.theme.LocalAppThemeDefinition.current.preserveLegacyStyling)
+                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f) else MaterialTheme.colorScheme.surface
         ),
         modifier = Modifier
             .fillMaxWidth()

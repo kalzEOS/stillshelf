@@ -3118,7 +3118,7 @@ private fun NavidromeAlbumsRoute(
         }
     ) { topInsetPadding ->
         when {
-            uiState.isLoading -> {
+            uiState.isLoading || (lockedSort != null && uiState.albumSort != lockedSort) -> {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),

@@ -3191,7 +3191,6 @@ private fun NavidromeAlbumsRoute(
                                     downloadProgressPercent = downloadUiState.albumProgressById[album.id],
                                     onClick = { onOpenAlbum(album.id) }
                                 )
-                                DividerLine()
                             }
                         }
                     }

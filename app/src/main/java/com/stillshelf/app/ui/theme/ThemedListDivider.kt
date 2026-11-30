@@ -13,6 +13,11 @@ import androidx.compose.ui.unit.dp
 internal fun usesOutlinedListItems(definition: AppThemeDefinition): Boolean =
     !definition.preserveLegacyStyling && definition.cardBorderWidth > 0.dp
 
+/** Use one card gap across backends while preserving each legacy list's spacing. */
+@Composable
+fun themedListItemSpacing(legacySpacing: Dp, outlinedSpacing: Dp = 8.dp): Dp =
+    if (usesOutlinedListItems(LocalAppThemeDefinition.current)) outlinedSpacing else legacySpacing
+
 /** Separates whole list cards. Menu/section/group dividers keep their original treatment. */
 @Composable
 fun ThemedListDivider(

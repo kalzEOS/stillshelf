@@ -1,6 +1,7 @@
 package com.stillshelf.app.ui.screens
 
 import com.stillshelf.app.ui.theme.ThemedListDivider
+import com.stillshelf.app.ui.theme.themedListItemSpacing
 import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
 import com.stillshelf.app.ui.theme.readableForeground
 import androidx.compose.ui.graphics.compositeOver
@@ -1891,7 +1892,7 @@ fun BrowseScreen(
                         }
                     } else {
                         LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(10.dp)),
                             contentPadding = PaddingValues(bottom = 120.dp)
                         ) {
                             items(placeholders, key = { it }) { index ->
@@ -2004,7 +2005,7 @@ fun BrowseScreen(
                         }
                     } else {
                         LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(10.dp)),
                             contentPadding = PaddingValues(bottom = 120.dp)
                         ) {
                             items(displayEntries, key = { it.stableKey }) { entry ->
@@ -3937,7 +3938,7 @@ fun SeriesBrowseScreen(
                         }
                     } else {
                         LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(10.dp, 0.dp)),
                             contentPadding = PaddingValues(bottom = 120.dp)
                         ) {
                             items(uiState.series, key = { it.id }) { series ->
@@ -4150,7 +4151,7 @@ fun SearchScreen(
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(4.dp))
                     ) {
                         item {
                             Row(
@@ -4400,7 +4401,7 @@ private fun SearchRecentRow(
                 .padding(start = 10.dp)
         )
     }
-    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), outlinedSpacing = 0.dp)
 }
 @Composable
 private fun SearchBookRow(
@@ -4515,7 +4516,7 @@ private fun SearchBookRow(
             }
         }
     }
-    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), outlinedSpacing = 0.dp)
 }
 
 @Composable
@@ -4545,7 +4546,7 @@ private fun SearchEntityRow(
             )
         }
     }
-    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), outlinedSpacing = 0.dp)
 }
 
 @Composable
@@ -4734,7 +4735,7 @@ fun DownloadsScreen(
                                 }
                             }
                         }
-                        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), outlinedSpacing = 0.dp)
                     }
                 }
             }

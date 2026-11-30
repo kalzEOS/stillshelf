@@ -1,6 +1,6 @@
 package com.stillshelf.app.ui.screens
 
-import com.stillshelf.app.ui.theme.presetOutline
+import com.stillshelf.app.ui.theme.presetPortraitOutline
 import com.stillshelf.app.ui.theme.ThemedListDivider
 import com.stillshelf.app.ui.theme.themedListItemSpacing
 
@@ -2455,7 +2455,7 @@ private fun AuthorDetailHeader(
                 .padding(top = 2.dp)
                 .size(92.dp)
                 .clip(CircleShape)
-                .presetOutline(CircleShape)
+                .presetPortraitOutline()
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
                 .align(Alignment.CenterHorizontally),
             contentAlignment = Alignment.Center

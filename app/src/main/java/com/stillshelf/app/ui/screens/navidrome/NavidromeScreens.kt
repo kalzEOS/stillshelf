@@ -3,7 +3,7 @@
 package com.stillshelf.app.ui.screens.navidrome
 
 import com.stillshelf.app.ui.theme.ThemedListDivider
-import com.stillshelf.app.ui.theme.presetOutline
+import com.stillshelf.app.ui.theme.presetPortraitOutline
 
 import com.stillshelf.app.ui.theme.systemBarIconsAreDark
 import com.stillshelf.app.ui.theme.AppPanelShape
@@ -14206,7 +14206,7 @@ private fun ArtistArt(
                 modifier = Modifier
                     .matchParentSize()
                     .clip(CircleShape)
-                    .presetOutline(CircleShape)
+                    .presetPortraitOutline()
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
@@ -14219,7 +14219,7 @@ private fun ArtistArt(
                 modifier = Modifier
                     .matchParentSize()
                     .clip(CircleShape)
-                    .presetOutline(CircleShape),
+                    .presetPortraitOutline(),
                 contentScale = ContentScale.Crop
             )
         }

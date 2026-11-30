@@ -11,7 +11,7 @@ import com.stillshelf.app.ui.theme.AppPanelShape
 import com.stillshelf.app.ui.theme.appSheetShape
 import com.stillshelf.app.ui.theme.appControlShape
 import com.stillshelf.app.ui.theme.themedCardBorder
-import com.stillshelf.app.ui.theme.presetOutline
+import com.stillshelf.app.ui.theme.presetPortraitOutline
 import com.stillshelf.app.ui.theme.ThemedBottomSheet as ModalBottomSheet
 import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import com.stillshelf.app.ui.theme.ThemedCardRow
@@ -11554,7 +11554,7 @@ private fun EntityBrowseScreen(
                                                 modifier = Modifier
                                                     .size(36.dp)
                                                     .clip(CircleShape)
-                                                    .presetOutline(CircleShape),
+                                                    .presetPortraitOutline(),
                                                 contentScale = ContentScale.Crop
                                             )
                                         } else {
@@ -11562,7 +11562,7 @@ private fun EntityBrowseScreen(
                                                 modifier = Modifier
                                                     .size(36.dp)
                                                     .clip(CircleShape)
-                                                    .presetOutline(CircleShape)
+                                                    .presetPortraitOutline()
                                                     .background(MaterialTheme.colorScheme.surfaceVariant),
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -11754,7 +11754,7 @@ private fun AuthorCircleChip(
             modifier = Modifier
                 .size(avatarSize)
                 .clip(CircleShape)
-                .presetOutline(CircleShape)
+                .presetPortraitOutline()
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {

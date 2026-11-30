@@ -4,6 +4,10 @@ Status: the main architecture, picker/custom colors, five presets and shared-com
 
 ### Beta visual fixes (2026-11-29)
 
+- [x] Prepare the next beta as `0.9.4-beta.2`, version code `145`, above the live F-Droid stable/beta codes `143`/`144`.
+- [x] Make ABS/NV portrait rings visible over photos with a shared minimum width/opacity, preserving each preset's card borders and legacy themes.
+- [x] Allow the signed-release workflow to build from `beta`, validate beta version names, test both flavors and create a prerelease draft with the existing APK/ZIP asset layout.
+- [x] Complete beta.2 review and validation: full unit suites each report 754 tests, zero failures and three skipped; all 18 safe phone UI tests pass. Fix the existing Books test's DataStore scheduler race. Visually confirm home author rings under Nord and Warm Vintage; verify the debug APK contains version `0.9.4-beta.2` / code `145`.
 - [x] Remove misplaced external sheet outlines from the shared wrapper used by ABS Speed/Timer/Output and NV Output; retain sheet shapes/colors and content-card borders.
 - [x] Migrate NV queue track rows to preset card frames while retaining the current-track highlight, actions and immersive styling.
 - [x] Migrate Music Radio rows to preset card frames; use spacing instead of thin separators for outlined presets.

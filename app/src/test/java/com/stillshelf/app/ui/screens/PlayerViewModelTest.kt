@@ -1,8 +1,9 @@
 package com.stillshelf.app.ui.screens
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
 import com.stillshelf.app.core.datastore.SessionPreferences
+import com.stillshelf.app.core.datastore.SessionPreferenceState
 import com.stillshelf.app.core.model.BookBookmark
 import com.stillshelf.app.core.model.BookDetail
 import com.stillshelf.app.core.model.BookProgressMutation
@@ -22,15 +23,14 @@ import com.stillshelf.app.playback.controller.PlaybackUiState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import java.io.File
 import java.lang.reflect.Proxy
-import kotlin.io.path.createTempDirectory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -51,6 +51,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class PlayerViewModelTest {
     private val dispatcher: TestDispatcher = StandardTestDispatcher()
+    private val viewModels = ViewModelStore()
 
     @Before
     fun setUp() {
@@ -59,6 +60,7 @@ class PlayerViewModelTest {
 
     @After
     fun tearDown() {
+        viewModels.clear()
         Dispatchers.resetMain()
     }
 
@@ -235,13 +237,8 @@ class PlayerViewModelTest {
         }
     }
 
-    private fun testSessionPreferences(dir: File): SessionPreferences {
-        dir.deleteOnExit()
-        return SessionPreferences(
-            dataStore = PreferenceDataStoreFactory.create(
-                produceFile = { File(dir, "player_test.preferences_pb") }
-            )
-        )
+    private fun testSessionPreferences(): SessionPreferences = mockk(relaxed = true) {
+        every { state } returns flowOf(SessionPreferenceState(activeServerId = null, activeLibraryId = null))
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -296,7 +293,6 @@ class PlayerViewModelTest {
         miniPlayerItem: ContinueListeningItem? = null,
         bookIdArg: String? = null
     ): PlayerViewModel {
-        val prefsDir = createTempDirectory(prefix = "player-vm-test").toFile()
         return PlayerViewModel(
             savedStateHandle = SavedStateHandle(
                 buildMap {
@@ -306,9 +302,9 @@ class PlayerViewModelTest {
             playbackController = controller,
             sessionRepository = testSessionRepository(miniPlayerItem),
             podcastRepository = mockk(relaxed = true),
-            sessionPreferences = testSessionPreferences(prefsDir),
+            sessionPreferences = testSessionPreferences(),
             bookDownloadManager = testDownloadManager()
-        )
+        ).also { viewModels.put("player-${System.identityHashCode(it)}", it) }
     }
 
     private fun testBook(id: String = "book1") = BookSummary(

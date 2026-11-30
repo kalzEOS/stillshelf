@@ -80,6 +80,14 @@ jobs:
       - name: Remove signing material
         if: always()
         run: rm -f keystore.properties "$RUNNER_TEMP/stillshelf-release.jks"
+      - name: Upload unit test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: unit-test-reports
+          path: app/build/test-results/*/TEST-*.xml
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify and name release APKs
         id: verify
         run: |

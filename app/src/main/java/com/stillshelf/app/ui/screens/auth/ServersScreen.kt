@@ -1,5 +1,7 @@
 package com.stillshelf.app.ui.screens.auth
 
+import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
+import com.stillshelf.app.ui.theme.ThemedCardSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -112,7 +113,7 @@ private fun ServersScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp, vertical = 20.dp)
         ) {
-            Surface(
+            ThemedCardSurface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = panelShape,
                 tonalElevation = 2.dp
@@ -211,7 +212,7 @@ private fun ServersScreen(
                 ) {
                     items(uiState.servers) { server ->
                         val isActive = server.id == uiState.activeServerId
-                        Surface(
+                        ThemedCardSurface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
                             tonalElevation = if (isActive) 3.dp else 1.dp

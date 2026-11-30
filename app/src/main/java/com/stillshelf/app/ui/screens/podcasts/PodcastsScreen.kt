@@ -1,5 +1,11 @@
 package com.stillshelf.app.ui.screens.podcasts
 
+import com.stillshelf.app.ui.theme.ThemedListDivider
+import com.stillshelf.app.ui.theme.ThemedCardRow
+import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
+import com.stillshelf.app.ui.theme.themedCardContainer
+import com.stillshelf.app.ui.theme.ThemedNavigationButton
+
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -423,7 +429,7 @@ private fun PodcastsShowsList(
     ) {
         items(shows, key = { it.id }) { show ->
             PodcastShowListItem(show = show, onClick = { onShowClick(show.id) })
-            HorizontalDivider()
+            ThemedListDivider()
         }
     }
 }
@@ -466,12 +472,13 @@ private fun PodcastShowCard(show: PodcastShow, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PodcastShowListItem(show: PodcastShow, onClick: () -> Unit) {
-    Row(
+internal fun PodcastShowListItem(show: PodcastShow, onClick: () -> Unit) {
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
+            .themedCardContainer()
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(horizontal = if (LocalAppThemeDefinition.current.preserveLegacyStyling) 0.dp else 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -514,6 +521,10 @@ private fun PodcastCircleButton(
     contentDescription: String,
     onClick: () -> Unit
 ) {
+    if (!LocalAppThemeDefinition.current.preserveLegacyStyling) {
+        ThemedNavigationButton(icon, contentDescription, onClick)
+        return
+    }
     IconButton(
         modifier = Modifier
             .size(42.dp)

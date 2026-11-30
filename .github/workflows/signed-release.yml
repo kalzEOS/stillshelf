@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta'
     runs-on: ubuntu-24.04
     outputs:
       tag: ${{ steps.verify.outputs.tag }}
@@ -72,7 +72,7 @@ jobs:
           org.gradle.parallel=false
           EOF
       - name: Run unit tests
-        run: ./gradlew --no-daemon --max-workers=2 --no-parallel testGithubDebugUnitTest
+        run: ./gradlew --no-daemon --max-workers=2 --no-parallel testGithubDebugUnitTest testFdroidDebugUnitTest
       - name: Build GitHub release
         run: ./gradlew --no-daemon --max-workers=2 --no-parallel assembleGithubRelease
       - name: Build F-Droid release
@@ -80,6 +80,14 @@ jobs:
       - name: Remove signing material
         if: always()
         run: rm -f keystore.properties "$RUNNER_TEMP/stillshelf-release.jks"
+      - name: Upload unit test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: unit-test-reports
+          path: app/build/test-results/*/TEST-*.xml
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify and name release APKs
         id: verify
         run: |
@@ -97,7 +105,11 @@ jobs:
           test "$github_info" = "$fdroid_info"
           [[ "$github_info" == "package: name='com.stillshelf.app'"* ]]
           version=$(awk -F"'" '{print $6}' <<< "$github_info")
-          [[ "$version" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]
+          if [[ "$GITHUB_REF" == refs/heads/beta ]]; then
+            [[ "$version" =~ ^[0-9]+(\.[0-9]+){1,2}-beta\.[1-9][0-9]*$ ]]
+          else
+            [[ "$version" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]
+          fi
           "$sdk/aapt" dump permissions "$github_apk" > "$RUNNER_TEMP/github-permissions.txt"
           "$sdk/aapt" dump permissions "$fdroid_apk" > "$RUNNER_TEMP/fdroid-permissions.txt"
           grep -q REQUEST_INSTALL_PACKAGES "$RUNNER_TEMP/github-permissions.txt"
@@ -115,7 +127,7 @@ jobs:
           retention-days: 7
   draft:
     needs: build
-    if: inputs.create_draft && github.ref == 'refs/heads/main'
+    if: inputs.create_draft && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -140,4 +152,8 @@ jobs:
             echo "Release already exists; refusing to replace it."
             exit 1
           fi
-          gh release create "$TAG" "release/StillShelf-$TAG.apk" "release/StillShelf-$TAG-fdroid.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "StillShelf $TAG" --notes "Add release notes before publishing."
+          release_options=()
+          if [[ "$TAG" == *-beta.* ]]; then
+            release_options+=(--prerelease --latest=false)
+          fi
+          gh release create "$TAG" "release/StillShelf-$TAG.apk" "release/StillShelf-$TAG-fdroid.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "StillShelf $TAG" --notes "Add release notes before publishing." "${release_options[@]}"

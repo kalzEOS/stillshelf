@@ -1,5 +1,6 @@
 package com.stillshelf.app.scrobbling
 
+import com.stillshelf.app.ui.theme.ThemedCardSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -118,7 +119,7 @@ internal fun ListeningStatisticsPage(
                             items(entries.size) { index ->
                                 val entry = entries[index]
                                 LaunchedEffect(kind, entry.title, entry.subtitle, entry.albumName) { onResolve(entry, kind) }
-                                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface,
+                                ThemedCardSurface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))) {
                                     ListeningEntryRow(entry, kind, canOpen(entry)) { if (onNavigate != null) onNavigate(entry, kind) else onOpen(entry) }
                                 }
@@ -145,7 +146,7 @@ private fun ListeningEntryGroup(title: String, entries: List<ListeningEntry>, ki
     if (entries.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     Text(title, style = MaterialTheme.typography.titleMedium)
-    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface,
+    ThemedCardSurface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))) {
         Column {
             entries.forEachIndexed { index, entry ->
@@ -195,7 +196,7 @@ internal fun ListeningArtwork(url: String?, kind: String, modifier: Modifier) {
 
 @Composable
 private fun ListeningUnavailable(title: String, description: String) {
-    Surface(Modifier.fillMaxWidth().testTag("statistics-unavailable"), shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+    ThemedCardSurface(Modifier.fillMaxWidth().testTag("statistics-unavailable"), shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(description, style = MaterialTheme.typography.bodyMedium)

@@ -1,5 +1,6 @@
 package com.stillshelf.app.scrobbling
 
+import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.*
 import androidx.compose.runtime.*

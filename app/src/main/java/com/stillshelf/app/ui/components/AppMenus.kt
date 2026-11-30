@@ -31,6 +31,8 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.stillshelf.app.ui.theme.LocalMaterialDesignEnabled
+import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
+import com.stillshelf.app.ui.theme.themedCardBorder
 
 @Composable
 fun AppDropdownMenu(
@@ -45,14 +47,22 @@ fun AppDropdownMenu(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val materialDesignEnabled = LocalMaterialDesignEnabled.current
+    val definition = LocalAppThemeDefinition.current
+    val shape = if (definition.preserveLegacyStyling) RoundedCornerShape(10.dp) else definition.geometry.card
+    val tonalElevation = if (materialDesignEnabled) 8.dp else 0.dp
+    val shadowElevation = if (definition.preserveLegacyStyling) {
+        if (materialDesignEnabled) 8.dp else 6.dp
+    } else definition.cardElevation
     val colorScheme = MaterialTheme.colorScheme
     val darkTheme = colorScheme.background.luminance() < 0.5f
-    val containerColor = containerColorOverride ?: if (materialDesignEnabled) {
+    val containerColor = containerColorOverride ?: if (!definition.preserveLegacyStyling) {
+        colorScheme.surface
+    } else if (materialDesignEnabled) {
         MenuDefaults.containerColor
     } else {
         colorScheme.surface.copy(alpha = if (darkTheme) 0.96f else 0.98f)
     }
-    val border = borderOverride ?: if (materialDesignEnabled) {
+    val legacyBorder = borderOverride ?: if (materialDesignEnabled) {
         null
     } else {
         BorderStroke(
@@ -60,6 +70,7 @@ fun AppDropdownMenu(
             color = if (darkTheme) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.1f)
         )
     }
+    val border = themedCardBorder(legacyBorder, semantic = borderOverride != null)
 
     if (preferBelowField) {
         if (expanded) {
@@ -68,9 +79,8 @@ fun AppDropdownMenu(
             val gap = with(density) { 4.dp.roundToPx() }
             val position = remember(margin, gap) { FieldMenuPositionProvider(margin, gap) }
             Popup(popupPositionProvider = position, onDismissRequest = onDismissRequest, properties = properties) {
-                Surface(shape = RoundedCornerShape(10.dp), color = containerColor, border = border,
-                    tonalElevation = if (materialDesignEnabled) 8.dp else 0.dp,
-                    shadowElevation = if (materialDesignEnabled) 8.dp else 6.dp) {
+                Surface(shape = shape, color = containerColor, border = border,
+                    tonalElevation = tonalElevation, shadowElevation = shadowElevation) {
                     Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp), content = content)
                 }
             }
@@ -83,10 +93,10 @@ fun AppDropdownMenu(
         modifier = modifier,
         offset = offset,
         properties = properties,
-        shape = RoundedCornerShape(10.dp),
+        shape = shape,
         containerColor = containerColor,
-        tonalElevation = if (materialDesignEnabled) 8.dp else 0.dp,
-        shadowElevation = if (materialDesignEnabled) 8.dp else 6.dp,
+        tonalElevation = tonalElevation,
+        shadowElevation = shadowElevation,
         border = border,
         content = content
     )

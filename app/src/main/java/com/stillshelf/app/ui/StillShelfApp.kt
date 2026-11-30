@@ -1,7 +1,7 @@
 package com.stillshelf.app.ui
 
+import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,7 +27,7 @@ fun StillShelfApp() {
     val startupUpdatePrompt by startupViewModel.startupUpdatePrompt.collectAsStateWithLifecycle()
     StillShelfTheme(
         themeMode = appearance.themeModeForBackend(rootUiState.selectedBackend),
-        materialDesignEnabled = appearance.materialDesignEnabledForBackend(rootUiState.selectedBackend)
+        selection = appearance.themeSelectionForBackend(rootUiState.selectedBackend)
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),

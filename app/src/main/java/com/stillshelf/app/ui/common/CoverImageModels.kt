@@ -105,7 +105,7 @@ fun FramedCoverImage(
     coverUrl: String?,
     contentDescription: String?,
     modifier: Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(8.dp),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(8.dp),
     contentScale: ContentScale = ContentScale.Fit,
     backgroundBlur: Dp = WideCoverBackgroundBlur,
     frameOverlayAlphaMultiplier: Float = 1f,
@@ -114,11 +114,13 @@ fun FramedCoverImage(
     forcedSideInset: Dp? = null
 ) {
     val model = rememberCoverImageModel(coverUrl)
+    val definition = com.stillshelf.app.ui.theme.LocalAppThemeDefinition.current
+    val frameShape = if (definition.preserveLegacyStyling) shape else definition.geometry.artwork
     val frameBackgroundAlpha = if (disableBlurredFrame) 0f else 0.26f
     if (model == null) {
         Box(
             modifier = modifier
-                .clip(shape)
+                .clip(frameShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         )
         return
@@ -126,7 +128,7 @@ fun FramedCoverImage(
 
     BoxWithConstraints(
         modifier = modifier
-            .clip(shape)
+            .clip(frameShape)
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = frameBackgroundAlpha))
     ) {
         val blurLightenOverlayAlphaBase = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) {

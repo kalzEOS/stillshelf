@@ -6,6 +6,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.*
+import com.stillshelf.app.ui.theme.ThemedCard as Card
+import com.stillshelf.app.ui.theme.ThemedOutlinedCard as OutlinedCard
+import com.stillshelf.app.ui.components.AppDropdownMenu as DropdownMenu
+import com.stillshelf.app.ui.components.AppDropdownMenuItem as DropdownMenuItem
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier

@@ -15,8 +15,8 @@ if (keystorePropertiesFile.exists()) {
 }
 val hasReleaseSigning = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
     .all { key -> !keystoreProperties.getProperty(key).isNullOrBlank() }
-val appVersionCode = 143
-val appVersionName = "0.9.3"
+val appVersionCode = 149
+val appVersionName = "0.9.4"
 
 android {
     namespace = "com.stillshelf.app"

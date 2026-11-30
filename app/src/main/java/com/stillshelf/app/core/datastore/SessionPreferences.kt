@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.stillshelf.app.core.model.BackendProvider
+import com.stillshelf.app.core.model.AppThemePreset
+import com.stillshelf.app.core.model.AppThemeSelection
 import com.stillshelf.app.core.model.NAVIDROME_EQUALIZER_MAX_DB
 import com.stillshelf.app.core.model.NAVIDROME_EQUALIZER_MIN_DB
 import com.stillshelf.app.core.model.NavidromeServer
@@ -105,6 +107,12 @@ class SessionPreferences @Inject constructor(
     private val immersivePlayerEnabledKey = booleanPreferencesKey("immersive_player_enabled")
     private val appThemeModeKey = stringPreferencesKey("app_theme_mode")
     private val materialDesignEnabledKey = booleanPreferencesKey("material_design_enabled")
+    private val appThemePresetKey = stringPreferencesKey("app_theme_preset")
+    private val appThemeColorSourceKey = stringPreferencesKey("app_theme_color_source")
+    private val navidromeThemePresetKey = stringPreferencesKey("navidrome_theme_preset")
+    private val navidromeThemeColorSourceKey = stringPreferencesKey("navidrome_theme_color_source")
+    private val appThemeCustomColorsKey = stringPreferencesKey("app_theme_custom_colors")
+    private val navidromeThemeCustomColorsKey = stringPreferencesKey("navidrome_theme_custom_colors")
     private val playerBottomToolsStyleKey = stringPreferencesKey("player_bottom_tools_style")
     private val skipForwardSecondsKey = intPreferencesKey("skip_forward_seconds")
     private val skipBackwardSecondsKey = intPreferencesKey("skip_backward_seconds")
@@ -698,6 +706,9 @@ class SessionPreferences @Inject constructor(
     suspend fun setNavidromeMaterialDesignEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[navidromeMaterialDesignEnabledKey] = enabled
+            val selection = AppThemeSelection.legacy(enabled)
+            prefs[navidromeThemePresetKey] = selection.preset.key
+            prefs[navidromeThemeColorSourceKey] = selection.colorSource.key
         }
     }
 
@@ -956,6 +967,32 @@ class SessionPreferences @Inject constructor(
     suspend fun setMaterialDesignEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[materialDesignEnabledKey] = enabled
+            val selection = AppThemeSelection.legacy(enabled)
+            prefs[appThemePresetKey] = selection.preset.key
+            prefs[appThemeColorSourceKey] = selection.colorSource.key
+        }
+    }
+
+    suspend fun setThemeSelection(backend: BackendProvider, selection: AppThemeSelection) {
+        updateThemeSelection(backend) { selection }
+    }
+
+    suspend fun updateThemeSelection(backend: BackendProvider, update: (AppThemeSelection) -> AppThemeSelection) {
+        dataStore.edit { prefs ->
+            val navidrome = backend == BackendProvider.NAVIDROME
+            val presetKey = if (navidrome) navidromeThemePresetKey else appThemePresetKey
+            val sourceKey = if (navidrome) navidromeThemeColorSourceKey else appThemeColorSourceKey
+            val legacyKey = if (navidrome) navidromeMaterialDesignEnabledKey else materialDesignEnabledKey
+            val customKey = if (navidrome) navidromeThemeCustomColorsKey else appThemeCustomColorsKey
+            val selection = update(AppThemeSelection.fromPreferences(
+                prefs[presetKey], prefs[sourceKey], prefs[legacyKey] ?: false, prefs[customKey]
+            ))
+            prefs[if (navidrome) navidromeThemePresetKey else appThemePresetKey] = selection.preset.key
+            prefs[if (navidrome) navidromeThemeColorSourceKey else appThemeColorSourceKey] = selection.colorSource.key
+            prefs[customKey] = selection.customColors.toStorage()
+            // Existing Settings controls still read the legacy style flag during staged migration.
+            prefs[if (navidrome) navidromeMaterialDesignEnabledKey else materialDesignEnabledKey] =
+                selection.preset == AppThemePreset.Material
         }
     }
 
@@ -2025,6 +2062,10 @@ class SessionPreferences @Inject constructor(
             },
             navidromeThemeMode = this[navidromeThemeModeKey] ?: "follow_system",
             navidromeMaterialDesignEnabled = this[navidromeMaterialDesignEnabledKey] ?: false,
+            navidromeThemeSelection = AppThemeSelection.fromPreferences(
+                this[navidromeThemePresetKey], this[navidromeThemeColorSourceKey],
+                this[navidromeMaterialDesignEnabledKey] ?: false, this[navidromeThemeCustomColorsKey]
+            ),
             navidromeImmersivePlayerEnabled = this[navidromeImmersivePlayerEnabledKey] ?: false,
             navidromeKeepScreenOnForLyrics = this[navidromeKeepScreenOnForLyricsKey] ?: false,
             navidromeContinuousPlaybackEnabled = this[navidromeContinuousPlaybackEnabledKey] ?: false,
@@ -2050,6 +2091,10 @@ class SessionPreferences @Inject constructor(
             immersivePlayerEnabled = this[immersivePlayerEnabledKey] ?: false,
             appThemeMode = this[appThemeModeKey] ?: "follow_system",
             materialDesignEnabled = this[materialDesignEnabledKey] ?: false,
+            appThemeSelection = AppThemeSelection.fromPreferences(
+                this[appThemePresetKey], this[appThemeColorSourceKey], this[materialDesignEnabledKey] ?: false,
+                this[appThemeCustomColorsKey]
+            ),
             playerBottomToolsStyle = this[playerBottomToolsStyleKey] ?: "dock",
             skipForwardSeconds = (this[skipForwardSecondsKey] ?: 15).coerceIn(5, 600),
             skipBackwardSeconds = (this[skipBackwardSecondsKey] ?: 15).coerceIn(5, 600),
@@ -2136,6 +2181,8 @@ data class SessionPreferenceState(
     val immersivePlayerEnabled: Boolean = false,
     val appThemeMode: String = "follow_system",
     val materialDesignEnabled: Boolean = false,
+    val appThemeSelection: AppThemeSelection = AppThemeSelection(),
+    val navidromeThemeSelection: AppThemeSelection = AppThemeSelection(),
     val playerBottomToolsStyle: String = "dock",
     val skipForwardSeconds: Int = 15,
     val skipBackwardSeconds: Int = 15,

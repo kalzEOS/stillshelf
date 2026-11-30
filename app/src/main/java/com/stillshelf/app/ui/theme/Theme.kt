@@ -5,7 +5,6 @@ import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -15,13 +14,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
+import com.stillshelf.app.core.model.AppThemeColorSource
+import com.stillshelf.app.core.model.AppThemeSelection
 
-private val LightColors = lightColorScheme(
+internal val ClassicLightColors = lightColorScheme(
     primary = StillShelfPrimary,
     onPrimary = StillShelfOnPrimary,
     secondary = StillShelfSecondary,
@@ -35,7 +35,7 @@ private val LightColors = lightColorScheme(
     outline = StillShelfOutline
 )
 
-private val DarkColors = darkColorScheme(
+internal val ClassicDarkColors = darkColorScheme(
     primary = StillShelfOnPrimary,
     onPrimary = StillShelfPrimary,
     secondary = StillShelfSecondary,
@@ -60,56 +60,88 @@ val LocalMaterialDesignEnabled = staticCompositionLocalOf { false }
 @Composable
 fun StillShelfTheme(
     themeMode: AppThemeMode,
-    materialDesignEnabled: Boolean,
+    selection: AppThemeSelection,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val definition = AppThemeRegistry.definition(selection.preset)
+    val materialDesignEnabled = definition.surfaceTreatment == AppSurfaceTreatment.Tonal
     val darkTheme = when (themeMode) {
         AppThemeMode.FollowSystem -> isSystemInDarkTheme()
         AppThemeMode.Light -> false
         AppThemeMode.Dark -> true
     }
-    val baseColorScheme = when {
-        materialDesignEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+    val wallpaperColors = when {
+        shouldUseWallpaperColors(selection) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
 
-        materialDesignEnabled -> if (darkTheme) DarkColors else LightColors
-        darkTheme -> DarkColors
-        else -> LightColors
+        else -> null
     }
-    val colorScheme = if (materialDesignEnabled) {
-        baseColorScheme.withPronouncedSectionSurfaces(darkTheme = darkTheme)
-    } else {
-        baseColorScheme.withNonMaterialSectionSurfaces(darkTheme = darkTheme)
-    }
+    val resolved = resolveAppTheme(selection, darkTheme, wallpaperColors)
+    val colorScheme = resolved.colors
     if (!view.isInEditMode) {
         SideEffect {
             val activity = view.context as? Activity ?: return@SideEffect
             val insetsController = WindowCompat.getInsetsController(activity.window, view)
-            val statusBarColor = colorScheme.surface
-            val navigationBarColor = if (materialDesignEnabled) {
+            // Edge-to-edge icons contrast with the app backdrop, not an unrelated custom card color.
+            val useBackdrop = !definition.preserveLegacyStyling || selection.colorSource == AppThemeColorSource.Custom
+            val statusBarColor = if (useBackdrop) colorScheme.background else colorScheme.surface
+            val navigationBarColor = if (useBackdrop) colorScheme.background else if (materialDesignEnabled) {
                 colorScheme.surfaceContainer
             } else {
                 colorScheme.surface
             }
-            insetsController.isAppearanceLightStatusBars = statusBarColor.luminance() > 0.5f
-            insetsController.isAppearanceLightNavigationBars = navigationBarColor.luminance() > 0.5f
+            insetsController.isAppearanceLightStatusBars = systemBarIconsAreDark(statusBarColor)
+            insetsController.isAppearanceLightNavigationBars = systemBarIconsAreDark(navigationBarColor)
             @Suppress("DEPRECATION")
             activity.window.statusBarColor = statusBarColor.toArgb()
             @Suppress("DEPRECATION")
             activity.window.navigationBarColor = navigationBarColor.toArgb()
         }
     }
-    CompositionLocalProvider(LocalMaterialDesignEnabled provides materialDesignEnabled) {
+    CompositionLocalProvider(
+        LocalMaterialDesignEnabled provides materialDesignEnabled,
+        LocalAppThemeDefinition provides definition,
+        LocalResolvedAppTheme provides resolved
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = StillShelfTypography,
+            typography = definition.typography,
+            shapes = definition.materialShapes,
             content = content
         )
     }
 }
+
+internal fun resolveAppTheme(selection: AppThemeSelection, dark: Boolean, wallpaper: ColorScheme? = null) =
+    ResolvedAppTheme(AppThemeRegistry.definition(selection.preset), resolveAppThemeColors(selection, dark, wallpaper), dark)
+
+/** Platform-independent resolution also used by previews; null wallpaper colors means unavailable. */
+internal fun resolveAppThemeColors(
+    selection: AppThemeSelection,
+    darkTheme: Boolean,
+    wallpaperColors: ColorScheme? = null
+): ColorScheme {
+    val definition = AppThemeRegistry.definition(selection.preset)
+    val base = if (shouldUseWallpaperColors(selection) && wallpaperColors != null) {
+        wallpaperColors
+    } else {
+        if (darkTheme) definition.darkColors else definition.lightColors
+    }
+    val styled = when (definition.surfaceTreatment) {
+        AppSurfaceTreatment.Classic -> base.withNonMaterialSectionSurfaces(darkTheme)
+        AppSurfaceTreatment.Tonal -> base.withPronouncedSectionSurfaces(darkTheme)
+        AppSurfaceTreatment.Preset -> base
+    }
+    return if (selection.colorSource == AppThemeColorSource.Custom) styled.withCustomColors(selection.customColors) else styled
+}
+
+/** Material's native palette is the phone palette, as it was with the original Material toggle. */
+internal fun shouldUseWallpaperColors(selection: AppThemeSelection): Boolean =
+    selection.colorSource == AppThemeColorSource.Wallpaper ||
+        AppThemeRegistry.definition(selection.preset).wallpaperPaletteByDefault
 
 private fun ColorScheme.withPronouncedSectionSurfaces(darkTheme: Boolean): ColorScheme {
     val sectionLift = if (darkTheme) 0.035f else 0.025f

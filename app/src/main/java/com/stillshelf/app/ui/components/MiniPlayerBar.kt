@@ -43,6 +43,9 @@ import com.stillshelf.app.core.util.progressPresentation
 import kotlin.math.cos
 import kotlin.math.sin
 import com.stillshelf.app.ui.common.rememberCoverImageModel
+import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
+import com.stillshelf.app.ui.theme.appSurfaceColor
+import com.stillshelf.app.ui.theme.appSurfaceContentColor
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -62,9 +65,14 @@ fun MiniPlayerBar(
         !state.errorMessage.isNullOrBlank() -> state.errorMessage
         else -> "Choose a book to start."
     }
-    val shape = RoundedCornerShape(24.dp)
-    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)
-    val frostedFill = MaterialTheme.colorScheme.surface
+    val geometry = LocalAppThemeDefinition.current.geometry
+    val shape = geometry.miniPlayer
+    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = geometry.borderOpacity)
+    val frostedFill = appSurfaceColor(LocalAppThemeDefinition.current.miniPlayerSurface)
+    val contentTint = appSurfaceContentColor(LocalAppThemeDefinition.current.miniPlayerSurface)
+    val secondaryTint = if (LocalAppThemeDefinition.current.miniPlayerSurface == com.stillshelf.app.ui.theme.AppSurfaceRole.Surface) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else contentTint.copy(alpha = 0.76f)
     val outerHorizontalPadding = if (compactMode) 3.dp else 8.dp
     val rowHorizontalPadding = if (compactMode) 8.dp else 10.dp
     val rowVerticalPadding = 6.dp
@@ -72,7 +80,7 @@ fun MiniPlayerBar(
     val coverSize = 30.dp
     val actionButtonWidth = if (compactMode) 40.dp else 48.dp
     val actionButtonHeight = 48.dp
-    val actionGlyphTint = MaterialTheme.colorScheme.onSurfaceVariant
+    val actionGlyphTint = secondaryTint
 
     Box(
         modifier = modifier
@@ -80,7 +88,7 @@ fun MiniPlayerBar(
             .padding(horizontal = outerHorizontalPadding, vertical = 4.dp)
             .clip(shape)
             .background(frostedFill)
-            .border(width = 1.5.dp, color = borderColor, shape = shape)
+            .border(width = geometry.miniPlayerBorderWidth, color = borderColor, shape = shape)
             .clickable(onClick = onClick),
     ) {
         Row(
@@ -94,7 +102,7 @@ fun MiniPlayerBar(
                 Box(
                     modifier = Modifier
                         .size(coverSize)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(geometry.artwork)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 )
             } else {
@@ -103,7 +111,7 @@ fun MiniPlayerBar(
                     contentDescription = item?.book?.title,
                     modifier = Modifier
                         .size(coverSize)
-                        .clip(RoundedCornerShape(8.dp)),
+                        .clip(geometry.artwork),
                     contentScale = ContentScale.Crop
                 )
             }
@@ -116,6 +124,7 @@ fun MiniPlayerBar(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodySmall,
+                    color = contentTint,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,
@@ -131,7 +140,7 @@ fun MiniPlayerBar(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = secondaryTint,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

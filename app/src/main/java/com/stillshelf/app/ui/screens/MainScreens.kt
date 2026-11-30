@@ -1,5 +1,21 @@
 package com.stillshelf.app.ui.screens
 
+import com.stillshelf.app.ui.theme.ThemedListDivider
+import com.stillshelf.app.ui.theme.themedListItemSpacing
+import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
+import com.stillshelf.app.ui.theme.readableForeground
+import androidx.compose.ui.graphics.compositeOver
+
+import com.stillshelf.app.ui.theme.systemBarIconsAreDark
+import com.stillshelf.app.ui.theme.AppPanelShape
+import com.stillshelf.app.ui.theme.appSheetShape
+import com.stillshelf.app.ui.theme.appControlShape
+import com.stillshelf.app.ui.theme.themedCardBorder
+import com.stillshelf.app.ui.theme.presetPortraitOutline
+import com.stillshelf.app.ui.theme.ThemedBottomSheet as ModalBottomSheet
+import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
+import com.stillshelf.app.ui.theme.ThemedCardRow
+import com.stillshelf.app.ui.theme.themedCardContainer
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -120,9 +136,8 @@ import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.stillshelf.app.ui.theme.ThemedCard as Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.stillshelf.app.ui.components.AppDropdownMenu
 import com.stillshelf.app.ui.components.AppDropdownMenuItem
@@ -135,7 +150,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -252,6 +266,7 @@ import com.stillshelf.app.ui.navigation.MainRoute
 import com.stillshelf.app.ui.navigation.MainTab
 import com.stillshelf.app.ui.theme.AppThemeMode
 import com.stillshelf.app.ui.theme.LocalMaterialDesignEnabled
+import com.stillshelf.app.ui.screens.appearance.ThemesStylesScreen
 import java.io.File
 import java.io.RandomAccessFile
 import java.text.SimpleDateFormat
@@ -830,6 +845,7 @@ fun HomeScreen(
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.92f)
                         ),
+                        semanticBorder = true,
                         border = BorderStroke(
                             1.dp,
                             MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
@@ -868,6 +884,7 @@ fun HomeScreen(
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.94f)
                         ),
+                        semanticBorder = true,
                         border = BorderStroke(
                             1.dp,
                             MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f)
@@ -1875,7 +1892,7 @@ fun BrowseScreen(
                         }
                     } else {
                         LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(10.dp)),
                             contentPadding = PaddingValues(bottom = 120.dp)
                         ) {
                             items(placeholders, key = { it }) { index ->
@@ -1988,7 +2005,7 @@ fun BrowseScreen(
                         }
                     } else {
                         LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(10.dp)),
                             contentPadding = PaddingValues(bottom = 120.dp)
                         ) {
                             items(displayEntries, key = { it.stableKey }) { entry ->
@@ -2357,11 +2374,13 @@ internal fun BookListItem(
     val hasActiveDownload = downloadProgressPercent != null && downloadProgressPercent in 0..99
     val downloadLabel = if (isDownloaded || hasActiveDownload) "Remove Download" else "Download"
     val progressMetaLabel = book.searchMetadataLabel()
-    Row(
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+            .themedCardContainer(
+                legacyShape = RoundedCornerShape(10.dp),
+                legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+            )
             .clickable(onClick = onClick)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -2471,11 +2490,13 @@ private fun SeriesStackListItem(
     var menuExpanded by remember { mutableStateOf(false) }
     val hasActiveDownload = downloadProgressPercent != null && downloadProgressPercent in 0..99
     val downloadLabel = if (isDownloaded || hasActiveDownload) "Remove Download" else "Download"
-    Row(
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+            .themedCardContainer(
+                legacyShape = RoundedCornerShape(10.dp),
+                legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+            )
             .clickable(onClick = onClick)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -2744,11 +2765,13 @@ fun BookmarksBrowseScreen(
                                 "${item.book.id}:${item.bookmark.id}:${item.bookmark.createdAtMs ?: 0L}:${item.bookmark.timeSeconds ?: 0.0}"
                             }
                         ) { item ->
-                            Row(
+                            ThemedCardRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+                                    .themedCardContainer(
+                                        legacyShape = RoundedCornerShape(10.dp),
+                                        legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+                                    )
                                     .clickable {
                                         onBookmarkClick(
                                             item.book.id,
@@ -3748,11 +3771,13 @@ fun NarratorsBrowseScreen(
             else -> {
                 LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
                     items(uiState.entities, key = { it.id }) { entity ->
-                        Row(
+                        ThemedCardRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+                                .themedCardContainer(
+                                    legacyShape = RoundedCornerShape(10.dp),
+                                    legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+                                )
                                 .clickable { onNarratorClick(entity.name) }
                                 .padding(horizontal = 10.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -3776,7 +3801,7 @@ fun NarratorsBrowseScreen(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                     }
                 }
             }
@@ -3913,7 +3938,7 @@ fun SeriesBrowseScreen(
                         }
                     } else {
                         LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(10.dp, 0.dp)),
                             contentPadding = PaddingValues(bottom = 120.dp)
                         ) {
                             items(uiState.series, key = { it.id }) { series ->
@@ -3925,11 +3950,13 @@ fun SeriesBrowseScreen(
                                 val layerCount = inferredCount?.coerceIn(2, 3) ?: 3
                                 val frameWidth = 92.dp
                                 val frameHeight = 102.dp
-                                Row(
+                                ThemedCardRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+                                        .themedCardContainer(
+                                            legacyShape = RoundedCornerShape(10.dp),
+                                            legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+                                        )
                                         .clickable { onSeriesClick(series.name, series.id) }
                                         .padding(horizontal = 8.dp, vertical = 6.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -3974,7 +4001,7 @@ fun SeriesBrowseScreen(
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                                ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                             }
                         }
                     }
@@ -4124,7 +4151,7 @@ fun SearchScreen(
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(4.dp))
                     ) {
                         item {
                             Row(
@@ -4350,11 +4377,12 @@ private fun SearchRecentRow(
     text: String,
     onClick: () -> Unit
 ) {
-    Row(
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
+            .themedCardContainer()
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(horizontal = if (LocalAppThemeDefinition.current.preserveLegacyStyling) 0.dp else 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -4373,7 +4401,7 @@ private fun SearchRecentRow(
                 .padding(start = 10.dp)
         )
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), outlinedSpacing = 0.dp)
 }
 @Composable
 private fun SearchBookRow(
@@ -4488,7 +4516,7 @@ private fun SearchBookRow(
             }
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), outlinedSpacing = 0.dp)
 }
 
 @Composable
@@ -4518,7 +4546,7 @@ private fun SearchEntityRow(
             )
         }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), outlinedSpacing = 0.dp)
 }
 
 @Composable
@@ -4614,11 +4642,13 @@ fun DownloadsScreen(
                 ) {
                     items(uiState.books, key = { it.id }) { book ->
                         val downloadItem = downloadItemById[book.id]
-                        Row(
+                        ThemedCardRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+                                .themedCardContainer(
+                                    legacyShape = RoundedCornerShape(10.dp),
+                                    legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+                                )
                                 .clickable { onBookClick(book.id) }
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -4705,7 +4735,7 @@ fun DownloadsScreen(
                                 }
                             }
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), outlinedSpacing = 0.dp)
                     }
                 }
             }
@@ -4821,6 +4851,15 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var showThemes by rememberSaveable { mutableStateOf(false) }
+    if (showThemes) {
+        ThemesStylesScreen(
+            backend = com.stillshelf.app.core.model.BackendProvider.AUDIOBOOKSHELF,
+            onBack = { showThemes = false },
+            onHome = onHomeClick?.let { home -> { showThemes = false; home() } }
+        )
+        return
+    }
     var infoMessage by remember { mutableStateOf<String?>(null) }
     var skipForwardDialogVisible by remember { mutableStateOf(false) }
     var skipBackwardDialogVisible by remember { mutableStateOf(false) }
@@ -4864,7 +4903,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -4889,42 +4928,20 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
         ) {
-            SettingsSwitchRow(
-                title = "Material Design",
-                checked = uiState.materialDesignEnabled,
-                onCheckedChange = viewModel::setMaterialDesignEnabled
+            SettingsRow(
+                title = "Themes & styles",
+                onClick = { showThemes = true }
             )
             HorizontalDivider()
             SettingsSwitchRow(
                 title = "Immersive Player",
                 checked = uiState.immersivePlayerEnabled,
                 onCheckedChange = viewModel::setImmersivePlayerEnabled
-            )
-            HorizontalDivider()
-            SettingsRow(
-                title = "Follow System Theme",
-                selected = uiState.themeMode == AppThemeMode.FollowSystem,
-                showChevronWhenUnselected = false,
-                onClick = { viewModel.setThemeMode(AppThemeMode.FollowSystem) }
-            )
-            HorizontalDivider()
-            SettingsRow(
-                title = "Light Theme",
-                selected = uiState.themeMode == AppThemeMode.Light,
-                showChevronWhenUnselected = false,
-                onClick = { viewModel.setThemeMode(AppThemeMode.Light) }
-            )
-            HorizontalDivider()
-            SettingsRow(
-                title = "Dark Theme",
-                selected = uiState.themeMode == AppThemeMode.Dark,
-                showChevronWhenUnselected = false,
-                onClick = { viewModel.setThemeMode(AppThemeMode.Dark) }
             )
         }
 
@@ -4933,7 +4950,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -4960,7 +4977,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -4987,7 +5004,7 @@ fun SettingsScreen(
         }
 
         Text("LISTENING STATISTICS", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Card(colors = CardDefaults.cardColors(containerColor = sectionCardColor), shape = RoundedCornerShape(18.dp), border = sectionCardBorder) {
+        Card(shapeRole = AppPanelShape.SettingsGroup,colors = CardDefaults.cardColors(containerColor = sectionCardColor), shape = RoundedCornerShape(18.dp), border = sectionCardBorder) {
             SettingsRow(title = "Listening History & Statistics", onClick = onOpenAbsStatistics)
         }
         if (uiState.appUpdatesEnabled) {
@@ -4996,7 +5013,7 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Card(
+            Card(shapeRole = AppPanelShape.SettingsGroup,
                 colors = CardDefaults.cardColors(containerColor = sectionCardColor),
                 shape = RoundedCornerShape(18.dp),
                 border = sectionCardBorder
@@ -5032,7 +5049,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -5066,7 +5083,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -5083,7 +5100,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -5095,7 +5112,7 @@ fun SettingsScreen(
                 onClick = onOpenAdvanced
             )
         }
-        Card(
+        Card(shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = sectionCardColor),
             shape = RoundedCornerShape(18.dp),
             border = sectionCardBorder
@@ -7340,14 +7357,13 @@ fun BookDetailScreen(
                 }
                 item { Spacer(modifier = Modifier.height(8.dp)) }
                 item {
-                    Row(
+                    ThemedCardRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f))
-                            .border(
-                                BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
-                                shape = RoundedCornerShape(14.dp)
+                            .themedCardContainer(
+                                legacyShape = RoundedCornerShape(14.dp),
+                                legacyColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
+                                legacyBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f))
                             )
                             .padding(3.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -7445,11 +7461,14 @@ fun BookDetailScreen(
                                 } else {
                                     MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
                                 }
-                                Row(
+                                ThemedCardRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(chapterContainerColor)
+                                        .themedCardContainer(
+                                            legacyShape = RoundedCornerShape(8.dp),
+                                            legacyColor = chapterContainerColor,
+                                            semanticColor = isActive
+                                        )
                                         .clickable { viewModel.playChapter(chapter.startSeconds) }
                                         .padding(horizontal = 12.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically
@@ -7485,7 +7504,7 @@ fun BookDetailScreen(
                                         )
                                     }
                                 }
-                                HorizontalDivider()
+                                ThemedListDivider()
                             }
                         }
                     }
@@ -7510,16 +7529,17 @@ fun BookDetailScreen(
                                 val isActiveBookmark = bookmarkSeconds != null &&
                                     chapterPositionSeconds != null &&
                                     kotlin.math.abs(bookmarkSeconds - chapterPositionSeconds) < 1.0
-                                Row(
+                                ThemedCardRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(
-                                            if (isActiveBookmark) {
+                                        .themedCardContainer(
+                                            legacyShape = RoundedCornerShape(10.dp),
+                                            legacyColor = if (isActiveBookmark) {
                                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
-                                            }
+                                            },
+                                            semanticColor = isActiveBookmark
                                         )
                                         .clickable(enabled = bookmarkSeconds != null) {
                                             viewModel.playBookmark(bookmark)
@@ -7588,7 +7608,7 @@ fun BookDetailScreen(
                                         }
                                     }
                                 }
-                                HorizontalDivider()
+                                ThemedListDivider()
                             }
                         }
                     }
@@ -7913,10 +7933,10 @@ fun PlayerScreen(
     } else if (appearanceUiState.materialDesignEnabled) {
         materialProgressAccent
     } else {
-        MaterialTheme.colorScheme.onSurface
+        MaterialTheme.colorScheme.onBackground
     }
     val menuItemTextColor = MaterialTheme.colorScheme.onSurface
-    val bottomToolsPrimaryColor = if (immersiveEnabled) {
+    val legacyBottomToolsPrimaryColor = if (immersiveEnabled) {
         Color.White
     } else if (isMaterialNonImmersive) {
         menuItemTextColor
@@ -7925,7 +7945,7 @@ fun PlayerScreen(
     } else {
         Color(0xFFF5F5F5)
     }
-    val bottomToolsSecondaryColor = if (immersiveEnabled) {
+    val legacyBottomToolsSecondaryColor = if (immersiveEnabled) {
         Color.White.copy(alpha = 0.72f)
     } else if (isMaterialNonImmersive) {
         menuItemTextColor
@@ -8014,6 +8034,13 @@ fun PlayerScreen(
         useSlimStripTools -> Color.Transparent
         else -> Color.Transparent
     }
+    val toolsBackdrop = toolsItemContainerColor.compositeOver(
+        toolsOuterContainerColor.compositeOver(MaterialTheme.colorScheme.background)
+    )
+    val bottomToolsPrimaryColor = if (immersiveEnabled) legacyBottomToolsPrimaryColor
+        else readableForeground(legacyBottomToolsPrimaryColor, toolsBackdrop)
+    val bottomToolsSecondaryColor = if (immersiveEnabled) legacyBottomToolsSecondaryColor
+        else readableForeground(legacyBottomToolsSecondaryColor, toolsBackdrop)
     val toolsRowHorizontalPadding = when {
         useFloatingChipsTools -> 6.dp
         useSlimStripTools -> 6.dp
@@ -8049,21 +8076,26 @@ fun PlayerScreen(
         isMaterialNonImmersive -> progressActiveColor
         else -> immersiveDockBorderColor
     }
-    val mainPlayButtonIconTint = if (immersiveEnabled) {
+    val legacyMainPlayButtonIconTint = if (immersiveEnabled) {
         Color.Black
     } else if (mainPlayButtonContainer.luminance() > 0.5f) {
         Color.Black
     } else {
         Color.White
     }
+    val mainPlayBackdrop = mainPlayButtonContainer.compositeOver(MaterialTheme.colorScheme.background)
+    val mainPlayButtonIconTint = if (immersiveEnabled) legacyMainPlayButtonIconTint
+        else readableForeground(legacyMainPlayButtonIconTint, mainPlayBackdrop)
     val progressTrackColor = if (immersiveEnabled) {
         Color.White.copy(alpha = 0.24f)
     } else {
         MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
     }
-    val primaryTextColor = if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onSurface
+    val primaryTextColor = if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onBackground
     val secondaryTextColor = if (immersiveEnabled) {
         Color.White.copy(alpha = 0.72f)
+    } else if (MaterialTheme.colorScheme.onBackground != MaterialTheme.colorScheme.onSurface) {
+        MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f)
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -8108,7 +8140,7 @@ fun PlayerScreen(
                 @Suppress("DEPRECATION")
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
                 insetsController.isAppearanceLightStatusBars = !immersiveEnabled &&
-                    statusBarBackgroundColor.luminance() > 0.5f
+                    systemBarIconsAreDark(statusBarBackgroundColor)
                 onDispose {
                     @Suppress("DEPRECATION")
                     window.statusBarColor = previousStatusBarColor
@@ -8163,7 +8195,7 @@ fun PlayerScreen(
         modifier = Modifier
             .fillMaxSize()
             .offset { IntOffset(x = 0, y = playerDragOffsetPx.roundToInt()) }
-            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            .clip(appSheetShape(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)))
             .draggable(
                 state = verticalDragState,
                 orientation = androidx.compose.foundation.gestures.Orientation.Vertical,
@@ -8479,13 +8511,11 @@ fun PlayerScreen(
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .clip(CircleShape)
+                        .clip(appControlShape(CircleShape))
                         .background(mainPlayButtonContainer)
-                        .border(
-                            width = if (mainPlayButtonBorderColor.alpha > 0f) 1.dp else 0.dp,
-                            color = mainPlayButtonBorderColor,
-                            shape = CircleShape
-                        )
+                        .then(themedCardBorder(BorderStroke(1.dp, mainPlayButtonBorderColor), immersiveEnabled)?.let {
+                            Modifier.border(it, appControlShape(CircleShape))
+                        } ?: Modifier)
                         .clickable(
                             enabled = !playbackUiState.isLoading,
                             onClick = viewModel::onPlayPauseClick
@@ -8502,7 +8532,7 @@ fun PlayerScreen(
                         }
                     }
                     val mainPlayIconTint = if (!playbackUiState.isPlaying && isMaterialNonImmersive) {
-                        progressActiveColor
+                        readableForeground(progressActiveColor, mainPlayBackdrop)
                     } else {
                         mainPlayButtonIconTint
                     }
@@ -8514,11 +8544,7 @@ fun PlayerScreen(
                             } else {
                                 Color.White.copy(alpha = 0.28f)
                             },
-                            sweepTint = if (mainPlayButtonContainer.luminance() > 0.5f) {
-                                Color.Black.copy(alpha = 0.95f)
-                            } else {
-                                Color.White.copy(alpha = 0.95f)
-                            }
+                            sweepTint = mainPlayButtonIconTint
                         )
                     } else {
                         Icon(
@@ -8546,7 +8572,10 @@ fun PlayerScreen(
                     .fillMaxWidth()
                     .padding(top = bottomToolsTopPadding, bottom = bottomToolsBottomPadding),
                 shape = RoundedCornerShape(18.dp),
+                shapeRole = AppPanelShape.Player,
+                applyPresetFrame = useSlimStripTools,
                 colors = CardDefaults.cardColors(containerColor = toolsOuterContainerColor),
+                semanticBorder = immersiveEnabled,
                 border = BorderStroke(1.dp, toolsOuterBorderColor)
             ) {
                 Row(
@@ -8566,6 +8595,7 @@ fun PlayerScreen(
                         secondaryColor = bottomToolsSecondaryColor,
                         containerColor = toolsItemContainerColor,
                         containerBorderColor = toolsItemBorderColor,
+                        applyPresetFrame = useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
@@ -8584,6 +8614,7 @@ fun PlayerScreen(
                         secondaryColor = bottomToolsSecondaryColor,
                         containerColor = toolsItemContainerColor,
                         containerBorderColor = toolsItemBorderColor,
+                        applyPresetFrame = useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
@@ -8603,6 +8634,7 @@ fun PlayerScreen(
                         secondaryColor = bottomToolsSecondaryColor,
                         containerColor = toolsItemContainerColor,
                         containerBorderColor = toolsItemBorderColor,
+                        applyPresetFrame = useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
@@ -8621,6 +8653,7 @@ fun PlayerScreen(
                         secondaryColor = bottomToolsSecondaryColor,
                         containerColor = toolsItemContainerColor,
                         containerBorderColor = toolsItemBorderColor,
+                        applyPresetFrame = useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
@@ -8641,6 +8674,7 @@ fun PlayerScreen(
                             secondaryColor = bottomToolsSecondaryColor,
                             containerColor = toolsItemContainerColor,
                             containerBorderColor = toolsItemBorderColor,
+                            applyPresetFrame = useFloatingChipsTools,
                             isImmersive = immersiveEnabled,
                             showIconBubble = toolsShowIconBubble,
                             showSecondaryLabelWhenValue = false,
@@ -9149,14 +9183,13 @@ private fun PlayerChapterBookmarkSheet(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-        Row(
+        ThemedCardRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f))
-                .border(
-                    BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
-                    shape = RoundedCornerShape(14.dp)
+                .themedCardContainer(
+                    legacyShape = RoundedCornerShape(14.dp),
+                    legacyColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
+                    legacyBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f))
                 )
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -9217,11 +9250,14 @@ private fun PlayerChapterBookmarkSheet(
                             } else {
                                 MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
                             }
-                            Row(
+                            ThemedCardRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(chapterContainerColor)
+                                    .themedCardContainer(
+                                        legacyShape = RoundedCornerShape(10.dp),
+                                        legacyColor = chapterContainerColor,
+                                        semanticColor = isActiveChapter
+                                    )
                                     .clickable { onPlayChapter(chapter.startSeconds) }
                                     .padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -9259,7 +9295,7 @@ private fun PlayerChapterBookmarkSheet(
                                     )
                                 }
                             }
-                            HorizontalDivider()
+                            ThemedListDivider()
                         }
                     }
                 }
@@ -9290,18 +9326,19 @@ private fun PlayerChapterBookmarkSheet(
                             val bookmarkSeconds = bookmark.timeSeconds
                             val isActiveBookmark = bookmarkSeconds != null &&
                                 kotlin.math.abs(bookmarkSeconds - positionSeconds) < 1.0
-                            Row(
+                            ThemedCardRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        if (isActiveBookmark) {
+                                    .themedCardContainer(
+                                        legacyShape = RoundedCornerShape(10.dp),
+                                        legacyColor = if (isActiveBookmark) {
                                             MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                         } else if (materialDesignEnabled) {
                                             MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
                                         } else {
                                             MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
-                                        }
+                                        },
+                                        semanticColor = isActiveBookmark
                                     )
                                     .clickable(enabled = bookmarkSeconds != null) {
                                         onPlayBookmark(bookmarkSeconds ?: 0.0)
@@ -9389,7 +9426,7 @@ private fun PlayerChapterBookmarkSheet(
                                     }
                                 }
                             }
-                            HorizontalDivider()
+                            ThemedListDivider()
                         }
                     }
                 }
@@ -9634,7 +9671,7 @@ private fun PlayerProgressBar(
 }
 
 @Composable
-private fun PlayerBottomToolItem(
+internal fun PlayerBottomToolItem(
     modifier: Modifier = Modifier,
     itemHeight: Dp = 76.dp,
     label: String,
@@ -9645,6 +9682,7 @@ private fun PlayerBottomToolItem(
     secondaryColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     containerColor: Color = Color.Transparent,
     containerBorderColor: Color = Color.Transparent,
+    applyPresetFrame: Boolean = false,
     isImmersive: Boolean = false,
     showIconBubble: Boolean = true,
     showSecondaryLabelWhenValue: Boolean = true,
@@ -9688,7 +9726,9 @@ private fun PlayerBottomToolItem(
         else -> 11.5.sp
     }
     val primaryValueColor = if (isHighlighted) primaryColor else primaryColor.copy(alpha = 0.96f)
-    val itemShape = RoundedCornerShape(14.dp)
+    val itemShape = appControlShape(RoundedCornerShape(14.dp))
+    val legacyBorder = BorderStroke(1.dp, containerBorderColor)
+    val itemBorder = if (applyPresetFrame) themedCardBorder(legacyBorder, isImmersive) else legacyBorder
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressedContainerColor = if (isPressed) {
@@ -9705,11 +9745,7 @@ private fun PlayerBottomToolItem(
             .height(itemHeight)
             .clip(itemShape)
             .background(pressedContainerColor)
-            .border(
-                width = if (containerBorderColor.alpha > 0f) 1.dp else 0.dp,
-                color = containerBorderColor,
-                shape = itemShape
-            )
+            .then(itemBorder?.let { Modifier.border(it, itemShape) } ?: Modifier)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -9910,16 +9946,17 @@ private fun PlayerOutputSheet(
         } else {
             outputDevices.forEach { device ->
                 val selected = device.id == selectedOutputDeviceId
-                Row(
+                ThemedCardRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(
-                            if (selected) {
+                        .themedCardContainer(
+                            legacyShape = RoundedCornerShape(10.dp),
+                            legacyColor = if (selected) {
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                             } else {
                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f)
-                            }
+                            },
+                            semanticColor = selected
                         )
                         .clickable { onSelectOutput(device.id) }
                         .padding(horizontal = 12.dp, vertical = 11.dp),
@@ -9975,7 +10012,7 @@ private fun PlayerTimerRunningBadge(
     } else {
         0f
     }
-    val chipShape = RoundedCornerShape(999.dp)
+    val chipShape = appControlShape(RoundedCornerShape(999.dp))
     val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val chipContainer = if (useAccentBackground) {
         if (materialDesignEnabled) {
@@ -10168,7 +10205,7 @@ private fun PlayerTimerSheet(
     var pickerHours by remember { mutableStateOf(customMinutes / 60) }
     var pickerMinutes by remember { mutableStateOf(customMinutes % 60) }
     val hapticFeedback = LocalHapticFeedback.current
-    val buttonShape = RoundedCornerShape(10.dp)
+    val buttonShape = appControlShape(RoundedCornerShape(10.dp))
 
     Column(
         modifier = Modifier
@@ -10431,7 +10468,7 @@ private fun PlayerSpeedSheet(
     val normalizedSoftTone = softToneLevel.coerceIn(0f, 1f)
     val normalizedBoost = boostLevel.coerceIn(0f, 1f)
     val sliderSteps = (((PlayerSpeedMax - PlayerSpeedMin) / PlayerSpeedStep).toInt() - 1).coerceAtLeast(0)
-    val buttonShape = RoundedCornerShape(12.dp)
+    val buttonShape = appControlShape(RoundedCornerShape(12.dp))
     val selectedButtonColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
     val selectedButtonBorder = MaterialTheme.colorScheme.primary.copy(alpha = 0.56f)
     val defaultSubLabelColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
@@ -10629,7 +10666,7 @@ private fun PlayerEffectSlot(
         modifier = modifier
             .padding(horizontal = 8.dp)
             .height(54.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(appControlShape(RoundedCornerShape(12.dp)))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -11496,11 +11533,13 @@ private fun EntityBrowseScreen(
                     ) {
                         items(uiState.entities, key = { it.id }) { entity ->
                             Column {
-                                Row(
+                                ThemedCardRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f))
+                                        .themedCardContainer(
+                                            legacyShape = RoundedCornerShape(10.dp),
+                                            legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+                                        )
                                         .padding(horizontal = 10.dp, vertical = 14.dp)
                                         .clickable(enabled = onEntityClick != null) {
                                             onEntityClick?.invoke(entity)
@@ -11514,7 +11553,8 @@ private fun EntityBrowseScreen(
                                                 contentDescription = entity.name,
                                                 modifier = Modifier
                                                     .size(36.dp)
-                                                    .clip(CircleShape),
+                                                    .clip(CircleShape)
+                                                    .presetPortraitOutline(),
                                                 contentScale = ContentScale.Crop
                                             )
                                         } else {
@@ -11522,6 +11562,7 @@ private fun EntityBrowseScreen(
                                                 modifier = Modifier
                                                     .size(36.dp)
                                                     .clip(CircleShape)
+                                                    .presetPortraitOutline()
                                                     .background(MaterialTheme.colorScheme.surfaceVariant),
                                                 contentAlignment = Alignment.Center
                                             ) {
@@ -11558,7 +11599,7 @@ private fun EntityBrowseScreen(
                                         )
                                     }
                                 }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                                ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                             }
                         }
                     }
@@ -11713,6 +11754,7 @@ private fun AuthorCircleChip(
             modifier = Modifier
                 .size(avatarSize)
                 .clip(CircleShape)
+                .presetPortraitOutline()
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
@@ -12215,19 +12257,7 @@ private fun CircleActionButton(
     contentDescription: String,
     onClick: () -> Unit = {}
 ) {
-    IconButton(
-        modifier = Modifier
-            .size(42.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surface),
-        onClick = onClick
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onSurface
-        )
-    }
+    com.stillshelf.app.ui.theme.ThemedNavigationButton(icon, contentDescription, onClick)
 }
 
 @Composable

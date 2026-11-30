@@ -1,5 +1,9 @@
 package com.stillshelf.app.scrobbling
 
+import com.stillshelf.app.ui.components.AppDropdownMenu as DropdownMenu
+import com.stillshelf.app.ui.components.AppDropdownMenuItem as DropdownMenuItem
+
+import com.stillshelf.app.ui.theme.ThemedCardSurface
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,7 +76,7 @@ internal fun ListeningTrendsDashboard(state: TrendsUiState, range: TrendRange, o
 
 @Composable
 private fun PatternTile(label: String, value: String, modifier: Modifier) {
-    Surface(modifier, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .35f)) {
+    ThemedCardSurface(modifier, shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .35f)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium)
             Text(value, style = MaterialTheme.typography.titleSmall)
@@ -82,7 +86,7 @@ private fun PatternTile(label: String, value: String, modifier: Modifier) {
 
 @Composable
 private fun TrendCard(title: String, subtitle: String, range: TrendRange? = null, onRange: (TrendRange) -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
+    ThemedCardSurface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
@@ -18,7 +19,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
@@ -33,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.stillshelf.app.ui.navigation.MainTab
+import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
+import com.stillshelf.app.ui.theme.appSurfaceColor
+import com.stillshelf.app.ui.theme.appSurfaceContentColor
 
 @Composable
 @Suppress("UNUSED_PARAMETER")
@@ -65,6 +68,8 @@ fun RootScaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = if (applyTopSafeInset) safeTopInset else 0.dp)
+                // Inset-aware children must not add this already-applied space again.
+                .consumeWindowInsets(PaddingValues(top = if (applyTopSafeInset) safeTopInset else 0.dp))
         ) {
             content(PaddingValues(bottom = contentBottomInset))
         }
@@ -107,8 +112,9 @@ fun RootScaffold(
                     modifier = Modifier.weight(1f)
                 )
                 if (onMiniPlayerHomeClick != null) {
-                    val homeBubbleShape = RoundedCornerShape(24.dp)
-                    val homeBubbleBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)
+                    val geometry = LocalAppThemeDefinition.current.geometry
+                    val homeBubbleShape = geometry.navigation
+                    val homeBubbleBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = geometry.borderOpacity)
                     Spacer(modifier = Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
@@ -122,17 +128,17 @@ fun RootScaffold(
                                 .fillMaxSize()
                                 .clip(homeBubbleShape)
                                 .background(
-                                    color = MaterialTheme.colorScheme.surface,
+                                    color = appSurfaceColor(LocalAppThemeDefinition.current.navigationSurface),
                                     shape = homeBubbleShape
                                 )
-                                .border(width = 1.5.dp, color = homeBubbleBorderColor, shape = homeBubbleShape)
+                                .border(width = geometry.navigationBorderWidth, color = homeBubbleBorderColor, shape = homeBubbleShape)
                                 .clickable(onClick = onMiniPlayerHomeClick),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Home,
                                 contentDescription = "Home",
-                                tint = MaterialTheme.colorScheme.onSurface
+                                tint = appSurfaceContentColor(LocalAppThemeDefinition.current.navigationSurface)
                             )
                         }
                     }

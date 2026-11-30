@@ -37,7 +37,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [34])
+@Config(manifest = Config.NONE, sdk = [34], application = android.app.Application::class)
 class NavidromeContinuousPlaybackRepositoryTest {
     @Test
     fun genreUsesLastTracksMetadataAndSelectedLibrary() = runBlocking {

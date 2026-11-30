@@ -2,6 +2,17 @@
 
 package com.stillshelf.app.ui.screens.navidrome
 
+import com.stillshelf.app.ui.theme.ThemedListDivider
+import com.stillshelf.app.ui.theme.presetPortraitOutline
+
+import com.stillshelf.app.ui.theme.systemBarIconsAreDark
+import com.stillshelf.app.ui.theme.AppPanelShape
+import com.stillshelf.app.ui.theme.ThemedCardSurface
+import com.stillshelf.app.ui.theme.appControlShape
+import com.stillshelf.app.ui.theme.ThemedBottomSheet as ModalBottomSheet
+import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
+import com.stillshelf.app.ui.theme.ThemedCardRow
+import com.stillshelf.app.ui.theme.themedCardContainer
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.RadioButton
@@ -159,15 +170,13 @@ import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
+import com.stillshelf.app.ui.theme.ThemedCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -313,6 +322,11 @@ import com.stillshelf.app.ui.screens.SettingsServerOption
 import com.stillshelf.app.ui.screens.ToggleSectionItem
 import com.stillshelf.app.ui.theme.AppThemeMode
 import com.stillshelf.app.ui.theme.LocalMaterialDesignEnabled
+import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
+import com.stillshelf.app.ui.theme.appSurfaceColor
+import com.stillshelf.app.ui.theme.appSurfaceContentColor
+import com.stillshelf.app.core.model.BackendProvider
+import com.stillshelf.app.ui.screens.appearance.ThemesStylesScreen
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.cos
@@ -1144,8 +1158,9 @@ fun NavidromeAppRoute(
                         modifier = Modifier.weight(1f)
                     )
                     if (currentRoute != NavidromeRoute.HOME) {
-                        val homeBubbleShape = RoundedCornerShape(24.dp)
-                        val homeBubbleBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)
+                        val geometry = LocalAppThemeDefinition.current.geometry
+                        val homeBubbleShape = geometry.navigation
+                        val homeBubbleBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = geometry.borderOpacity)
                         Spacer(modifier = Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
@@ -1159,10 +1174,10 @@ fun NavidromeAppRoute(
                                     .fillMaxSize()
                                     .clip(homeBubbleShape)
                                     .background(
-                                        color = MaterialTheme.colorScheme.surface,
+                                        color = appSurfaceColor(LocalAppThemeDefinition.current.navigationSurface),
                                         shape = homeBubbleShape
                                     )
-                                    .border(width = 1.5.dp, color = homeBubbleBorderColor, shape = homeBubbleShape)
+                                    .border(width = geometry.navigationBorderWidth, color = homeBubbleBorderColor, shape = homeBubbleShape)
                                     .clickable(onClick = ::navigateHome),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -1656,6 +1671,7 @@ private fun NavidromeHomeScreen(
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.94f)
                         ),
+                        semanticBorder = true,
                         border = BorderStroke(
                             1.dp,
                             MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f)
@@ -1708,6 +1724,7 @@ private fun NavidromeHomeScreen(
                         modifier = homeFullBleedModifier,
                         colors = CardDefaults.cardColors(containerColor = containerColor),
                         border = BorderStroke(1.dp, borderColor),
+                        semanticBorder = true,
                         shape = RoundedCornerShape(18.dp)
                     ) {
                         Column(
@@ -3101,7 +3118,7 @@ private fun NavidromeAlbumsRoute(
         }
     ) { topInsetPadding ->
         when {
-            uiState.isLoading -> {
+            uiState.isLoading || (lockedSort != null && uiState.albumSort != lockedSort) -> {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
@@ -3174,7 +3191,6 @@ private fun NavidromeAlbumsRoute(
                                     downloadProgressPercent = downloadUiState.albumProgressById[album.id],
                                     onClick = { onOpenAlbum(album.id) }
                                 )
-                                DividerLine()
                             }
                         }
                     }
@@ -3958,14 +3974,12 @@ private fun MusicRadioRow(
     onClick: () -> Unit
 ) {
     val accentColor = remember(colorSeed) { musicRadioColor(colorSeed) }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-    ) {
-        Row(
+    Column {
+        ThemedCardRow(
             modifier = Modifier
+                .fillMaxWidth()
+                .themedCardContainer(legacyShape = RoundedCornerShape(14.dp))
+                .clickable(enabled = enabled, onClick = onClick)
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -4010,7 +4024,7 @@ private fun MusicRadioRow(
                 contentDescription = null
             )
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -4768,11 +4782,12 @@ private fun SearchRecentRow(
     text: String,
     onClick: () -> Unit
 ) {
-    Row(
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
+            .themedCardContainer()
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(horizontal = if (LocalAppThemeDefinition.current.preserveLegacyStyling) 0.dp else 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -4791,7 +4806,7 @@ private fun SearchRecentRow(
                 .padding(start = 10.dp)
         )
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+    ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
 }
 
 @Composable
@@ -5187,6 +5202,16 @@ private fun NavidromeSettingsRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val equalizerUiState by equalizerViewModel.uiState.collectAsStateWithLifecycle()
     val appearanceUiState by appearanceViewModel.uiState.collectAsStateWithLifecycle()
+    var showThemes by rememberSaveable { mutableStateOf(false) }
+    if (showThemes) {
+        ThemesStylesScreen(
+            backend = BackendProvider.NAVIDROME,
+            onBack = { showThemes = false },
+            onHome = onHome?.let { home -> { showThemes = false; home() } },
+            viewModel = appearanceViewModel
+        )
+        return
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     var signOutDialogVisible by rememberSaveable { mutableStateOf(false) }
     var resyncDialogVisible by rememberSaveable { mutableStateOf(false) }
@@ -5265,34 +5290,15 @@ private fun NavidromeSettingsRoute(
                 containerColor = sectionCardColor,
                 border = sectionCardBorder
             ) {
-                SettingsSwitchRow(
-                    title = "Material Design",
-                    checked = appearanceUiState.navidromeMaterialDesignEnabled,
-                    onCheckedChange = appearanceViewModel::setNavidromeMaterialDesignEnabled
+                NavidromeSettingsRow(
+                    title = "Themes & styles",
+                    onClick = { showThemes = true }
                 )
                 DividerLine()
                 SettingsSwitchRow(
                     title = "Immersive Player",
                     checked = appearanceUiState.navidromeImmersivePlayerEnabled,
                     onCheckedChange = appearanceViewModel::setNavidromeImmersivePlayerEnabled
-                )
-                DividerLine()
-                ThemeSettingsRow(
-                    title = "Follow System Theme",
-                    selected = appearanceUiState.navidromeThemeMode == AppThemeMode.FollowSystem,
-                    onClick = { appearanceViewModel.setNavidromeThemeMode(AppThemeMode.FollowSystem) }
-                )
-                DividerLine()
-                ThemeSettingsRow(
-                    title = "Light Theme",
-                    selected = appearanceUiState.navidromeThemeMode == AppThemeMode.Light,
-                    onClick = { appearanceViewModel.setNavidromeThemeMode(AppThemeMode.Light) }
-                )
-                DividerLine()
-                ThemeSettingsRow(
-                    title = "Dark Theme",
-                    selected = appearanceUiState.navidromeThemeMode == AppThemeMode.Dark,
-                    onClick = { appearanceViewModel.setNavidromeThemeMode(AppThemeMode.Dark) }
                 )
             }
         }
@@ -8123,7 +8129,7 @@ private fun EditButton(
     label: String,
     onClick: () -> Unit
 ) {
-    Surface(
+    ThemedCardSurface(shapeRole = AppPanelShape.Control,
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 2.dp,
@@ -8197,7 +8203,7 @@ private fun RoundIconButton(
     contentDescription: String,
     onClick: () -> Unit
 ) {
-    Surface(
+    ThemedCardSurface(shapeRole = AppPanelShape.Control,
         modifier = Modifier.clickable(onClick = onClick),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
@@ -8221,18 +8227,7 @@ private fun CircleActionButton(
     contentDescription: String,
     onClick: () -> Unit
 ) {
-    IconButton(
-        modifier = Modifier
-            .size(42.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surface),
-        onClick = onClick
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription
-        )
-    }
+    com.stillshelf.app.ui.theme.ThemedNavigationButton(icon, contentDescription, onClick)
 }
 
 @Composable
@@ -8430,14 +8425,12 @@ private fun NavidromeHomeDownloadedRow(
     onRequestRemove: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-    ) {
-        Row(
+    Column {
+        ThemedCardRow(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
+                .fillMaxWidth()
+                .themedCardContainer(legacyShape = RoundedCornerShape(14.dp))
+                .clickable(onClick = onClick)
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -8502,7 +8495,7 @@ private fun NavidromeHomeDownloadedRow(
                 )
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -9990,15 +9983,17 @@ private fun AlbumRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
-        Row(
+        ThemedCardRow(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
-                .background(
-                    if (isCurrent) {
+                .fillMaxWidth()
+                .themedCardContainer(
+                    legacyShape = RoundedCornerShape(14.dp),
+                    legacyColor = if (isCurrent) {
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
                     } else {
                         Color.Transparent
-                    }
+                    },
+                    semanticColor = isCurrent
                 )
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -10036,7 +10031,7 @@ private fun AlbumRow(
                 )
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10052,8 +10047,8 @@ private fun ArtistRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 2.dp, vertical = 12.dp),
+        ThemedCardRow(
+            modifier = Modifier.fillMaxWidth().themedCardContainer().padding(horizontal = 2.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -10080,7 +10075,7 @@ private fun ArtistRow(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10134,9 +10129,10 @@ private fun PlaylistRow(
     trailingContent: (@Composable () -> Unit)? = null
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
+        ThemedCardRow(
             modifier = Modifier
                 .fillMaxWidth()
+                .themedCardContainer()
                 .clickable(onClick = onClick)
                 .padding(horizontal = 2.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -10169,7 +10165,7 @@ private fun PlaylistRow(
                 )
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10189,15 +10185,17 @@ private fun RadioRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
-        Row(
+        ThemedCardRow(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
-                .background(
-                    if (isCurrent) {
+                .fillMaxWidth()
+                .themedCardContainer(
+                    legacyShape = RoundedCornerShape(14.dp),
+                    legacyColor = if (isCurrent) {
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
                     } else {
                         Color.Transparent
-                    }
+                    },
+                    semanticColor = isCurrent
                 )
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -10238,7 +10236,7 @@ private fun RadioRow(
                 )
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10260,15 +10258,17 @@ private fun TrackRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
-        Row(
+        ThemedCardRow(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
-                .background(
-                    if (isCurrent) {
+                .fillMaxWidth()
+                .themedCardContainer(
+                    legacyShape = RoundedCornerShape(14.dp),
+                    legacyColor = if (isCurrent) {
                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
                     } else {
                         Color.Transparent
-                    }
+                    },
+                    semanticColor = isCurrent
                 )
                 .drawWithCache {
                     val markerWidth = 3.dp.toPx()
@@ -10344,7 +10344,7 @@ private fun TrackRow(
                 }
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10479,7 +10479,7 @@ private fun GroupedSettingsCard(
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
+    Card(shapeRole = AppPanelShape.SettingsGroup,
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = border
@@ -11086,7 +11086,7 @@ private fun PillActionButton(
 ) {
     val containerColor = MaterialTheme.colorScheme.tertiaryContainer
     val contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-    Surface(
+    ThemedCardSurface(shapeRole = AppPanelShape.Control,
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         color = containerColor,
@@ -11151,8 +11151,13 @@ private fun NavidromeMiniPlayerBar(
 ) {
     val track = state.currentTrack ?: return
     val isRadio = remember(track.id) { track.id.startsWith("radio:") }
-    val shape = RoundedCornerShape(24.dp)
-    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)
+    val geometry = LocalAppThemeDefinition.current.geometry
+    val contentTint = appSurfaceContentColor(LocalAppThemeDefinition.current.miniPlayerSurface)
+    val secondaryTint = if (LocalAppThemeDefinition.current.miniPlayerSurface == com.stillshelf.app.ui.theme.AppSurfaceRole.Surface) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else contentTint.copy(alpha = 0.76f)
+    val shape = geometry.miniPlayer
+    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = geometry.borderOpacity)
     val progressColor = MaterialTheme.colorScheme.primary
     val transportButtonWidth = 32.dp
     val transportButtonHeight = 48.dp
@@ -11171,8 +11176,8 @@ private fun NavidromeMiniPlayerBar(
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(width = 1.5.dp, color = borderColor, shape = shape)
+            .background(appSurfaceColor(LocalAppThemeDefinition.current.miniPlayerSurface))
+            .border(width = geometry.miniPlayerBorderWidth, color = borderColor, shape = shape)
             .clickable(onClick = onOpenPlayer)
     ) {
         Row(
@@ -11195,6 +11200,7 @@ private fun NavidromeMiniPlayerBar(
                 Text(
                     text = track.title,
                     style = MaterialTheme.typography.bodySmall,
+                    color = contentTint,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,
@@ -11210,7 +11216,7 @@ private fun NavidromeMiniPlayerBar(
                 Text(
                     text = track.artistName,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = secondaryTint,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -11221,7 +11227,7 @@ private fun NavidromeMiniPlayerBar(
                     .width(transportButtonWidth)
                     .height(transportButtonHeight)
             ) {
-                Icon(Icons.Outlined.SkipPrevious, contentDescription = "Previous")
+                Icon(Icons.Outlined.SkipPrevious, contentDescription = "Previous", tint = contentTint)
             }
             IconButton(
                 onClick = onPlayPause,
@@ -11266,7 +11272,7 @@ private fun NavidromeMiniPlayerBar(
                     .width(transportButtonWidth)
                     .height(transportButtonHeight)
             ) {
-                Icon(Icons.Outlined.SkipNext, contentDescription = "Next")
+                Icon(Icons.Outlined.SkipNext, contentDescription = "Next", tint = contentTint)
             }
         }
         if (resolvedDurationMs > 0) {
@@ -11289,7 +11295,7 @@ private fun NavidromeMiniPlayerBar(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-private fun NavidromeExpandedPlayerSheet(
+internal fun NavidromeExpandedPlayerSheet(
     state: NavidromePlayerState,
     lyricsUiState: NavidromeLyricsUiState,
     onDismiss: () -> Unit,
@@ -11456,7 +11462,7 @@ private fun NavidromeExpandedPlayerSheet(
     } else {
         MaterialTheme.colorScheme.surface
     }
-    val primaryTextColor = if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onBackground
+    val primaryTextColor = if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onSurface
     val secondaryTextColor = if (immersiveEnabled) {
         Color.White.copy(alpha = 0.78f)
     } else {
@@ -11508,7 +11514,7 @@ private fun NavidromeExpandedPlayerSheet(
         (view.parent as? DialogWindowProvider)?.window
             ?: (view.context as? Activity)?.window
     }
-    DisposableEffect(sheetWindow, view, immersiveEnabled, currentColorScheme.surface) {
+    DisposableEffect(sheetWindow, view, immersiveEnabled, currentColorScheme.surface, playerBackgroundColor) {
         val window = sheetWindow
         if (window == null) {
             onDispose { }
@@ -11525,11 +11531,11 @@ private fun NavidromeExpandedPlayerSheet(
             } else {
                 @Suppress("DEPRECATION")
                 window.statusBarColor = currentColorScheme.background.toArgb()
-                insetsController.isAppearanceLightStatusBars = currentColorScheme.background.luminance() > 0.5f
+                insetsController.isAppearanceLightStatusBars = systemBarIconsAreDark(currentColorScheme.background)
             }
             @Suppress("DEPRECATION")
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
-            insetsController.isAppearanceLightNavigationBars = currentColorScheme.surface.luminance() > 0.5f
+            insetsController.isAppearanceLightNavigationBars = systemBarIconsAreDark(playerBackgroundColor)
             onDispose {
                 @Suppress("DEPRECATION")
                 window.statusBarColor = if (immersiveEnabled) {
@@ -11721,7 +11727,7 @@ private fun NavidromeExpandedPlayerSheet(
             val playPauseButton: @Composable () -> Unit = {
                 Surface(
                     modifier = Modifier.size(transportButtonSize),
-                    shape = CircleShape,
+                    shape = appControlShape(CircleShape),
                     color = transportButtonColor,
                     border = BorderStroke(1.dp, transportButtonBorderColor),
                     tonalElevation = 4.dp
@@ -11851,7 +11857,7 @@ private fun NavidromeExpandedPlayerSheet(
             }
             val barBorderColor = toolButtonBorderColor
             val seekButtonTint = if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onSurface
-            Surface(
+            ThemedCardSurface(shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 10.dp)
@@ -11905,7 +11911,7 @@ private fun NavidromeExpandedPlayerSheet(
                                 tint = seekButtonTint
                             )
                             Surface(
-                                shape = CircleShape,
+                                shape = appControlShape(CircleShape),
                                 color = transportButtonColor,
                                 border = BorderStroke(1.dp, transportButtonBorderColor),
                                 modifier = Modifier.size(40.dp)
@@ -11949,6 +11955,7 @@ private fun NavidromeExpandedPlayerSheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 NavidromePlayerToolButton(
+                    preserveContrast = immersiveEnabled,
                     modifier = Modifier.weight(1f),
                     icon = outputIcon,
                     label = outputLabel,
@@ -11961,6 +11968,7 @@ private fun NavidromeExpandedPlayerSheet(
                     }
                 )
                 NavidromePlayerToolButton(
+                    preserveContrast = immersiveEnabled,
                     modifier = Modifier.weight(1f),
                     icon = Icons.Outlined.QueueMusic,
                     label = if (showQueue) "Hide Queue" else "Queue",
@@ -12011,7 +12019,7 @@ private fun NavidromeExpandedPlayerSheet(
                     .width(coverSize)
                     .height(coverSize)
             ) {
-                val coverShape = RoundedCornerShape(24.dp)
+                val coverShape = LocalAppThemeDefinition.current.let { if (it.preserveLegacyStyling) RoundedCornerShape(24.dp) else it.geometry.artwork }
                 val fallbackIcon = if (isRadio) Icons.Outlined.GraphicEq else Icons.Outlined.Album
                 if (isRadio) {
                     Image(
@@ -12070,7 +12078,7 @@ private fun NavidromeExpandedPlayerSheet(
             }
         }
         val playerControlPanel: @Composable (Dp) -> Unit = { innerSpacing ->
-            Surface(
+            ThemedCardSurface(shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(28.dp),
                 color = toolButtonContainerColor,
@@ -12165,7 +12173,7 @@ private fun NavidromeExpandedPlayerSheet(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Surface(
+                ThemedCardSurface(shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
                     color = toolButtonContainerColor,
@@ -12489,12 +12497,15 @@ internal fun NavidromeLyricsSheetContent(
     val showSyncLyricsButton = uiState.isSynced && !autoSyncLyrics
     val syncLyricsReservedWidth = 164.dp
     val latestPlaybackPositionMs by rememberUpdatedState(playbackPositionMs)
-    val smoothedPlaybackPositionMs by produceState(
+    val interpolateLyricsProgress = isPlaying && uiState.isSynced && uiState.lyrics.isNotEmpty()
+    val interpolatedPositionMs by produceState(
         initialValue = playbackPositionMs,
         key1 = uiState.trackId,
-        key2 = isPlaying,
+        key2 = interpolateLyricsProgress,
         key3 = durationMs
     ) {
+        // Paused/plain lyrics do not need a perpetual frame subscription. Use the live input below.
+        if (!interpolateLyricsProgress) return@produceState
         var anchorPositionMs = latestPlaybackPositionMs
         var anchorFrameNanos = withFrameNanos { it }
         while (true) {
@@ -12514,6 +12525,7 @@ internal fun NavidromeLyricsSheetContent(
             }
         }
     }
+    val smoothedPlaybackPositionMs = if (interpolateLyricsProgress) interpolatedPositionMs else playbackPositionMs
     val syncProgressState = remember(uiState.lyrics, uiState.isSynced, smoothedPlaybackPositionMs) {
         resolveSyncedLyricsProgress(
             lyrics = uiState.lyrics,
@@ -12555,7 +12567,9 @@ internal fun NavidromeLyricsSheetContent(
         -1
     }
     val isPreStartFocus = syncProgressState?.isPreStart == true && autoSyncLyrics && focusedLineIndex == 0
-    DisposableEffect(lyricsWindow, view, immersiveEnabled) {
+    // The non-immersive surface scrim covers the artwork behind both system bars.
+    val lyricsBackdrop = if (immersiveEnabled) Color.Black else MaterialTheme.colorScheme.surface
+    DisposableEffect(lyricsWindow, view, immersiveEnabled, lyricsBackdrop) {
         val window = lyricsWindow
         if (window == null) {
             onDispose { }
@@ -12584,8 +12598,8 @@ internal fun NavidromeLyricsSheetContent(
                 window.isNavigationBarContrastEnforced = false
                 window.isStatusBarContrastEnforced = false
             }
-            insetsController.isAppearanceLightStatusBars = !immersiveEnabled
-            insetsController.isAppearanceLightNavigationBars = !immersiveEnabled
+            insetsController.isAppearanceLightStatusBars = systemBarIconsAreDark(lyricsBackdrop)
+            insetsController.isAppearanceLightNavigationBars = systemBarIconsAreDark(lyricsBackdrop)
             onDispose {
                 WindowCompat.setDecorFitsSystemWindows(window, true)
                 @Suppress("DEPRECATION")
@@ -12707,7 +12721,7 @@ internal fun NavidromeLyricsSheetContent(
             ) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     // ########## NV lyrics header transport controls start ##########
-                    Surface(
+                    ThemedCardSurface(shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(top = 0.dp),
@@ -13086,9 +13100,10 @@ private fun NavidromePlayerToolButton(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     borderColor: Color = Color.Transparent,
+    preserveContrast: Boolean = false,
     onClick: () -> Unit
 ) {
-    Surface(
+    ThemedCardSurface(shapeRole = AppPanelShape.Control, semanticBorder = preserveContrast,
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         color = containerColor,
@@ -13402,16 +13417,17 @@ private fun NavidromePlayerOutputSheet(
         } else {
             outputDevices.forEach { device ->
                 val selected = device.id == selectedOutputDeviceId
-                Row(
+                ThemedCardRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(
-                            if (selected) {
+                        .themedCardContainer(
+                            legacyShape = RoundedCornerShape(10.dp),
+                            legacyColor = if (selected) {
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                             } else {
                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f)
-                            }
+                            },
+                            semanticColor = selected
                         )
                         .clickable { onSelectOutput(device.id) }
                         .padding(horizontal = 12.dp, vertical = 11.dp),
@@ -13505,18 +13521,21 @@ private fun PlayerQueueRow(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     val nowPlayingAccentColor = navidromeNowPlayingAccentColor(immersiveEnabled = immersiveEnabled)
+    val rowColor = if (isCurrent) currentBackgroundColor else Color.Transparent
+    val rowFrame = if (immersiveEnabled) {
+        Modifier.clip(RoundedCornerShape(14.dp)).background(rowColor)
+    } else {
+        Modifier.themedCardContainer(
+            legacyShape = RoundedCornerShape(14.dp),
+            legacyColor = rowColor,
+            semanticColor = isCurrent
+        )
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .then(rowFrame)
             .clickable(onClick = onClick)
-            .background(
-                if (isCurrent) {
-                    currentBackgroundColor
-                } else {
-                    Color.Transparent
-                }
-            )
             .drawWithCache {
                 val markerWidth = 3.dp.toPx()
                 val markerInset = 8.dp.toPx()
@@ -14120,6 +14139,8 @@ private fun AlbumArt(
     downloadProgressPercent: Int? = null,
     modifier: Modifier = Modifier
 ) {
+    val definition = LocalAppThemeDefinition.current
+    val artworkShape = if (definition.preserveLegacyStyling || shape == CircleShape) shape else definition.geometry.artwork
     Box(
         modifier = modifier
             .width(width)
@@ -14131,7 +14152,7 @@ private fun AlbumArt(
                 contentDescription = null,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(shape),
+                    .clip(artworkShape),
                 contentScale = contentScale
             )
         } else if (url.isNullOrBlank()) {
@@ -14139,7 +14160,7 @@ private fun AlbumArt(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(shape)
+                    .clip(artworkShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
@@ -14156,7 +14177,7 @@ private fun AlbumArt(
                 contentDescription = null,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(shape),
+                    .clip(artworkShape),
                 contentScale = contentScale
             )
         }
@@ -14185,6 +14206,7 @@ private fun ArtistArt(
                 modifier = Modifier
                     .matchParentSize()
                     .clip(CircleShape)
+                    .presetPortraitOutline()
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
@@ -14196,7 +14218,8 @@ private fun ArtistArt(
                 contentDescription = null,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(CircleShape),
+                    .clip(CircleShape)
+                    .presetPortraitOutline(),
                 contentScale = ContentScale.Crop
             )
         }

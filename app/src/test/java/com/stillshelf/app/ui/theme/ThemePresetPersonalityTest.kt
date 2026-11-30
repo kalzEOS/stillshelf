@@ -1,11 +1,26 @@
 package com.stillshelf.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import com.stillshelf.app.core.model.*
 import org.junit.Assert.*
 import org.junit.Test
 
 class ThemePresetPersonalityTest {
+    @Test fun monoRetainsSavedIdentityAndUsesMonospaceForEveryTextRole() {
+        val definition = AppThemeRegistry.definition(AppThemePreset.Midnight)
+        assertEquals("Mono", definition.displayName)
+        assertEquals("midnight", definition.preset.key)
+        assertEquals(AppThemePreset.Midnight, AppThemePreset.fromKey("midnight"))
+        with(definition.typography) {
+            listOf(displayLarge, displayMedium, displaySmall, headlineLarge, headlineMedium,
+                headlineSmall, titleLarge, titleMedium, titleSmall, bodyLarge, bodyMedium,
+                bodySmall, labelLarge, labelMedium, labelSmall).forEach {
+                assertEquals(FontFamily.Monospace, it.fontFamily)
+            }
+        }
+    }
+
     private val newPresets = listOf(AppThemePreset.Midnight, AppThemePreset.Nord, AppThemePreset.WarmVintage)
 
     @Test fun newPresetsHaveDifferentGeometryTypographyAndPlayerSurfacesEvenWithSameColors() {

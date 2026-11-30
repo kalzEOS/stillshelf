@@ -32,7 +32,7 @@ private fun typography(headings: FontFamily, weight: FontWeight): Typography {
 }
 
 internal fun midnightTheme() = AppThemeDefinition(
-    preset = AppThemePreset.Midnight, displayName = "Midnight", surfaceTreatment = AppSurfaceTreatment.Preset,
+    preset = AppThemePreset.Midnight, displayName = "Mono", surfaceTreatment = AppSurfaceTreatment.Preset,
     lightColors = palette("#59429C", "#FFFFFF", "#F5F5F7", false),
     darkColors = palette("#C4ACFF", "#000000", "#111114", true),
     geometry = AppThemeGeometry(
@@ -43,7 +43,13 @@ internal fun midnightTheme() = AppThemeDefinition(
         dialog = RoundedCornerShape(6.dp), sheet = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp),
         navigationBorderWidth = 1.dp, borderOpacity = 0.8f
     ),
-    typography = typography(FontFamily.Monospace, FontWeight.SemiBold),
+    typography = typography(FontFamily.Monospace, FontWeight.SemiBold).let {
+        it.copy(
+            bodyLarge = it.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+            bodyMedium = it.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            bodySmall = it.bodySmall.copy(fontFamily = FontFamily.Monospace)
+        )
+    },
     materialShapes = Shapes(RoundedCornerShape(2.dp), RoundedCornerShape(3.dp),
         RoundedCornerShape(4.dp), RoundedCornerShape(6.dp), RoundedCornerShape(8.dp)),
     preserveLegacyStyling = false, cardBorderWidth = 1.dp, cardBorderOpacity = 0.65f,

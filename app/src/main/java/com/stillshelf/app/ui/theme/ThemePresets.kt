@@ -43,11 +43,11 @@ internal fun midnightTheme() = AppThemeDefinition(
         dialog = RoundedCornerShape(6.dp), sheet = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp),
         navigationBorderWidth = 1.dp, borderOpacity = 0.8f
     ),
-    typography = typography(FontFamily.Monospace, FontWeight.SemiBold).let {
+    typography = typography(MonoFontFamily, FontWeight.SemiBold).let {
         it.copy(
-            bodyLarge = it.bodyLarge.copy(fontFamily = FontFamily.Monospace),
-            bodyMedium = it.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-            bodySmall = it.bodySmall.copy(fontFamily = FontFamily.Monospace)
+            bodyLarge = it.bodyLarge.copy(fontFamily = MonoFontFamily),
+            bodyMedium = it.bodyMedium.copy(fontFamily = MonoFontFamily),
+            bodySmall = it.bodySmall.copy(fontFamily = MonoFontFamily)
         )
     },
     materialShapes = Shapes(RoundedCornerShape(2.dp), RoundedCornerShape(3.dp),

@@ -1,7 +1,6 @@
 package com.stillshelf.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import com.stillshelf.app.core.model.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -16,7 +15,7 @@ class ThemePresetPersonalityTest {
             listOf(displayLarge, displayMedium, displaySmall, headlineLarge, headlineMedium,
                 headlineSmall, titleLarge, titleMedium, titleSmall, bodyLarge, bodyMedium,
                 bodySmall, labelLarge, labelMedium, labelSmall).forEach {
-                assertEquals(FontFamily.Monospace, it.fontFamily)
+                assertEquals(MonoFontFamily, it.fontFamily)
             }
         }
     }

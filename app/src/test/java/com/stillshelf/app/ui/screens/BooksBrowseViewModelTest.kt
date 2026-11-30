@@ -1,7 +1,7 @@
 package com.stillshelf.app.ui.screens
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.stillshelf.app.core.datastore.SessionPreferences
+import com.stillshelf.app.core.datastore.SessionPreferenceState
 import com.stillshelf.app.core.model.BookProgressMutation
 import com.stillshelf.app.core.model.BookSummary
 import com.stillshelf.app.core.model.Library
@@ -19,13 +19,8 @@ import com.stillshelf.app.playback.controller.PlaybackController
 import com.stillshelf.app.playback.controller.PlaybackUiState
 import io.mockk.every
 import io.mockk.mockk
-import java.io.File
 import java.lang.reflect.Proxy
-import kotlin.io.path.createTempDirectory
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -53,7 +48,6 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class BooksBrowseViewModelTest {
     private val dispatcher: TestDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
-    private val preferencesScope = CoroutineScope(SupervisorJob() + dispatcher)
 
     @Before
     fun setUp() {
@@ -62,7 +56,6 @@ class BooksBrowseViewModelTest {
 
     @After
     fun tearDown() {
-        preferencesScope.cancel()
         Dispatchers.resetMain()
     }
 
@@ -232,14 +225,9 @@ class BooksBrowseViewModelTest {
 
     // region helpers
 
-    private fun testSessionPreferences(dir: File): SessionPreferences {
-        dir.deleteOnExit()
-        return SessionPreferences(
-            dataStore = PreferenceDataStoreFactory.create(
-                scope = preferencesScope,
-                produceFile = { File(dir, "browse_test.preferences_pb") }
-            )
-        )
+    // View-model tests need immediate preference values, not DataStore's real file I/O.
+    private fun testSessionPreferences(): SessionPreferences = mockk(relaxed = true) {
+        every { state } returns flowOf(SessionPreferenceState(activeServerId = null, activeLibraryId = null))
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -302,14 +290,13 @@ class BooksBrowseViewModelTest {
         addToCollectionResult: AppResult<String> = AppResult.Success("Collections"),
         markFinishedError: String? = null
     ): BooksBrowseViewModel {
-        val prefsDir = createTempDirectory(prefix = "browse-vm-test").toFile()
         return BooksBrowseViewModel(
             sessionRepository = testSessionRepository(
                 books = booksOnFirstPage,
                 fetchError = fetchError,
                 addToCollectionResult = addToCollectionResult
             ),
-            sessionPreferences = testSessionPreferences(prefsDir),
+            sessionPreferences = testSessionPreferences(),
             bookDownloadManager = testDownloadManager(),
             playbackController = testPlaybackController(),
             bookProgressActionCoordinator = testProgressCoordinator(markFinishedError)

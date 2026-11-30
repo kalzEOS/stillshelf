@@ -10032,7 +10032,7 @@ private fun AlbumRow(
                 )
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10076,7 +10076,7 @@ private fun ArtistRow(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10166,7 +10166,7 @@ private fun PlaylistRow(
                 )
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10237,7 +10237,7 @@ private fun RadioRow(
                 )
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 
@@ -10345,7 +10345,7 @@ private fun TrackRow(
                 }
             }
         }
-        DividerLine()
+        ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.16f))
     }
 }
 

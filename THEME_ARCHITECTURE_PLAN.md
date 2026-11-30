@@ -8,6 +8,7 @@ Status: the main architecture, picker/custom colors, five presets and shared-com
 - [x] Migrate NV queue track rows to preset card frames while retaining the current-track highlight, actions and immersive styling.
 - [x] Migrate Music Radio rows to preset card frames; use spacing instead of thin separators for outlined presets.
 - [x] Migrate Downloaded track/album list rows to the same preset card frames and separator rules.
+- [x] Match the Downloaded/Music Radio 8 dp outlined-card spacing in shared NV artist, album, song, playlist and internet-radio rows. Preserve legacy separators and section/menu dividers. GitHub debug build/F-Droid Kotlin compilation pass; visually verify artist and album list spacing on the development phone.
 - [x] Outline NV artist portraits, including fallback portraits, through the shared preset border resolver without framing download badges.
 - [x] Visually verify Warm Vintage on the connected Pixel development phone: ABS Speed/Timer/Output, NV queue plus nested Output, Music Radio, Downloaded track rows and home artist portraits. No ghost frames or redundant radio/download separators remain on these screens. ABS stayed paused at 4:15; _It_ was not opened. Changes use shared preset rules for Midnight/Nord/Warm Vintage; the exhaustive visual matrix remains separate.
 - [x] Validate the final batch: GitHub debug APK and Android test APK assemble, F-Droid Kotlin compilation passes, 22 theme unit tests pass per flavor, and all 18 safe phone UI tests pass with the app and preference hash retained.

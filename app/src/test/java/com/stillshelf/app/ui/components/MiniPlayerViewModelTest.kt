@@ -1,7 +1,7 @@
 package com.stillshelf.app.ui.components
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.stillshelf.app.core.datastore.SessionPreferences
+import com.stillshelf.app.core.datastore.SessionPreferenceState
 import com.stillshelf.app.core.model.BookProgressMutation
 import com.stillshelf.app.core.model.BookSummary
 import com.stillshelf.app.core.model.ContinueListeningItem
@@ -20,13 +20,12 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import java.io.File
-import kotlin.io.path.createTempDirectory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -154,8 +153,7 @@ class MiniPlayerViewModelTest {
             coEvery { fetchPodcastEpisodePlaybackSource("show1", "ep1") } returns
                 AppResult.Success(testPlaybackSource())
         }
-        val prefs = testPrefs()
-        prefs.setLastPlayedBookId("show1::ep1")
+        val prefs = testPrefs("show1::ep1")
 
         val vm = buildViewModel(
             controller = controller,
@@ -184,8 +182,7 @@ class MiniPlayerViewModelTest {
                 AppResult.Error("Network unavailable")  // second call: onPlayPauseClick triggers offline fallback
             )
         }
-        val prefs = testPrefs()
-        prefs.setLastPlayedBookId("show1::ep1")
+        val prefs = testPrefs("show1::ep1")
 
         val vm = buildViewModel(
             controller = controller,
@@ -214,8 +211,7 @@ class MiniPlayerViewModelTest {
                 AppResult.Error("Network unavailable")
             )
         }
-        val prefs = testPrefs()
-        prefs.setLastPlayedBookId("show1::ep1")
+        val prefs = testPrefs("show1::ep1")
 
         val vm = buildViewModel(
             controller = controller,
@@ -322,14 +318,10 @@ class MiniPlayerViewModelTest {
         coverUrl = null
     )
 
-    private fun testPrefs(): SessionPreferences {
-        val dir = createTempDirectory(prefix = "mini-player-vm-test").toFile()
-        dir.deleteOnExit()
-        return SessionPreferences(
-            dataStore = PreferenceDataStoreFactory.create(
-                produceFile = { File(dir, "mini_player_test.preferences_pb") }
-            )
-        )
+    private fun testPrefs(lastPlayedBookId: String? = null): SessionPreferences = mockk(relaxed = true) {
+        every { state } returns flowOf(SessionPreferenceState(
+            activeServerId = null, activeLibraryId = null, lastPlayedBookId = lastPlayedBookId
+        ))
     }
 
     private fun testSessionRepository(): SessionRepository = mockk(relaxed = true) {

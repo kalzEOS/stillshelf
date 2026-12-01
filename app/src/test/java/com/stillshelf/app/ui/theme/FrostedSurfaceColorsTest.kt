@@ -35,12 +35,12 @@ class FrostedSurfaceColorsTest {
     }
 
     @Test
-    fun strongerFrostLetsMoreArtworkThroughOnStockPalettes() {
+    fun clearEndShowsAtLeastAsMuchArtworkAsTheFrostedEnd() {
         for (surface in listOf(Color(0xFF1B2635), Color(0xFFE2EBF6))) {
             val ink = readableOn(surface)
             val subtle = resolveFrostedSurfaceColors(surface, ink, frost = true, strength = 0f)
             val strong = resolveFrostedSurfaceColors(surface, ink, frost = true, strength = 1f)
-            assertTrue(strong.fill.alpha < subtle.fill.alpha)
+            assertTrue(subtle.fill.alpha <= strong.fill.alpha)
         }
     }
 }

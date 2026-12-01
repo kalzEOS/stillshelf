@@ -115,6 +115,8 @@ class SessionPreferences @Inject constructor(
     private val navidromeThemeCustomColorsKey = stringPreferencesKey("navidrome_theme_custom_colors")
     private val appFrostStrengthKey = floatPreferencesKey("app_frost_strength")
     private val navidromeFrostStrengthKey = floatPreferencesKey("navidrome_frost_strength")
+    private val appOpaqueFrostKey = booleanPreferencesKey("app_opaque_frost")
+    private val navidromeOpaqueFrostKey = booleanPreferencesKey("navidrome_opaque_frost")
     private val playerBottomToolsStyleKey = stringPreferencesKey("player_bottom_tools_style")
     private val skipForwardSecondsKey = intPreferencesKey("skip_forward_seconds")
     private val skipBackwardSecondsKey = intPreferencesKey("skip_backward_seconds")
@@ -987,13 +989,16 @@ class SessionPreferences @Inject constructor(
             val legacyKey = if (navidrome) navidromeMaterialDesignEnabledKey else materialDesignEnabledKey
             val customKey = if (navidrome) navidromeThemeCustomColorsKey else appThemeCustomColorsKey
             val frostKey = if (navidrome) navidromeFrostStrengthKey else appFrostStrengthKey
+            val opaqueFrostKey = if (navidrome) navidromeOpaqueFrostKey else appOpaqueFrostKey
             val selection = update(AppThemeSelection.fromPreferences(
-                prefs[presetKey], prefs[sourceKey], prefs[legacyKey] ?: false, prefs[customKey], prefs[frostKey]
+                prefs[presetKey], prefs[sourceKey], prefs[legacyKey] ?: false, prefs[customKey], prefs[frostKey],
+                prefs[opaqueFrostKey] ?: false
             ))
             prefs[if (navidrome) navidromeThemePresetKey else appThemePresetKey] = selection.preset.key
             prefs[if (navidrome) navidromeThemeColorSourceKey else appThemeColorSourceKey] = selection.colorSource.key
             prefs[customKey] = selection.customColors.toStorage()
             prefs[frostKey] = AppThemeSelection.normalizeFrostStrength(selection.frostStrength)
+            prefs[opaqueFrostKey] = selection.opaqueFrost
             // Existing Settings controls still read the legacy style flag during staged migration.
             prefs[if (navidrome) navidromeMaterialDesignEnabledKey else materialDesignEnabledKey] =
                 selection.preset == AppThemePreset.Material
@@ -2069,7 +2074,7 @@ class SessionPreferences @Inject constructor(
             navidromeThemeSelection = AppThemeSelection.fromPreferences(
                 this[navidromeThemePresetKey], this[navidromeThemeColorSourceKey],
                 this[navidromeMaterialDesignEnabledKey] ?: false, this[navidromeThemeCustomColorsKey],
-                this[navidromeFrostStrengthKey]
+                this[navidromeFrostStrengthKey], this[navidromeOpaqueFrostKey] ?: false
             ),
             navidromeImmersivePlayerEnabled = this[navidromeImmersivePlayerEnabledKey] ?: false,
             navidromeKeepScreenOnForLyrics = this[navidromeKeepScreenOnForLyricsKey] ?: false,
@@ -2098,7 +2103,7 @@ class SessionPreferences @Inject constructor(
             materialDesignEnabled = this[materialDesignEnabledKey] ?: false,
             appThemeSelection = AppThemeSelection.fromPreferences(
                 this[appThemePresetKey], this[appThemeColorSourceKey], this[materialDesignEnabledKey] ?: false,
-                this[appThemeCustomColorsKey], this[appFrostStrengthKey]
+                this[appThemeCustomColorsKey], this[appFrostStrengthKey], this[appOpaqueFrostKey] ?: false
             ),
             playerBottomToolsStyle = this[playerBottomToolsStyleKey] ?: "dock",
             skipForwardSeconds = (this[skipForwardSecondsKey] ?: 15).coerceIn(5, 600),

@@ -112,6 +112,12 @@ class AppAppearanceViewModel @Inject constructor(
         }
     }
 
+    fun setOpaqueFrost(backend: BackendProvider, opaque: Boolean) {
+        viewModelScope.launch {
+            sessionPreferences.updateThemeSelection(backend) { it.copy(opaqueFrost = opaque) }
+        }
+    }
+
     fun setCustomColor(backend: BackendProvider, role: String, value: String) {
         val normalized = AppThemeCustomColors.normalize(value) ?: return
         viewModelScope.launch {

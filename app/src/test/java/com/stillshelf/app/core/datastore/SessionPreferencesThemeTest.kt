@@ -93,7 +93,9 @@ class SessionPreferencesThemeTest {
             val preferences = SessionPreferences(firstStore)
             val customColors = AppThemeCustomColors("#123456", "#FFFFFF", "#112233")
             val classicWallpaper = AppThemeSelection(AppThemePreset.Classic, AppThemeColorSource.Custom, customColors, .8f)
-            val materialThemeColors = AppThemeSelection(AppThemePreset.Material, AppThemeColorSource.Theme, frostStrength = .2f)
+            val materialThemeColors = AppThemeSelection(
+                AppThemePreset.Material, AppThemeColorSource.Theme, frostStrength = .2f, opaqueFrost = true
+            )
             preferences.setThemeSelection(BackendProvider.AUDIOBOOKSHELF, classicWallpaper)
             preferences.setThemeSelection(BackendProvider.NAVIDROME, materialThemeColors)
             val state = withTimeout(5_000) {
@@ -116,7 +118,7 @@ class SessionPreferencesThemeTest {
             val updated = withTimeout(5_000) {
                 reopened.state.first {
                     it.appThemeSelection == AppThemeSelection.legacy(true).copy(customColors = customColors, frostStrength = .8f) &&
-                        it.navidromeThemeSelection == AppThemeSelection.legacy(false).copy(frostStrength = .2f)
+                        it.navidromeThemeSelection == AppThemeSelection.legacy(false).copy(frostStrength = .2f, opaqueFrost = true)
                 }
             }
             assertTrue(updated.materialDesignEnabled)

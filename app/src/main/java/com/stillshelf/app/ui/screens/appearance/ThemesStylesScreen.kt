@@ -8,6 +8,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayArrow
@@ -119,9 +120,24 @@ fun ThemesStylesScreen(
                         SectionLabel("FROST STRENGTH")
                         Slider(
                             value = strength,
+                            enabled = !selection.opaqueFrost,
                             onValueChange = { strength = it },
                             onValueChangeFinished = { viewModel.setFrostStrength(backend, strength) }
                         )
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Clear", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            Text("Frosted", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().toggleable(
+                                selection.opaqueFrost, role = Role.Switch,
+                                onValueChange = { viewModel.setOpaqueFrost(backend, it) }
+                            ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Opaque glass surfaces", Modifier.weight(1f))
+                            Switch(checked = selection.opaqueFrost, onCheckedChange = null)
+                        }
                     }
                     HorizontalDivider()
                     SectionLabel("DISPLAY MODE")

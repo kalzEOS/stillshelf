@@ -30,6 +30,7 @@ import dev.chrisbanes.haze.hazeChild
 @Composable
 internal fun rememberMiniPlayerFrostSource(visible: Boolean): HazeState? {
     if (!visible || LocalAppThemeDefinition.current.preset != AppThemePreset.FrostedGlass ||
+        LocalResolvedAppTheme.current.opaqueFrost ||
         Build.VERSION.SDK_INT < 32 || !HazeDefaults.blurEnabled()
     ) return null
 

@@ -4,6 +4,7 @@ package com.stillshelf.app.ui.screens.navidrome
 
 import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
 import com.stillshelf.app.ui.theme.frostedHomeSurface
+import com.stillshelf.app.ui.theme.frostRim
 import com.stillshelf.app.ui.theme.miniPlayerFrost
 import com.stillshelf.app.ui.theme.rememberMiniPlayerFrostSource
 import com.stillshelf.app.ui.theme.resolveFrostedSurfaceColors
@@ -1189,7 +1190,7 @@ fun NavidromeAppRoute(
                                     .miniPlayerFrost(
                                         frostSource, homeSurface.fill.copy(alpha = 1f), homeSurface, strength
                                     )
-                                    .border(width = geometry.navigationBorderWidth, color = homeBubbleBorderColor, shape = homeBubbleShape)
+                                    .frostRim(geometry.navigationBorderWidth, homeBubbleShape, homeBubbleBorderColor, homeSurface, strength)
                                     .clickable(onClick = ::navigateHome),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -11195,7 +11196,7 @@ internal fun NavidromeMiniPlayerBar(
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .clip(shape)
             .miniPlayerFrost(frostSource, fill, glass, strength)
-            .border(width = geometry.miniPlayerBorderWidth, color = borderColor, shape = shape)
+            .frostRim(geometry.miniPlayerBorderWidth, shape, borderColor, glass, strength)
             .clickable(onClick = onOpenPlayer)
     ) {
         Row(

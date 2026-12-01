@@ -27,6 +27,7 @@ import com.stillshelf.app.core.model.AppThemePreset
 import com.stillshelf.app.ui.theme.AppThemeRegistry
 import com.stillshelf.app.ui.theme.resolveFrostedSurfaceColors
 import com.stillshelf.app.ui.theme.frostBlurRadius
+import com.stillshelf.app.ui.theme.frostRim
 
 @Composable
 internal fun FrostedGlassPreview(colors: ColorScheme, onDismiss: () -> Unit) {
@@ -63,7 +64,10 @@ internal fun FrostedGlassPreview(colors: ColorScheme, onDismiss: () -> Unit) {
                             )
                         }
                     }
-                    Box(Modifier.fillMaxWidth().clip(definition.geometry.miniPlayer)) {
+                    Box(Modifier.fillMaxWidth().clip(definition.geometry.miniPlayer).frostRim(
+                        definition.geometry.miniPlayerBorderWidth, definition.geometry.miniPlayer,
+                        colors.outline.copy(alpha = definition.geometry.borderOpacity), panel, strength
+                    )) {
                         if (panel.fill.alpha < 1f) {
                             Box(Modifier.matchParentSize().blur(frostBlurRadius(strength)).background(artwork))
                         }

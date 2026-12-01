@@ -13,6 +13,11 @@ internal fun frostBlurRadius(strength: Float): androidx.compose.ui.unit.Dp {
 
 internal data class FrostedSurfaceColors(val fill: Color, val foreground: Color)
 
+internal fun frostHighlightStrength(strength: Float): Float {
+    val topEnd = ((strength - .7f) / .3f).coerceIn(0f, 1f)
+    return topEnd * topEnd
+}
+
 /** Bound contrast even when the captured artwork changes behind the surface. */
 internal fun resolveFrostedSurfaceColors(
     surface: Color,
@@ -23,21 +28,34 @@ internal fun resolveFrostedSurfaceColors(
     val opaqueSurface = surface.copy(alpha = 1f)
     val preferred = preferredForeground.copy(alpha = 1f)
     if (frost) {
-        val foregroundLuminance = preferred.luminance()
-        val desiredAlpha = .94f - .60f * strength.coerceIn(0f, 1f)
-        for (step in 0..10) {
-            val alpha = desiredAlpha + (.99f - desiredAlpha) * step / 10f
+        val highlight = frostHighlightStrength(strength)
+        val foreground = if (highlight > 0f && themeContrast(preferred, opaqueSurface) >= 4.5f) {
+            if (preferred.luminance() < opaqueSurface.luminance()) Color.Black else Color.White
+        } else preferred
+        val foregroundLuminance = foreground.luminance()
+        val desiredAlpha = .94f - .60f * strength.coerceIn(0f, 1f) - .22f * highlight
+        fun hasContrast(alpha: Float): Boolean {
             val tint = opaqueSurface.copy(alpha = alpha)
             val darkest = tint.compositeOver(Color.Black)
             val lightest = tint.compositeOver(Color.White)
             val closestBackdrop = when {
                 foregroundLuminance < darkest.luminance() -> darkest
                 foregroundLuminance > lightest.luminance() -> lightest
-                else -> continue
+                else -> return false
             }
-            if (themeContrast(preferred, closestBackdrop) >= 4.5f) {
-                return FrostedSurfaceColors(tint, preferred)
+            return themeContrast(foreground, closestBackdrop) >= 4.5f
+        }
+        if (hasContrast(desiredAlpha)) {
+            return FrostedSurfaceColors(opaqueSurface.copy(alpha = desiredAlpha), foreground)
+        }
+        if (hasContrast(.99f)) {
+            var low = desiredAlpha
+            var high = .99f
+            repeat(8) {
+                val mid = (low + high) / 2f
+                if (hasContrast(mid)) high = mid else low = mid
             }
+            return FrostedSurfaceColors(opaqueSurface.copy(alpha = high), foreground)
         }
     }
     return FrostedSurfaceColors(opaqueSurface, readableForeground(preferred, opaqueSurface))

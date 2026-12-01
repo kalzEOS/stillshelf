@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +15,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Dp
 import androidx.core.content.ContextCompat
 import com.stillshelf.app.core.model.AppThemePreset
 import dev.chrisbanes.haze.HazeDefaults
@@ -69,3 +74,20 @@ internal fun Modifier.miniPlayerFrost(
         fallback, HazeTint(treatment.fill), frostBlurRadius(strength), 0f
     ))
 } else background(treatment?.fill ?: fallback)
+
+internal fun Modifier.frostRim(
+    width: Dp,
+    shape: Shape,
+    outline: Color,
+    treatment: FrostedSurfaceColors?,
+    strength: Float
+): Modifier {
+    val highlight = if (treatment != null && treatment.fill.alpha < 1f) frostHighlightStrength(strength) else 0f
+    if (highlight == 0f) return border(width, outline, shape)
+    val rim = Brush.verticalGradient(
+        0f to lerp(outline, Color.White.copy(alpha = .92f), highlight),
+        .5f to lerp(outline, Color.White.copy(alpha = .40f), highlight),
+        1f to lerp(outline, Color.Black.copy(alpha = .35f), highlight)
+    )
+    return border(width, rim, shape)
+}

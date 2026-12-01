@@ -2,6 +2,7 @@ package com.stillshelf.app.ui.components
 
 import com.stillshelf.app.ui.theme.rememberMiniPlayerFrostSource
 import com.stillshelf.app.ui.theme.frostedHomeSurface
+import com.stillshelf.app.ui.theme.frostRim
 import com.stillshelf.app.ui.theme.miniPlayerFrost
 import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
 import dev.chrisbanes.haze.haze
@@ -139,7 +140,7 @@ fun RootScaffold(
                                 .miniPlayerFrost(
                                     frostSource, homeSurface.fill.copy(alpha = 1f), homeSurface, strength
                                 )
-                                .border(width = geometry.navigationBorderWidth, color = homeBubbleBorderColor, shape = homeBubbleShape)
+                                .frostRim(geometry.navigationBorderWidth, homeBubbleShape, homeBubbleBorderColor, homeSurface, strength)
                                 .clickable(onClick = onMiniPlayerHomeClick),
                             contentAlignment = Alignment.Center
                         ) {

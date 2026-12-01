@@ -3,6 +3,7 @@ package com.stillshelf.app.ui.components
 import com.stillshelf.app.ui.theme.resolveFrostedSurfaceColors
 import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
 import com.stillshelf.app.ui.theme.miniPlayerFrost
+import com.stillshelf.app.ui.theme.frostRim
 import dev.chrisbanes.haze.HazeState
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -97,7 +98,7 @@ fun MiniPlayerBar(
             .padding(horizontal = outerHorizontalPadding, vertical = 4.dp)
             .clip(shape)
             .miniPlayerFrost(frostSource, frostedFill, glass, frostStrength)
-            .border(width = geometry.miniPlayerBorderWidth, color = borderColor, shape = shape)
+            .frostRim(geometry.miniPlayerBorderWidth, shape, borderColor, glass, frostStrength)
             .clickable(onClick = onClick),
     ) {
         Row(

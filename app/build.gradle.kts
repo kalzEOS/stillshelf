@@ -31,6 +31,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "SHOW_FROSTED_GLASS_PRESET", "false")
+        manifestPlaceholders["stillShelfLauncherLabel"] = "@string/app_name"
     }
 
     flavorDimensions += "distribution"
@@ -62,6 +63,7 @@ android {
             if (providers.gradleProperty("glassPresetPreview").orNull == "true") {
                 applicationIdSuffix = ".glasspreview"
                 buildConfigField("boolean", "SHOW_FROSTED_GLASS_PRESET", "true")
+                manifestPlaceholders["stillShelfLauncherLabel"] = "StillShelf Glass Test"
             }
         }
         release {

@@ -1,5 +1,11 @@
 package com.stillshelf.app.ui.screens.appearance
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
+import com.stillshelf.app.ui.screens.navidrome.NavidromeMiniPlayerBar
+import com.stillshelf.app.ui.theme.rememberMiniPlayerFrostSource
+import dev.chrisbanes.haze.haze
+
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Column
@@ -63,6 +69,39 @@ import org.junit.runner.RunWith
 class ThemesStylesScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun musicMiniPlayerSamplesItsBackdropWithoutChangingTransport() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 32 &&
+            context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == false)
+        val backdrop = mutableStateOf(Color.Red)
+        val track = NavidromeTrack("frost-fixture", "Frost sample track", "Artist", "Album",
+            albumId = null, artistId = null, trackNumber = 1, durationSeconds = 180,
+            coverUrl = null, streamUrl = "about:blank", formatLabel = "FLAC", bitRateKbps = 900)
+        var opens = 0
+        compose.setContent {
+            StillShelfTheme(AppThemeMode.Light, AppThemeSelection(AppThemePreset.FrostedGlass)) {
+                val frostSource = rememberMiniPlayerFrostSource(true)
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().then(if (frostSource != null) Modifier.haze(frostSource)
+                        else Modifier).background(backdrop.value))
+                    NavidromeMiniPlayerBar(
+                        state = NavidromePlayerState(currentTrack = track),
+                        onPrevious = {}, onPlayPause = {}, onNext = {}, onOpenPlayer = { opens++ },
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                        frostSource = frostSource
+                    )
+                }
+            }
+        }
+        val title = compose.onNodeWithText(track.title, useUnmergedTree = true)
+        fun panelPixel() = title.captureToImage().toPixelMap()[0, 0]
+        val red = panelPixel()
+        compose.runOnIdle { backdrop.value = Color.Blue }
+        assertTrue("The music mini-player should reveal the blue backdrop", panelPixel().blue > red.blue)
+        compose.onNodeWithText(track.title).performClick()
+        compose.runOnIdle { assertEquals(1, opens) }
+    }
+
     @Test fun liveFrostSamplesTheContentBehindTheAudiobookMiniPlayer() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 32 &&
@@ -98,6 +137,62 @@ class ThemesStylesScreenTest {
         val opaque = playerPixel()
         compose.runOnIdle { backdrop.value = Color.Red }
         assertEquals(opaque, playerPixel())
+    }
+
+    @Test fun batterySaverRemovesAndRestoresLiveFrostOnTheEmulator() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        org.junit.Assume.assumeTrue(
+            InstrumentationRegistry.getArguments().getString("glassPowerTest") == "true" &&
+                android.os.Build.FINGERPRINT.startsWith("google/sdk_gphone") &&
+                android.os.Build.VERSION.SDK_INT >= 32
+        )
+        val powerManager = instrumentation.targetContext.getSystemService(android.os.PowerManager::class.java)
+        org.junit.Assume.assumeFalse(powerManager.isPowerSaveMode)
+        // Set emulator night mode before launching this test. Otherwise Android can
+        // recreate the test host when saver starts and remove its injected content.
+        val configuration = instrumentation.targetContext.resources.configuration
+        org.junit.Assume.assumeTrue(configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+        fun shell(command: String) {
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
+                .use { it.readBytes() }
+        }
+        compose.setContent {
+            StillShelfTheme(AppThemeMode.Light, AppThemeSelection(AppThemePreset.FrostedGlass)) {
+                Text(if (rememberMiniPlayerFrostSource(true) != null) "Live frost" else "Opaque frost")
+            }
+        }
+        try {
+            compose.onNodeWithText("Live frost").assertIsDisplayed()
+            shell("dumpsys battery unplug")
+            compose.waitUntil(5_000) {
+                val battery = instrumentation.targetContext.registerReceiver(
+                    null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)
+                )
+                battery?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, -1) == 0
+            }
+            shell("cmd power set-mode 1")
+            compose.waitUntil(5_000) { powerManager.isPowerSaveMode }
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("Opaque frost").fetchSemanticsNodes().isNotEmpty() }
+            shell("cmd power set-mode 0")
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("Live frost").fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            shell("cmd power set-mode 0")
+            shell("dumpsys battery reset")
+        }
+    }
+
+    @Test fun optInBuildExposesFrostedGlassInThePicker() {
+        org.junit.Assume.assumeTrue(com.stillshelf.app.BuildConfig.SHOW_FROSTED_GLASS_PRESET)
+        val model = mockk<AppAppearanceViewModel>(relaxed = true)
+        every { model.uiState } returns MutableStateFlow(AppAppearanceUiState())
+        compose.setContent {
+            MaterialTheme {
+                HostedThemesScreen(BackendProvider.NAVIDROME, onBack = {}, viewModel = model)
+            }
+        }
+        scrollTo("Frosted Glass").performClick()
+        verify(exactly = 1) { model.setThemePreset(BackendProvider.NAVIDROME, AppThemePreset.FrostedGlass) }
     }
 
     @Test fun glassPreviewOpensAndClosesWithoutSelectingAPreset() {

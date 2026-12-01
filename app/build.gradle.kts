@@ -30,6 +30,7 @@ android {
         versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "SHOW_FROSTED_GLASS_PRESET", "false")
     }
 
     flavorDimensions += "distribution"
@@ -58,6 +59,10 @@ android {
     buildTypes {
         debug {
             enableUnitTestCoverage = true
+            if (providers.gradleProperty("glassPresetPreview").orNull == "true") {
+                applicationIdSuffix = ".glasspreview"
+                buildConfigField("boolean", "SHOW_FROSTED_GLASS_PRESET", "true")
+            }
         }
         release {
             isMinifyEnabled = false

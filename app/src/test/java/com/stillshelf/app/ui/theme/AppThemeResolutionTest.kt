@@ -6,7 +6,7 @@ import com.stillshelf.app.core.model.AppThemeColorSource
 import com.stillshelf.app.core.model.AppThemePreset
 import com.stillshelf.app.core.model.AppThemeSelection
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import com.stillshelf.app.BuildConfig
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
@@ -23,7 +23,8 @@ class AppThemeResolutionTest {
         assertEquals(AppThemePreset.FrostedGlass, selection.preset)
         assertEquals(Color(0xFFE2EBF6), resolveAppThemeColors(selection, false).surface)
         assertEquals(Color(0xFF1B2635), resolveAppThemeColors(selection, true).surface)
-        assertFalse(AppThemeRegistry.selectableDefinitions.any { it.preset == selection.preset })
+        assertEquals(BuildConfig.SHOW_FROSTED_GLASS_PRESET,
+            AppThemeRegistry.selectableDefinitions.any { it.preset == selection.preset })
     }
 
     @Test

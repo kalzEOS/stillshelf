@@ -11153,7 +11153,7 @@ private fun NavidromeTransportHeader(
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
-private fun NavidromeMiniPlayerBar(
+internal fun NavidromeMiniPlayerBar(
     state: NavidromePlayerState,
     onPrevious: () -> Unit,
     onPlayPause: () -> Unit,

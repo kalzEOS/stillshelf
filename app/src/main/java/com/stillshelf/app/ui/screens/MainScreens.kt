@@ -8567,7 +8567,7 @@ fun PlayerScreen(
                     )
                 }
             }
-            if (com.stillshelf.app.ui.theme.LocalAppThemeDefinition.current.preset ==
+            if (!immersiveEnabled && com.stillshelf.app.ui.theme.LocalAppThemeDefinition.current.preset ==
                 com.stillshelf.app.core.model.AppThemePreset.FrostedGlass
             ) {
                 FrostedPlayerControls(book?.coverUrl, transportControls)

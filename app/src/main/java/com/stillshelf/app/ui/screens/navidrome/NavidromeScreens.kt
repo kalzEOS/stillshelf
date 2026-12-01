@@ -12156,7 +12156,7 @@ internal fun NavidromeExpandedPlayerSheet(
                     transportRow(glassInk)
                 }
             }
-            if (LocalAppThemeDefinition.current.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass) {
+            if (!immersiveEnabled && LocalAppThemeDefinition.current.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass) {
                 FrostedPlayerControls(playerArtworkUrl, panelContents)
             } else {
                 ThemedCardSurface(

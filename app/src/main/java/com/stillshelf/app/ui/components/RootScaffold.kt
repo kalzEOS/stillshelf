@@ -1,5 +1,8 @@
 package com.stillshelf.app.ui.components
 
+import com.stillshelf.app.ui.theme.rememberMiniPlayerFrostSource
+import dev.chrisbanes.haze.haze
+
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -52,6 +55,7 @@ fun RootScaffold(
     content: @Composable (PaddingValues) -> Unit
 ) {
     val contentBottomInset = 0.dp
+    val frostSource = rememberMiniPlayerFrostSource(showMiniPlayer)
     val view = LocalView.current
     val density = LocalDensity.current
     val systemInsets = ViewCompat.getRootWindowInsets(view)
@@ -70,6 +74,7 @@ fun RootScaffold(
                 .padding(top = if (applyTopSafeInset) safeTopInset else 0.dp)
                 // Inset-aware children must not add this already-applied space again.
                 .consumeWindowInsets(PaddingValues(top = if (applyTopSafeInset) safeTopInset else 0.dp))
+                .then(if (frostSource != null) Modifier.haze(frostSource) else Modifier)
         ) {
             content(PaddingValues(bottom = contentBottomInset))
         }
@@ -109,6 +114,7 @@ fun RootScaffold(
                     onPlayPause = onMiniPlayerPlayPause,
                     onClick = onMiniPlayerClick,
                     compactMode = compactMiniPlayer,
+                    frostSource = frostSource,
                     modifier = Modifier.weight(1f)
                 )
                 if (onMiniPlayerHomeClick != null) {

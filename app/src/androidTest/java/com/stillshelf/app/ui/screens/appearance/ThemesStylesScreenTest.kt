@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import org.junit.Assert.assertTrue
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -60,6 +62,35 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ThemesStylesScreenTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun liveFrostSamplesTheContentBehindTheAudiobookMiniPlayer() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 32 &&
+            context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == false)
+        val backdrop = mutableStateOf(Color.Red)
+        val preset = mutableStateOf(AppThemePreset.FrostedGlass)
+        compose.setContent {
+            StillShelfTheme(AppThemeMode.Light, AppThemeSelection(preset.value)) {
+                RootScaffold(
+                    currentTab = MainTab.Settings, onTabSelected = {},
+                    miniPlayerState = MiniPlayerUiState(displayTitle = "Frost test"),
+                    onMiniPlayerRewind15 = {}, onMiniPlayerPlayPause = {}, onMiniPlayerClick = {}
+                ) {
+                    Box(Modifier.fillMaxSize().background(backdrop.value))
+                }
+            }
+        }
+        fun playerPixel() = compose.onNodeWithText("Frost test", useUnmergedTree = true)
+            .captureToImage().toPixelMap()[0, 0]
+        val redFrost = playerPixel()
+        compose.runOnIdle { backdrop.value = Color.Blue }
+        val blueFrost = playerPixel()
+        assertTrue("The blue source should contribute more blue", blueFrost.blue > redFrost.blue)
+        compose.runOnIdle { preset.value = AppThemePreset.Classic }
+        val opaque = playerPixel()
+        compose.runOnIdle { backdrop.value = Color.Red }
+        assertEquals(opaque, playerPixel())
+    }
 
     @Test fun glassPreviewOpensAndClosesWithoutSelectingAPreset() {
         val model = mockk<AppAppearanceViewModel>(relaxed = true)

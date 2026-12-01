@@ -3,6 +3,9 @@ package com.stillshelf.app.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.dp
+
+internal fun frostBlurRadius(strength: Float) = (8f + 36f * strength.coerceIn(0f, 1f)).dp
 
 internal data class FrostedSurfaceColors(val fill: Color, val foreground: Color)
 
@@ -17,7 +20,7 @@ internal fun resolveFrostedSurfaceColors(
     val preferred = preferredForeground.copy(alpha = 1f)
     if (frost) {
         val foregroundLuminance = preferred.luminance()
-        val desiredAlpha = .94f - .46f * strength.coerceIn(0f, 1f)
+        val desiredAlpha = .94f - .60f * strength.coerceIn(0f, 1f)
         for (step in 0..10) {
             val alpha = desiredAlpha + (.99f - desiredAlpha) * step / 10f
             val tint = opaqueSurface.copy(alpha = alpha)

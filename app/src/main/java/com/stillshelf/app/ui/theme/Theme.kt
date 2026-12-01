@@ -116,7 +116,10 @@ fun StillShelfTheme(
 }
 
 internal fun resolveAppTheme(selection: AppThemeSelection, dark: Boolean, wallpaper: ColorScheme? = null) =
-    ResolvedAppTheme(AppThemeRegistry.definition(selection.preset), resolveAppThemeColors(selection, dark, wallpaper), dark)
+    ResolvedAppTheme(
+        AppThemeRegistry.definition(selection.preset), resolveAppThemeColors(selection, dark, wallpaper), dark,
+        AppThemeSelection.normalizeFrostStrength(selection.frostStrength)
+    )
 
 /** Platform-independent resolution also used by previews; null wallpaper colors means unavailable. */
 internal fun resolveAppThemeColors(

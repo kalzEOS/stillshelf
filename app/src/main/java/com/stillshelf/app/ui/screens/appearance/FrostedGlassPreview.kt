@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.stillshelf.app.core.model.AppThemePreset
 import com.stillshelf.app.ui.theme.AppThemeRegistry
 import com.stillshelf.app.ui.theme.resolveFrostedSurfaceColors
+import com.stillshelf.app.ui.theme.frostBlurRadius
 
 @Composable
 internal fun FrostedGlassPreview(colors: ColorScheme, onDismiss: () -> Unit) {
@@ -64,7 +65,7 @@ internal fun FrostedGlassPreview(colors: ColorScheme, onDismiss: () -> Unit) {
                     }
                     Box(Modifier.fillMaxWidth().clip(definition.geometry.miniPlayer)) {
                         if (panel.fill.alpha < 1f) {
-                            Box(Modifier.matchParentSize().blur((8f + 24f * strength).dp).background(artwork))
+                            Box(Modifier.matchParentSize().blur(frostBlurRadius(strength)).background(artwork))
                         }
                         Row(
                             Modifier.fillMaxWidth().background(panel.fill).padding(14.dp),

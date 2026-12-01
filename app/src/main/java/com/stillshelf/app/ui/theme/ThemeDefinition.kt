@@ -73,7 +73,8 @@ val LocalAppThemeDefinition = staticCompositionLocalOf {
 data class ResolvedAppTheme(
     val definition: AppThemeDefinition,
     val colors: ColorScheme,
-    val dark: Boolean
+    val dark: Boolean,
+    val frostStrength: Float = com.stillshelf.app.core.model.AppThemeSelection.DEFAULT_FROST_STRENGTH
 )
 
 val LocalResolvedAppTheme = staticCompositionLocalOf {

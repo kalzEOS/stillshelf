@@ -112,6 +112,17 @@ fun ThemesStylesScreen(
                             }
                         }
                     }
+                    if (selection.preset == AppThemePreset.FrostedGlass) {
+                        var strength by remember(backend, selection.frostStrength) {
+                            mutableFloatStateOf(selection.frostStrength)
+                        }
+                        SectionLabel("FROST STRENGTH")
+                        Slider(
+                            value = strength,
+                            onValueChange = { strength = it },
+                            onValueChangeFinished = { viewModel.setFrostStrength(backend, strength) }
+                        )
+                    }
                     HorizontalDivider()
                     SectionLabel("DISPLAY MODE")
                     // Wrapping also accommodates large font sizes and translated labels.

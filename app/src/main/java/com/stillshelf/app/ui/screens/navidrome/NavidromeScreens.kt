@@ -2,6 +2,13 @@
 
 package com.stillshelf.app.ui.screens.navidrome
 
+import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
+import com.stillshelf.app.ui.theme.miniPlayerFrost
+import com.stillshelf.app.ui.theme.rememberMiniPlayerFrostSource
+import com.stillshelf.app.ui.theme.resolveFrostedSurfaceColors
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
+
 import com.stillshelf.app.ui.theme.ThemedListDivider
 import com.stillshelf.app.ui.theme.presetPortraitOutline
 
@@ -735,6 +742,7 @@ fun NavidromeAppRoute(
         currentRoute != NavidromeRoute.ABOUT &&
         currentRoute != NavidromeRoute.LOGIN &&
         currentRoute != NavidromeRoute.CUSTOMIZE
+    val frostSource = rememberMiniPlayerFrostSource(showBottomPlayerShell)
     var lockPlayerSheetDismiss by rememberSaveable { mutableStateOf(false) }
     val playerSheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
@@ -861,7 +869,8 @@ fun NavidromeAppRoute(
                 startDestination = NavidromeRoute.HOME,
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding(),
+                    .statusBarsPadding()
+                    .then(if (frostSource != null) Modifier.haze(frostSource) else Modifier),
                 enterTransition = {
                     slideInHorizontally(
                         initialOffsetX = { fullWidth -> fullWidth },
@@ -1155,7 +1164,8 @@ fun NavidromeAppRoute(
                                 showPlayerSheet = true
                             }
                         },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        frostSource = frostSource
                     )
                     if (currentRoute != NavidromeRoute.HOME) {
                         val geometry = LocalAppThemeDefinition.current.geometry
@@ -11147,13 +11157,19 @@ private fun NavidromeMiniPlayerBar(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onOpenPlayer: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    frostSource: HazeState? = null
 ) {
     val track = state.currentTrack ?: return
     val isRadio = remember(track.id) { track.id.startsWith("radio:") }
     val geometry = LocalAppThemeDefinition.current.geometry
-    val contentTint = appSurfaceContentColor(LocalAppThemeDefinition.current.miniPlayerSurface)
-    val secondaryTint = if (LocalAppThemeDefinition.current.miniPlayerSurface == com.stillshelf.app.ui.theme.AppSurfaceRole.Surface) {
+    val surfaceRole = LocalAppThemeDefinition.current.miniPlayerSurface
+    val fill = appSurfaceColor(surfaceRole)
+    val opaqueContent = appSurfaceContentColor(surfaceRole)
+    val strength = LocalResolvedAppTheme.current.frostStrength
+    val glass = frostSource?.let { resolveFrostedSurfaceColors(fill, opaqueContent, true, strength) }
+    val contentTint = glass?.foreground ?: opaqueContent
+    val secondaryTint = if (glass != null) contentTint else if (surfaceRole == com.stillshelf.app.ui.theme.AppSurfaceRole.Surface) {
         MaterialTheme.colorScheme.onSurfaceVariant
     } else contentTint.copy(alpha = 0.76f)
     val shape = geometry.miniPlayer
@@ -11176,7 +11192,7 @@ private fun NavidromeMiniPlayerBar(
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .clip(shape)
-            .background(appSurfaceColor(LocalAppThemeDefinition.current.miniPlayerSurface))
+            .miniPlayerFrost(frostSource, fill, glass, strength)
             .border(width = geometry.miniPlayerBorderWidth, color = borderColor, shape = shape)
             .clickable(onClick = onOpenPlayer)
     ) {

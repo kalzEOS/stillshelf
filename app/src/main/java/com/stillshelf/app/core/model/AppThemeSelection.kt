@@ -28,9 +28,14 @@ enum class AppThemeColorSource(val key: String) {
 data class AppThemeSelection(
     val preset: AppThemePreset = AppThemePreset.Classic,
     val colorSource: AppThemeColorSource = AppThemeColorSource.Theme,
-    val customColors: AppThemeCustomColors = AppThemeCustomColors()
+    val customColors: AppThemeCustomColors = AppThemeCustomColors(),
+    val frostStrength: Float = DEFAULT_FROST_STRENGTH
 ) {
     companion object {
+        const val DEFAULT_FROST_STRENGTH = .5f
+
+        fun normalizeFrostStrength(value: Float?): Float =
+            value?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: DEFAULT_FROST_STRENGTH
         fun legacy(materialEnabled: Boolean) = if (materialEnabled) {
             AppThemeSelection(AppThemePreset.Material, AppThemeColorSource.Wallpaper)
         } else {
@@ -40,13 +45,14 @@ data class AppThemeSelection(
         /** Read-through migration preserves old keys until a user explicitly changes selection. */
         fun fromPreferences(
             presetKey: String?, colorSourceKey: String?, materialEnabled: Boolean,
-            customColors: String? = null
+            customColors: String? = null, frostStrength: Float? = null
         ): AppThemeSelection {
             val fallback = legacy(materialEnabled)
             return AppThemeSelection(
                 preset = AppThemePreset.fromKey(presetKey) ?: fallback.preset,
                 colorSource = AppThemeColorSource.fromKey(colorSourceKey) ?: fallback.colorSource,
-                customColors = AppThemeCustomColors.fromStorage(customColors)
+                customColors = AppThemeCustomColors.fromStorage(customColors),
+                frostStrength = normalizeFrostStrength(frostStrength)
             )
         }
     }

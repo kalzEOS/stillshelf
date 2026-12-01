@@ -1,6 +1,7 @@
 package com.stillshelf.glasslab
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.os.Build
 import android.view.WindowInsets
@@ -42,6 +43,10 @@ class GlassLabActivity : Activity() {
         button("Frost / opaque") { scene.reduceTransparency = !scene.reduceTransparency }
         button("Move source") { scene.advanceSource() }
         root.addView(actions)
+        root.addView(Button(this).apply {
+            text = "Open Compose frost comparison"
+            setOnClickListener { startActivity(Intent(this@GlassLabActivity, HazeLabActivity::class.java)) }
+        })
         root.addView(scene, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
     }

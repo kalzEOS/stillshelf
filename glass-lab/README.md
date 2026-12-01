@@ -3,7 +3,10 @@
 Opt-in native RenderNode/RenderEffect experiment. The package is
 `com.stillshelf.glasslab`, independent of StillShelf. It has no app dependency,
 permissions, playback, accounts or persisted state. Normal builds do not include
-this module; enable it with `-PglassLab=true`.
+this module. Enable it with `-PglassLab=true`. Open **Compose frost comparison**
+in the lab to try Haze 1.0.2 with the synthetic backdrop and a Material modal
+sheet. The sheet uses the opaque palette. The Haze panel also uses opaque
+fallback on API 31 and below, in power saver at launch, and when toggled.
 
 ```sh
 rtk err ./gradlew -PglassLab=true :glass-lab:testDebugUnitTest :glass-lab:connectedDebugAndroidTest

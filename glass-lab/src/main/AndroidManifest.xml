@@ -2,6 +2,7 @@
     <application android:theme="@style/Theme.GlassLab"
         android:label="StillShelf Glass Lab" android:allowBackup="false">
         <profileable android:shell="true" />
+        <activity android:name=".HazeLabActivity" android:exported="false" />
         <activity android:name=".GlassLabActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

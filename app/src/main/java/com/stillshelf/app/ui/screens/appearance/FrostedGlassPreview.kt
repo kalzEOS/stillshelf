@@ -11,16 +11,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.stillshelf.app.core.model.AppThemePreset
 import com.stillshelf.app.ui.theme.AppThemeRegistry
+import com.stillshelf.app.ui.theme.resolveFrostedSurfaceColors
 
 @Composable
 internal fun FrostedGlassPreview(colors: ColorScheme, onDismiss: () -> Unit) {
@@ -28,11 +33,15 @@ internal fun FrostedGlassPreview(colors: ColorScheme, onDismiss: () -> Unit) {
     val supportsBlur = Build.VERSION.SDK_INT >= 31 &&
         context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == false
     var opaque by remember { mutableStateOf(false) }
+    var strength by rememberSaveable { mutableFloatStateOf(.5f) }
     val frost = supportsBlur && !opaque
+    val panel = remember(colors.surface, colors.onSurface, frost, strength) {
+        resolveFrostedSurfaceColors(colors.surface, colors.onSurface, frost, strength)
+    }
     val definition = AppThemeRegistry.definition(AppThemePreset.FrostedGlass)
-    val artwork = Brush.horizontalGradient(
-        listOf(colors.primary, colors.tertiary, colors.primaryContainer, colors.secondary)
-    )
+    val coverColors = listOf(colors.primary, Color(0xFFB66458), Color(0xFFCFAD65))
+    val artwork = Brush.horizontalGradient(0f to coverColors[0], .33f to coverColors[0],
+        .35f to coverColors[1], .66f to coverColors[1], .68f to coverColors[2], 1f to coverColors[2])
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -49,26 +58,31 @@ internal fun FrostedGlassPreview(colors: ColorScheme, onDismiss: () -> Unit) {
                         repeat(3) { index ->
                             Box(
                                 Modifier.weight(1f).height(52.dp).clip(definition.geometry.artwork)
-                                    .background(listOf(colors.primary, colors.tertiary, colors.secondary)[index])
+                                    .background(coverColors[index])
                             )
                         }
                     }
                     Box(Modifier.fillMaxWidth().clip(definition.geometry.miniPlayer)) {
-                        if (frost) {
-                            Box(Modifier.matchParentSize().blur(16.dp).background(artwork))
+                        if (panel.fill.alpha < 1f) {
+                            Box(Modifier.matchParentSize().blur((8f + 24f * strength).dp).background(artwork))
                         }
                         Row(
-                            Modifier.fillMaxWidth().background(
-                                if (frost) colors.surface.copy(alpha = .90f) else colors.surface
-                            ).padding(14.dp),
+                            Modifier.fillMaxWidth().background(panel.fill).padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Now playing", Modifier.weight(1f), color = colors.onSurface)
-                            Icon(Icons.Filled.PlayArrow, null, tint = colors.onSurface)
+                            Text("Now playing", Modifier.weight(1f), color = panel.foreground)
+                            Icon(Icons.Filled.PlayArrow, null, tint = panel.foreground)
                         }
                     }
                 }
                 if (supportsBlur) {
+                    Text("Frost strength", style = MaterialTheme.typography.labelLarge)
+                    Slider(
+                        value = strength,
+                        onValueChange = { strength = it },
+                        enabled = !opaque,
+                        modifier = Modifier.semantics { contentDescription = "Frost strength" }
+                    )
                     Row(
                         Modifier.fillMaxWidth().toggleable(opaque, role = Role.Switch) { opaque = it },
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -79,6 +93,9 @@ internal fun FrostedGlassPreview(colors: ColorScheme, onDismiss: () -> Unit) {
                     }
                 } else {
                     Text("Showing opaque fallback", style = MaterialTheme.typography.bodySmall)
+                }
+                if (frost && panel.fill.alpha == 1f) {
+                    Text("Using an opaque surface for text contrast.", style = MaterialTheme.typography.bodySmall)
                 }
                 Text("This preview uses sample artwork.", style = MaterialTheme.typography.bodySmall)
             }

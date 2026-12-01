@@ -72,6 +72,19 @@ class ThemesStylesScreenTest {
         scrollTo("Preview Frosted Glass").performClick()
         compose.onNodeWithText("Frosted Glass preview").assertIsDisplayed()
         compose.onNodeWithText("Now playing").assertIsDisplayed()
+        val strength = compose.onNodeWithContentDescription("Frost strength")
+        if (strength.isDisplayed()) {
+            strength.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(1f) }
+            strength.assert(
+                SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo,
+                    androidx.compose.ui.semantics.ProgressBarRangeInfo(1f, 0f..1f)
+                )
+            )
+            compose.onNodeWithText("Opaque fallback").performClick()
+            strength.assertIsNotEnabled()
+            compose.onNodeWithText("Opaque fallback").performClick()
+        }
         if (android.os.Build.VERSION.SDK_INT >= 26) {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             val directory = File(context.getExternalFilesDir(null), "theme-review").apply { mkdirs() }

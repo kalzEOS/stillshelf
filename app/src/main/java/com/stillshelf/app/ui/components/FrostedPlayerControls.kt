@@ -20,7 +20,9 @@ import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
 import com.stillshelf.app.ui.theme.frostBlurRadius
 import com.stillshelf.app.ui.theme.frostRim
 import com.stillshelf.app.ui.theme.liveFrostAvailable
+import com.stillshelf.app.ui.theme.miniPlayerFrost
 import com.stillshelf.app.ui.theme.resolveFrostedSurfaceColors
+import dev.chrisbanes.haze.HazeState
 
 /** The player's cover supplies the backdrop only inside the control panel. */
 @Composable
@@ -29,21 +31,25 @@ internal fun FrostedPlayerControls(
     modifier: Modifier = Modifier,
     shape: Shape = LocalAppThemeDefinition.current.geometry.playerPanel,
     onClick: (() -> Unit)? = null,
+    sharedBackdrop: HazeState? = null,
     content: @Composable (Color) -> Unit
 ) {
     val theme = LocalAppThemeDefinition.current
     val strength = LocalResolvedAppTheme.current.frostStrength
     val colors = MaterialTheme.colorScheme
-    val blur = liveFrostAvailable(!artworkUrl.isNullOrBlank())
+    val blur = sharedBackdrop != null || liveFrostAvailable(!artworkUrl.isNullOrBlank())
     val treatment = remember(colors.surface, colors.onSurface, blur, strength) {
         resolveFrostedSurfaceColors(colors.surface, colors.onSurface, blur, strength)
     }
     Box(
         modifier.fillMaxWidth().clip(shape).background(colors.background)
+            .then(if (sharedBackdrop != null) Modifier.miniPlayerFrost(
+                sharedBackdrop, colors.surface, treatment, strength
+            ) else Modifier)
             .frostRim(theme.cardBorderWidth, shape, colors.outline.copy(alpha = theme.cardBorderOpacity), treatment, strength)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
-        if (treatment.fill.alpha < 1f) {
+        if (sharedBackdrop == null && treatment.fill.alpha < 1f) {
             AsyncImage(
                 model = rememberCoverImageModel(artworkUrl),
                 contentDescription = null,
@@ -51,7 +57,7 @@ internal fun FrostedPlayerControls(
                 modifier = Modifier.matchParentSize().blur(frostBlurRadius(strength))
             )
         }
-        Box(Modifier.matchParentSize().background(treatment.fill))
+        if (sharedBackdrop == null) Box(Modifier.matchParentSize().background(treatment.fill))
         content(treatment.foreground)
     }
 }

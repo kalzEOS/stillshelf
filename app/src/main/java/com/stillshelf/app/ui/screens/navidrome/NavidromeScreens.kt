@@ -9268,7 +9268,8 @@ private fun QueueListSurface(
     primaryTextColor: Color,
     bottomContentPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
-    frostedRows: Boolean = false
+    frostedRows: Boolean = false,
+    sharedBackdrop: HazeState? = null
 ) {
     val context = LocalContext.current
     val hasUpNext = displayedQueueItems.any { item -> item.track.id != currentTrackId }
@@ -9325,6 +9326,7 @@ private fun QueueListSurface(
                         downloadProgressPercent = trackProgressById[item.track.id],
                         immersiveEnabled = immersiveEnabled,
                         frosted = frostedRows,
+                        sharedBackdrop = sharedBackdrop,
                         onClick = { onSelectTrack(item.queueIndex) },
                         trailingContent = if (onPlayNextTrack != null && onAddToQueueTrack != null) {
                             {
@@ -11606,13 +11608,24 @@ internal fun NavidromeExpandedPlayerSheet(
             showLoadingIndicator = true
         }
     }
+    val queueBackdrop = rememberMiniPlayerFrostSource(queueGlassTrial && showQueue && frostQueueSurfaces &&
+        !playerArtworkUrl.isNullOrBlank())
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .fillMaxHeight()
             .background(playerBackgroundColor)
     ) {
-        if (queueGlassTrial && showQueue && !frostQueueSurfaces) {
+        if (queueBackdrop != null) {
+            Box(Modifier.fillMaxSize().haze(queueBackdrop).background(playerBackgroundColor)) {
+                AsyncImage(
+                    model = rememberCoverImageModel(playerArtworkUrl),
+                    contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Box(Modifier.fillMaxSize().background(playerBackgroundColor))
+        } else if (queueGlassTrial && showQueue && !frostQueueSurfaces) {
             if (liveFrostAvailable(!playerArtworkUrl.isNullOrBlank())) {
                 val strength = LocalResolvedAppTheme.current.frostStrength
                 val background = MaterialTheme.colorScheme.background
@@ -11985,7 +11998,7 @@ internal fun NavidromeExpandedPlayerSheet(
                     }
                 }
             if (queueGlassTrial && frostQueueSurfaces) {
-                FrostedPlayerControls(playerArtworkUrl, barModifier, barShape) { transportContent(it) }
+                FrostedPlayerControls(null, barModifier, barShape, sharedBackdrop = queueBackdrop) { transportContent(it) }
             } else {
                 ThemedCardSurface(
                     shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
@@ -12004,7 +12017,8 @@ internal fun NavidromeExpandedPlayerSheet(
                 NavidromePlayerToolButton(
                     preserveContrast = immersiveEnabled,
                     frosted = frostedTools,
-                    artworkUrl = playerArtworkUrl,
+                    artworkUrl = if (queueGlassTrial && showQueue) null else playerArtworkUrl,
+                    sharedBackdrop = queueBackdrop,
                     modifier = Modifier.weight(1f),
                     icon = outputIcon,
                     label = outputLabel,
@@ -12019,7 +12033,8 @@ internal fun NavidromeExpandedPlayerSheet(
                 NavidromePlayerToolButton(
                     preserveContrast = immersiveEnabled,
                     frosted = frostedTools,
-                    artworkUrl = playerArtworkUrl,
+                    artworkUrl = if (queueGlassTrial && showQueue) null else playerArtworkUrl,
+                    sharedBackdrop = queueBackdrop,
                     modifier = Modifier.weight(1f),
                     icon = Icons.Outlined.QueueMusic,
                     label = if (showQueue) "Hide Queue" else "Queue",
@@ -12263,7 +12278,9 @@ internal fun NavidromeExpandedPlayerSheet(
                 )
                 }
                 if (queueGlassTrial && frostQueueSurfaces) {
-                    FrostedPlayerControls(playerArtworkUrl, shape = RoundedCornerShape(18.dp)) { nowPlayingContent(it) }
+                    FrostedPlayerControls(null, shape = RoundedCornerShape(18.dp), sharedBackdrop = queueBackdrop) {
+                        nowPlayingContent(it)
+                    }
                 } else {
                     ThemedCardSurface(
                         shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
@@ -12301,6 +12318,7 @@ internal fun NavidromeExpandedPlayerSheet(
                     queueCardColor = queueCardColor,
                     queueCardBorderColor = queueCardBorderColor,
                     frostedRows = queueGlassTrial && frostQueueSurfaces,
+                    sharedBackdrop = queueBackdrop,
                     primaryTextColor = primaryTextColor,
                     bottomContentPadding = with(density) { transportBarHeightPx.toDp() } + 16.dp,
                     modifier = Modifier
@@ -13169,6 +13187,7 @@ private fun NavidromePlayerToolButton(
     preserveContrast: Boolean = false,
     frosted: Boolean = false,
     artworkUrl: String? = null,
+    sharedBackdrop: HazeState? = null,
     onClick: () -> Unit
 ) {
     val buttonContent: @Composable (Color) -> Unit = { ink ->
@@ -13195,7 +13214,9 @@ private fun NavidromePlayerToolButton(
         }
     }
     if (frosted) {
-        FrostedPlayerControls(artworkUrl, modifier, appControlShape(RoundedCornerShape(18.dp)), onClick, buttonContent)
+        FrostedPlayerControls(
+            artworkUrl, modifier, appControlShape(RoundedCornerShape(18.dp)), onClick, sharedBackdrop, buttonContent
+        )
     } else {
         ThemedCardSurface(
             shapeRole = AppPanelShape.Control, semanticBorder = preserveContrast,
@@ -13578,6 +13599,7 @@ private fun PlayerQueueRow(
     downloadProgressPercent: Int? = null,
     immersiveEnabled: Boolean = false,
     frosted: Boolean = false,
+    sharedBackdrop: HazeState? = null,
     onClick: () -> Unit,
     trailingContent: (@Composable () -> Unit)? = null
 ) {
@@ -13682,7 +13704,9 @@ private fun PlayerQueueRow(
     }
     }
     if (frosted) {
-        FrostedPlayerControls(track.coverUrl, shape = appControlShape(RoundedCornerShape(14.dp))) { rowContent(it) }
+        FrostedPlayerControls(
+            null, shape = appControlShape(RoundedCornerShape(14.dp)), sharedBackdrop = sharedBackdrop
+        ) { rowContent(it) }
     } else {
         rowContent(null)
     }

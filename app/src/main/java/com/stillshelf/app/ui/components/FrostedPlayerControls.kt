@@ -1,6 +1,7 @@
 package com.stillshelf.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
@@ -10,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import com.stillshelf.app.ui.common.rememberCoverImageModel
@@ -22,9 +24,14 @@ import com.stillshelf.app.ui.theme.resolveFrostedSurfaceColors
 
 /** The player's cover supplies the backdrop only inside the control panel. */
 @Composable
-internal fun FrostedPlayerControls(artworkUrl: String?, content: @Composable (Color) -> Unit) {
+internal fun FrostedPlayerControls(
+    artworkUrl: String?,
+    modifier: Modifier = Modifier,
+    shape: Shape = LocalAppThemeDefinition.current.geometry.playerPanel,
+    onClick: (() -> Unit)? = null,
+    content: @Composable (Color) -> Unit
+) {
     val theme = LocalAppThemeDefinition.current
-    val shape = theme.geometry.playerPanel
     val strength = LocalResolvedAppTheme.current.frostStrength
     val colors = MaterialTheme.colorScheme
     val blur = liveFrostAvailable(!artworkUrl.isNullOrBlank())
@@ -32,8 +39,9 @@ internal fun FrostedPlayerControls(artworkUrl: String?, content: @Composable (Co
         resolveFrostedSurfaceColors(colors.surface, colors.onSurface, blur, strength)
     }
     Box(
-        Modifier.fillMaxWidth().clip(shape).background(colors.background)
+        modifier.fillMaxWidth().clip(shape).background(colors.background)
             .frostRim(theme.cardBorderWidth, shape, colors.outline.copy(alpha = theme.cardBorderOpacity), treatment, strength)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         if (treatment.fill.alpha < 1f) {
             AsyncImage(

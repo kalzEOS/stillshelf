@@ -11971,12 +11971,16 @@ internal fun NavidromeExpandedPlayerSheet(
                 }
         }
         val toolRow: @Composable () -> Unit = {
+            val frostedTools = !immersiveEnabled &&
+                LocalAppThemeDefinition.current.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 NavidromePlayerToolButton(
                     preserveContrast = immersiveEnabled,
+                    frosted = frostedTools,
+                    artworkUrl = playerArtworkUrl,
                     modifier = Modifier.weight(1f),
                     icon = outputIcon,
                     label = outputLabel,
@@ -11990,6 +11994,8 @@ internal fun NavidromeExpandedPlayerSheet(
                 )
                 NavidromePlayerToolButton(
                     preserveContrast = immersiveEnabled,
+                    frosted = frostedTools,
+                    artworkUrl = playerArtworkUrl,
                     modifier = Modifier.weight(1f),
                     icon = Icons.Outlined.QueueMusic,
                     label = if (showQueue) "Hide Queue" else "Queue",
@@ -12157,7 +12163,7 @@ internal fun NavidromeExpandedPlayerSheet(
                 }
             }
             if (!immersiveEnabled && LocalAppThemeDefinition.current.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass) {
-                FrostedPlayerControls(playerArtworkUrl, panelContents)
+                FrostedPlayerControls(playerArtworkUrl, content = panelContents)
             } else {
                 ThemedCardSurface(
                     shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
@@ -13126,15 +13132,11 @@ private fun NavidromePlayerToolButton(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     borderColor: Color = Color.Transparent,
     preserveContrast: Boolean = false,
+    frosted: Boolean = false,
+    artworkUrl: String? = null,
     onClick: () -> Unit
 ) {
-    ThemedCardSurface(shapeRole = AppPanelShape.Control, semanticBorder = preserveContrast,
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
-        tonalElevation = 1.dp
-    ) {
+    val buttonContent: @Composable (Color) -> Unit = { ink ->
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -13145,17 +13147,26 @@ private fun NavidromePlayerToolButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = contentColor
+                tint = ink
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleSmall,
-                color = contentColor,
+                color = ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+    if (frosted) {
+        FrostedPlayerControls(artworkUrl, modifier, appControlShape(RoundedCornerShape(18.dp)), onClick, buttonContent)
+    } else {
+        ThemedCardSurface(
+            shapeRole = AppPanelShape.Control, semanticBorder = preserveContrast,
+            modifier = modifier.clickable(onClick = onClick), shape = RoundedCornerShape(18.dp),
+            color = containerColor, border = BorderStroke(1.dp, borderColor), tonalElevation = 1.dp
+        ) { buttonContent(contentColor) }
     }
 }
 

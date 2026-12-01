@@ -1,6 +1,9 @@
 package com.stillshelf.app.ui.components
 
 import com.stillshelf.app.ui.theme.rememberMiniPlayerFrostSource
+import com.stillshelf.app.ui.theme.frostedHomeSurface
+import com.stillshelf.app.ui.theme.miniPlayerFrost
+import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
 import dev.chrisbanes.haze.haze
 
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,8 +40,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.stillshelf.app.ui.navigation.MainTab
 import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
-import com.stillshelf.app.ui.theme.appSurfaceColor
-import com.stillshelf.app.ui.theme.appSurfaceContentColor
 
 @Composable
 @Suppress("UNUSED_PARAMETER")
@@ -121,6 +122,8 @@ fun RootScaffold(
                     val geometry = LocalAppThemeDefinition.current.geometry
                     val homeBubbleShape = geometry.navigation
                     val homeBubbleBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = geometry.borderOpacity)
+                    val homeSurface = frostedHomeSurface(frostSource)
+                    val strength = LocalResolvedAppTheme.current.frostStrength
                     Spacer(modifier = Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
@@ -133,9 +136,8 @@ fun RootScaffold(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(homeBubbleShape)
-                                .background(
-                                    color = appSurfaceColor(LocalAppThemeDefinition.current.navigationSurface),
-                                    shape = homeBubbleShape
+                                .miniPlayerFrost(
+                                    frostSource, homeSurface.fill.copy(alpha = 1f), homeSurface, strength
                                 )
                                 .border(width = geometry.navigationBorderWidth, color = homeBubbleBorderColor, shape = homeBubbleShape)
                                 .clickable(onClick = onMiniPlayerHomeClick),
@@ -144,7 +146,7 @@ fun RootScaffold(
                             Icon(
                                 imageVector = Icons.Outlined.Home,
                                 contentDescription = "Home",
-                                tint = appSurfaceContentColor(LocalAppThemeDefinition.current.navigationSurface)
+                                tint = homeSurface.foreground
                             )
                         }
                     }

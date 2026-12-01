@@ -69,11 +69,13 @@ class ThemesStylesScreenTest {
             context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == false)
         val backdrop = mutableStateOf(Color.Red)
         val preset = mutableStateOf(AppThemePreset.FrostedGlass)
+        var homeClicks = 0
         compose.setContent {
             StillShelfTheme(AppThemeMode.Light, AppThemeSelection(preset.value)) {
                 RootScaffold(
                     currentTab = MainTab.Settings, onTabSelected = {},
                     miniPlayerState = MiniPlayerUiState(displayTitle = "Frost test"),
+                    onMiniPlayerHomeClick = { homeClicks++ },
                     onMiniPlayerRewind15 = {}, onMiniPlayerPlayPause = {}, onMiniPlayerClick = {}
                 ) {
                     Box(Modifier.fillMaxSize().background(backdrop.value))
@@ -82,10 +84,16 @@ class ThemesStylesScreenTest {
         }
         fun playerPixel() = compose.onNodeWithText("Frost test", useUnmergedTree = true)
             .captureToImage().toPixelMap()[0, 0]
+        fun homePixel() = compose.onNodeWithContentDescription("Home", useUnmergedTree = true)
+            .captureToImage().toPixelMap()[0, 0]
         val redFrost = playerPixel()
+        val redHome = homePixel()
         compose.runOnIdle { backdrop.value = Color.Blue }
         val blueFrost = playerPixel()
         assertTrue("The blue source should contribute more blue", blueFrost.blue > redFrost.blue)
+        assertTrue("Home should share the same live source", homePixel().blue > redHome.blue)
+        compose.onNodeWithContentDescription("Home").performClick()
+        compose.runOnIdle { assertEquals(1, homeClicks) }
         compose.runOnIdle { preset.value = AppThemePreset.Classic }
         val opaque = playerPixel()
         compose.runOnIdle { backdrop.value = Color.Red }

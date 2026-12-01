@@ -2,13 +2,20 @@ package com.stillshelf.app.ui.theme
 
 import android.os.Build
 import android.os.PowerManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.core.content.ContextCompat
 import com.stillshelf.app.core.model.AppThemePreset
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
@@ -21,9 +28,35 @@ internal fun rememberMiniPlayerFrostSource(visible: Boolean): HazeState? {
         Build.VERSION.SDK_INT < 32 || !HazeDefaults.blurEnabled()
     ) return null
 
-    val powerManager = LocalContext.current.getSystemService(PowerManager::class.java)
-    if (!LocalView.current.isHardwareAccelerated || powerManager?.isPowerSaveMode != false) return null
+    if (!LocalView.current.isHardwareAccelerated) return null
+    val context = LocalContext.current
+    val powerManager = context.getSystemService(PowerManager::class.java) ?: return null
+    val powerSave = remember(powerManager) { mutableStateOf(powerManager.isPowerSaveMode) }
+    DisposableEffect(context, powerManager) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                powerSave.value = powerManager.isPowerSaveMode
+            }
+        }
+        ContextCompat.registerReceiver(
+            context, receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        powerSave.value = powerManager.isPowerSaveMode
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    if (powerSave.value) return null
     return remember { HazeState() }
+}
+
+@Composable
+internal fun frostedHomeSurface(source: HazeState?): FrostedSurfaceColors {
+    val role = LocalAppThemeDefinition.current.navigationSurface
+    val fill = appSurfaceColor(role)
+    val foreground = appSurfaceContentColor(role)
+    val strength = LocalResolvedAppTheme.current.frostStrength
+    return if (source == null) FrostedSurfaceColors(fill, foreground)
+    else remember(fill, foreground, strength) { resolveFrostedSurfaceColors(fill, foreground, true, strength) }
 }
 
 internal fun Modifier.miniPlayerFrost(

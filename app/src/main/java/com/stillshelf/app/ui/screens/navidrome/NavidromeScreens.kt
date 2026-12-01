@@ -3,6 +3,7 @@
 package com.stillshelf.app.ui.screens.navidrome
 
 import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
+import com.stillshelf.app.ui.theme.frostedHomeSurface
 import com.stillshelf.app.ui.theme.miniPlayerFrost
 import com.stillshelf.app.ui.theme.rememberMiniPlayerFrostSource
 import com.stillshelf.app.ui.theme.resolveFrostedSurfaceColors
@@ -1171,6 +1172,8 @@ fun NavidromeAppRoute(
                         val geometry = LocalAppThemeDefinition.current.geometry
                         val homeBubbleShape = geometry.navigation
                         val homeBubbleBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = geometry.borderOpacity)
+                        val homeSurface = frostedHomeSurface(frostSource)
+                        val strength = LocalResolvedAppTheme.current.frostStrength
                         Spacer(modifier = Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
@@ -1183,9 +1186,8 @@ fun NavidromeAppRoute(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(homeBubbleShape)
-                                    .background(
-                                        color = appSurfaceColor(LocalAppThemeDefinition.current.navigationSurface),
-                                        shape = homeBubbleShape
+                                    .miniPlayerFrost(
+                                        frostSource, homeSurface.fill.copy(alpha = 1f), homeSurface, strength
                                     )
                                     .border(width = geometry.navigationBorderWidth, color = homeBubbleBorderColor, shape = homeBubbleShape)
                                     .clickable(onClick = ::navigateHome),
@@ -1194,7 +1196,7 @@ fun NavidromeAppRoute(
                                 Icon(
                                     imageVector = Icons.Outlined.Home,
                                     contentDescription = "Home",
-                                    tint = MaterialTheme.colorScheme.onSurface
+                                    tint = if (frostSource == null) MaterialTheme.colorScheme.onSurface else homeSurface.foreground
                                 )
                             }
                         }

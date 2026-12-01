@@ -31,7 +31,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "SHOW_FROSTED_GLASS_PRESET", "false")
-        manifestPlaceholders["stillShelfLauncherLabel"] = "@string/app_name"
     }
 
     flavorDimensions += "distribution"
@@ -60,13 +59,7 @@ android {
     buildTypes {
         debug {
             enableUnitTestCoverage = true
-            if (providers.gradleProperty("glassPresetPreview").orNull == "true") {
-                if (providers.gradleProperty("glassInPlace").orNull != "true") {
-                    applicationIdSuffix = ".glasspreview"
-                    manifestPlaceholders["stillShelfLauncherLabel"] = "StillShelf Glass Test"
-                }
-                buildConfigField("boolean", "SHOW_FROSTED_GLASS_PRESET", "true")
-            }
+            buildConfigField("boolean", "SHOW_FROSTED_GLASS_PRESET", "true")
         }
         release {
             isMinifyEnabled = false

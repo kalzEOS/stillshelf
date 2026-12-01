@@ -118,6 +118,14 @@ class AppAppearanceViewModel @Inject constructor(
         }
     }
 
+    fun setNavidromeFrostQueueSurfaces(enabled: Boolean) {
+        viewModelScope.launch {
+            sessionPreferences.updateThemeSelection(BackendProvider.NAVIDROME) {
+                it.copy(frostQueueSurfaces = enabled)
+            }
+        }
+    }
+
     fun setCustomColor(backend: BackendProvider, role: String, value: String) {
         val normalized = AppThemeCustomColors.normalize(value) ?: return
         viewModelScope.launch {

@@ -838,6 +838,8 @@ fun NavidromeAppRoute(
                 onToggleFavorite = playerViewModel::toggleFavoriteTrack,
                 onToggleDownload = { track -> downloadsViewModel.toggleTrackDownload(track) },
                 immersiveEnabled = appearanceUiState.navidromeImmersivePlayerEnabled,
+                frostQueueSurfaces = appearanceUiState.navidromeThemeSelection.frostQueueSurfaces,
+                onFrostQueueSurfacesChange = appearanceViewModel::setNavidromeFrostQueueSurfaces,
                 keepScreenOnForLyrics = appearanceUiState.navidromeKeepScreenOnForLyrics,
                 materialDesignEnabled = appearanceUiState.navidromeMaterialDesignEnabled,
                 lyricsUiState = lyricsUiState,
@@ -11358,7 +11360,9 @@ internal fun NavidromeExpandedPlayerSheet(
     onAddToQueueTrack: ((NavidromeTrack) -> Unit)? = null,
     onRemoveFromQueueTrack: (Int) -> Boolean,
     onOpenAlbum: ((String) -> Unit)? = null,
-    onOpenArtist: ((String) -> Unit)? = null
+    onOpenArtist: ((String) -> Unit)? = null,
+    frostQueueSurfaces: Boolean = false,
+    onFrostQueueSurfacesChange: (Boolean) -> Unit = {}
 ) {
     val track = state.currentTrack ?: return
     val isRadio = remember(track.id) { track.id.startsWith("radio:") }
@@ -11389,8 +11393,7 @@ internal fun NavidromeExpandedPlayerSheet(
     var showLyricsMode by rememberSaveable { mutableStateOf(false) }
     var showOutputSheet by remember { mutableStateOf(false) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
-    var frostQueueSurfaces by rememberSaveable { mutableStateOf(false) }
-    val queueGlassTrial = com.stillshelf.app.BuildConfig.DEBUG && !immersiveEnabled &&
+    val queueGlassEnabled = !immersiveEnabled &&
         LocalAppThemeDefinition.current.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass
     val defaultDockHeightPx = remember(density) { with(density) { 224.dp.roundToPx() } }
     var rawDockHeightPx by remember { mutableIntStateOf(defaultDockHeightPx) }
@@ -11608,7 +11611,7 @@ internal fun NavidromeExpandedPlayerSheet(
             showLoadingIndicator = true
         }
     }
-    val queueBackdrop = rememberMiniPlayerFrostSource(queueGlassTrial && showQueue && frostQueueSurfaces &&
+    val queueBackdrop = rememberMiniPlayerFrostSource(queueGlassEnabled && showQueue && frostQueueSurfaces &&
         !playerArtworkUrl.isNullOrBlank())
     BoxWithConstraints(
         modifier = Modifier
@@ -11625,7 +11628,7 @@ internal fun NavidromeExpandedPlayerSheet(
                 )
             }
             Box(Modifier.fillMaxSize().background(playerBackgroundColor))
-        } else if (queueGlassTrial && showQueue && !frostQueueSurfaces) {
+        } else if (queueGlassEnabled && showQueue && !frostQueueSurfaces) {
             if (liveFrostAvailable(!playerArtworkUrl.isNullOrBlank())) {
                 val strength = LocalResolvedAppTheme.current.frostStrength
                 val background = MaterialTheme.colorScheme.background
@@ -11997,7 +12000,7 @@ internal fun NavidromeExpandedPlayerSheet(
                         }
                     }
                 }
-            if (queueGlassTrial && frostQueueSurfaces) {
+            if (queueGlassEnabled && frostQueueSurfaces) {
                 FrostedPlayerControls(null, barModifier, barShape, sharedBackdrop = queueBackdrop) { transportContent(it) }
             } else {
                 ThemedCardSurface(
@@ -12008,7 +12011,7 @@ internal fun NavidromeExpandedPlayerSheet(
             }
         }
         val toolRow: @Composable () -> Unit = {
-            val frostedTools = !immersiveEnabled && (!queueGlassTrial || !showQueue || frostQueueSurfaces) &&
+            val frostedTools = !immersiveEnabled && (!showQueue || frostQueueSurfaces) &&
                 LocalAppThemeDefinition.current.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -12017,7 +12020,7 @@ internal fun NavidromeExpandedPlayerSheet(
                 NavidromePlayerToolButton(
                     preserveContrast = immersiveEnabled,
                     frosted = frostedTools,
-                    artworkUrl = if (queueGlassTrial && showQueue) null else playerArtworkUrl,
+                    artworkUrl = if (queueGlassEnabled && showQueue) null else playerArtworkUrl,
                     sharedBackdrop = queueBackdrop,
                     modifier = Modifier.weight(1f),
                     icon = outputIcon,
@@ -12033,7 +12036,7 @@ internal fun NavidromeExpandedPlayerSheet(
                 NavidromePlayerToolButton(
                     preserveContrast = immersiveEnabled,
                     frosted = frostedTools,
-                    artworkUrl = if (queueGlassTrial && showQueue) null else playerArtworkUrl,
+                    artworkUrl = if (queueGlassEnabled && showQueue) null else playerArtworkUrl,
                     sharedBackdrop = queueBackdrop,
                     modifier = Modifier.weight(1f),
                     icon = Icons.Outlined.QueueMusic,
@@ -12277,7 +12280,7 @@ internal fun NavidromeExpandedPlayerSheet(
                     modifier = Modifier.fillMaxWidth()
                 )
                 }
-                if (queueGlassTrial && frostQueueSurfaces) {
+                if (queueGlassEnabled && frostQueueSurfaces) {
                     FrostedPlayerControls(null, shape = RoundedCornerShape(18.dp), sharedBackdrop = queueBackdrop) {
                         nowPlayingContent(it)
                     }
@@ -12289,10 +12292,10 @@ internal fun NavidromeExpandedPlayerSheet(
                         tonalElevation = 1.dp
                     ) { nowPlayingContent(null) }
                 }
-                if (queueGlassTrial) {
+                if (queueGlassEnabled) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(!frostQueueSurfaces, { frostQueueSurfaces = false }, { Text("Blur background") })
-                        FilterChip(frostQueueSurfaces, { frostQueueSurfaces = true }, { Text("Blur rows & controls") })
+                        FilterChip(!frostQueueSurfaces, { onFrostQueueSurfacesChange(false) }, { Text("Blur background") })
+                        FilterChip(frostQueueSurfaces, { onFrostQueueSurfacesChange(true) }, { Text("Blur rows & controls") })
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
@@ -12317,7 +12320,7 @@ internal fun NavidromeExpandedPlayerSheet(
                     onShowTrackDetails = { trackDetailsTarget = it },
                     queueCardColor = queueCardColor,
                     queueCardBorderColor = queueCardBorderColor,
-                    frostedRows = queueGlassTrial && frostQueueSurfaces,
+                    frostedRows = queueGlassEnabled && frostQueueSurfaces,
                     sharedBackdrop = queueBackdrop,
                     primaryTextColor = primaryTextColor,
                     bottomContentPadding = with(density) { transportBarHeightPx.toDp() } + 16.dp,

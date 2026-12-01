@@ -30,7 +30,8 @@ data class AppThemeSelection(
     val colorSource: AppThemeColorSource = AppThemeColorSource.Theme,
     val customColors: AppThemeCustomColors = AppThemeCustomColors(),
     val frostStrength: Float = DEFAULT_FROST_STRENGTH,
-    val opaqueFrost: Boolean = false
+    val opaqueFrost: Boolean = false,
+    val frostQueueSurfaces: Boolean = false
 ) {
     companion object {
         const val DEFAULT_FROST_STRENGTH = .5f
@@ -46,7 +47,8 @@ data class AppThemeSelection(
         /** Read-through migration preserves old keys until a user explicitly changes selection. */
         fun fromPreferences(
             presetKey: String?, colorSourceKey: String?, materialEnabled: Boolean,
-            customColors: String? = null, frostStrength: Float? = null, opaqueFrost: Boolean = false
+            customColors: String? = null, frostStrength: Float? = null, opaqueFrost: Boolean = false,
+            frostQueueSurfaces: Boolean = false
         ): AppThemeSelection {
             val fallback = legacy(materialEnabled)
             return AppThemeSelection(
@@ -54,7 +56,8 @@ data class AppThemeSelection(
                 colorSource = AppThemeColorSource.fromKey(colorSourceKey) ?: fallback.colorSource,
                 customColors = AppThemeCustomColors.fromStorage(customColors),
                 frostStrength = normalizeFrostStrength(frostStrength),
-                opaqueFrost = opaqueFrost
+                opaqueFrost = opaqueFrost,
+                frostQueueSurfaces = frostQueueSurfaces
             )
         }
     }

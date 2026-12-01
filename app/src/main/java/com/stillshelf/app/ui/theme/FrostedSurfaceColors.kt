@@ -5,7 +5,11 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
-internal fun frostBlurRadius(strength: Float) = (8f + 36f * strength.coerceIn(0f, 1f)).dp
+internal fun frostBlurRadius(strength: Float): androidx.compose.ui.unit.Dp {
+    val normalized = strength.coerceIn(0f, 1f)
+    val extraStrength = (normalized * 2f - 1f).coerceAtLeast(0f)
+    return (8f + 36f * normalized + 20f * extraStrength * extraStrength).dp
+}
 
 internal data class FrostedSurfaceColors(val fill: Color, val foreground: Color)
 

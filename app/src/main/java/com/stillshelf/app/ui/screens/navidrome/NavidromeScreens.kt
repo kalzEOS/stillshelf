@@ -3,6 +3,8 @@
 package com.stillshelf.app.ui.screens.navidrome
 
 import com.stillshelf.app.ui.components.FrostedPlayerControls
+import com.stillshelf.app.ui.theme.liveFrostAvailable
+import com.stillshelf.app.ui.theme.frostBlurRadius
 
 import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
 import com.stillshelf.app.ui.theme.frostedHomeSurface
@@ -180,6 +182,7 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import com.stillshelf.app.ui.theme.ThemedCard as Card
 import androidx.compose.material3.CardDefaults
@@ -9264,7 +9267,8 @@ private fun QueueListSurface(
     queueCardBorderColor: Color,
     primaryTextColor: Color,
     bottomContentPadding: Dp = 0.dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    frostedRows: Boolean = false
 ) {
     val context = LocalContext.current
     val hasUpNext = displayedQueueItems.any { item -> item.track.id != currentTrackId }
@@ -9320,6 +9324,7 @@ private fun QueueListSurface(
                         isCached = item.track.id in cachedTrackIds && item.track.id !in downloadedTrackIds,
                         downloadProgressPercent = trackProgressById[item.track.id],
                         immersiveEnabled = immersiveEnabled,
+                        frosted = frostedRows,
                         onClick = { onSelectTrack(item.queueIndex) },
                         trailingContent = if (onPlayNextTrack != null && onAddToQueueTrack != null) {
                             {
@@ -11382,6 +11387,9 @@ internal fun NavidromeExpandedPlayerSheet(
     var showLyricsMode by rememberSaveable { mutableStateOf(false) }
     var showOutputSheet by remember { mutableStateOf(false) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
+    var frostQueueSurfaces by rememberSaveable { mutableStateOf(false) }
+    val queueGlassTrial = com.stillshelf.app.BuildConfig.DEBUG && !immersiveEnabled &&
+        LocalAppThemeDefinition.current.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass
     val defaultDockHeightPx = remember(density) { with(density) { 224.dp.roundToPx() } }
     var rawDockHeightPx by remember { mutableIntStateOf(defaultDockHeightPx) }
     val dockHeightPx by animateIntAsState(rawDockHeightPx, animationSpec = tween(270), label = "dockHeight")
@@ -11604,7 +11612,21 @@ internal fun NavidromeExpandedPlayerSheet(
             .fillMaxHeight()
             .background(playerBackgroundColor)
     ) {
-        if (immersiveEnabled) {
+        if (queueGlassTrial && showQueue && !frostQueueSurfaces) {
+            if (liveFrostAvailable(!playerArtworkUrl.isNullOrBlank())) {
+                val strength = LocalResolvedAppTheme.current.frostStrength
+                val background = MaterialTheme.colorScheme.background
+                val treatment = resolveFrostedSurfaceColors(background, primaryTextColor, true, strength)
+                if (treatment.fill.alpha < 1f) {
+                    AsyncImage(
+                        model = rememberCoverImageModel(playerArtworkUrl),
+                        contentDescription = null, contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().blur(frostBlurRadius(strength))
+                    )
+                    Box(Modifier.fillMaxSize().background(treatment.fill))
+                }
+            }
+        } else if (immersiveEnabled) {
             AsyncImage(
                 model = rememberCoverImageModel(playerArtworkUrl, preferOriginalSize = true, crossfadeMs = 400),
                 contentDescription = null,
@@ -11877,24 +11899,17 @@ internal fun NavidromeExpandedPlayerSheet(
                 toolButtonContainerColor
             }
             val barBorderColor = toolButtonBorderColor
-            val seekButtonTint = if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onSurface
-            ThemedCardSurface(shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 10.dp)
-                    .onSizeChanged { transportBarHeightPx = it.height },
-                shape = barShape,
-                color = barBgColor.copy(alpha = 1f),
-                border = BorderStroke(1.dp, barBorderColor),
-                tonalElevation = 1.dp
-            ) {
+            val barModifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                .onSizeChanged { transportBarHeightPx = it.height }
+            val transportContent: @Composable (Color?) -> Unit = { glassInk ->
+                    val seekButtonTint = glassInk ?: if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onSurface
                     Column(modifier = Modifier.fillMaxWidth()) {
                         QueueProgressStrip(
                             progress = if (resolvedDurationMs > 0) {
                                 (sliderPosition / resolvedDurationMs.toFloat()).coerceIn(0f, 1f)
                             } else 0f,
-                            activeColor = progressActiveColor,
-                            trackColor = progressTrackColor,
+                            activeColor = glassInk ?: progressActiveColor,
+                            trackColor = glassInk?.copy(alpha = .30f) ?: progressTrackColor,
                             onProgressChange = { newProgress ->
                                 sliderPosition = resolvedDurationMs * newProgress.coerceIn(0f, 1f)
                             },
@@ -11969,9 +11984,18 @@ internal fun NavidromeExpandedPlayerSheet(
                         }
                     }
                 }
+            if (queueGlassTrial && frostQueueSurfaces) {
+                FrostedPlayerControls(playerArtworkUrl, barModifier, barShape) { transportContent(it) }
+            } else {
+                ThemedCardSurface(
+                    shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
+                    modifier = barModifier, shape = barShape, color = barBgColor.copy(alpha = 1f),
+                    border = BorderStroke(1.dp, barBorderColor), tonalElevation = 1.dp
+                ) { transportContent(null) }
+            }
         }
         val toolRow: @Composable () -> Unit = {
-            val frostedTools = !immersiveEnabled &&
+            val frostedTools = !immersiveEnabled && (!queueGlassTrial || !showQueue || frostQueueSurfaces) &&
                 LocalAppThemeDefinition.current.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -12204,13 +12228,7 @@ internal fun NavidromeExpandedPlayerSheet(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                ThemedCardSurface(shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    color = toolButtonContainerColor,
-                    border = BorderStroke(1.dp, toolButtonBorderColor),
-                    tonalElevation = 1.dp
-                ) {
+                val nowPlayingContent: @Composable (Color?) -> Unit = { glassInk ->
                 MiniNowPlayingBar(
                     track = track,
                     coverUrl = playerArtworkUrl,
@@ -12226,8 +12244,8 @@ internal fun NavidromeExpandedPlayerSheet(
                     isRadio = isRadio,
                     isDownloaded = isDownloaded,
                     immersiveEnabled = immersiveEnabled,
-                    primaryTextColor = primaryTextColor,
-                    secondaryTextColor = secondaryTextColor,
+                    primaryTextColor = glassInk ?: primaryTextColor,
+                    secondaryTextColor = glassInk ?: secondaryTextColor,
                     menuShellColor = menuShellColor,
                     onToggleFavorite = onToggleFavorite,
                     onAddToPlaylist = onAddToPlaylist,
@@ -12243,7 +12261,23 @@ internal fun NavidromeExpandedPlayerSheet(
                     coverModifier = coverSharedMod,
                     modifier = Modifier.fillMaxWidth()
                 )
-                } // Surface
+                }
+                if (queueGlassTrial && frostQueueSurfaces) {
+                    FrostedPlayerControls(playerArtworkUrl, shape = RoundedCornerShape(18.dp)) { nowPlayingContent(it) }
+                } else {
+                    ThemedCardSurface(
+                        shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
+                        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+                        color = toolButtonContainerColor, border = BorderStroke(1.dp, toolButtonBorderColor),
+                        tonalElevation = 1.dp
+                    ) { nowPlayingContent(null) }
+                }
+                if (queueGlassTrial) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(!frostQueueSurfaces, { frostQueueSurfaces = false }, { Text("Blur background") })
+                        FilterChip(frostQueueSurfaces, { frostQueueSurfaces = true }, { Text("Blur rows & controls") })
+                    }
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 QueueListSurface(
                     displayedQueueItems = displayedQueueItems,
@@ -12266,6 +12300,7 @@ internal fun NavidromeExpandedPlayerSheet(
                     onShowTrackDetails = { trackDetailsTarget = it },
                     queueCardColor = queueCardColor,
                     queueCardBorderColor = queueCardBorderColor,
+                    frostedRows = queueGlassTrial && frostQueueSurfaces,
                     primaryTextColor = primaryTextColor,
                     bottomContentPadding = with(density) { transportBarHeightPx.toDp() } + 16.dp,
                     modifier = Modifier
@@ -13542,6 +13577,7 @@ private fun PlayerQueueRow(
     isCached: Boolean = false,
     downloadProgressPercent: Int? = null,
     immersiveEnabled: Boolean = false,
+    frosted: Boolean = false,
     onClick: () -> Unit,
     trailingContent: (@Composable () -> Unit)? = null
 ) {
@@ -13567,10 +13603,11 @@ private fun PlayerQueueRow(
             semanticColor = isCurrent
         )
     }
+    val rowContent: @Composable (Color?) -> Unit = { glassInk ->
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(rowFrame)
+            .then(if (frosted) Modifier else rowFrame)
             .clickable(onClick = onClick)
             .drawWithCache {
                 val markerWidth = 3.dp.toPx()
@@ -13607,7 +13644,7 @@ private fun PlayerQueueRow(
                 Text(
                     text = track.title,
                     style = MaterialTheme.typography.titleSmall,
-                    color = primaryTextColor,
+                    color = glassInk ?: primaryTextColor,
                     fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -13615,7 +13652,7 @@ private fun PlayerQueueRow(
                 Text(
                     text = track.artistName,
                     style = MaterialTheme.typography.bodySmall,
-                    color = secondaryTextColor,
+                    color = glassInk ?: secondaryTextColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -13642,6 +13679,12 @@ private fun PlayerQueueRow(
                     trailingContent()
                 }
             }
+    }
+    }
+    if (frosted) {
+        FrostedPlayerControls(track.coverUrl, shape = appControlShape(RoundedCornerShape(14.dp))) { rowContent(it) }
+    } else {
+        rowContent(null)
     }
 }
 

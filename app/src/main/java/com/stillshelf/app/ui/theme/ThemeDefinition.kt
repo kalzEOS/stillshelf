@@ -56,8 +56,10 @@ object AppThemeRegistry {
         AppThemeDefinition(AppThemePreset.Classic, "Classic", AppSurfaceTreatment.Classic),
         AppThemeDefinition(AppThemePreset.Material, "Material", AppSurfaceTreatment.Tonal,
             wallpaperPaletteByDefault = true),
-        midnightTheme(), nordTheme(), warmVintageTheme()
+        midnightTheme(), nordTheme(), warmVintageTheme(), frostedGlassTheme()
     )
+
+    val selectableDefinitions = definitions.filterNot { it.preset == AppThemePreset.FrostedGlass }
 
     fun definition(preset: AppThemePreset): AppThemeDefinition = definitions.first { it.preset == preset }
 }

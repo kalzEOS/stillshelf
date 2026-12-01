@@ -6,6 +6,7 @@ import com.stillshelf.app.core.model.AppThemeColorSource
 import com.stillshelf.app.core.model.AppThemePreset
 import com.stillshelf.app.core.model.AppThemeSelection
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
@@ -14,6 +15,15 @@ class AppThemeResolutionTest {
     fun everyPresetHasExactlyOneDefinition() {
         assertEquals(AppThemePreset.entries.toSet(), AppThemeRegistry.definitions.map { it.preset }.toSet())
         assertEquals(AppThemePreset.entries.size, AppThemeRegistry.definitions.size)
+    }
+
+    @Test
+    fun frostedGlassStorageKeyResolvesAnOpaquePaletteBeforeThePickerExposesIt() {
+        val selection = AppThemeSelection.fromPreferences("frosted_glass", "theme", false)
+        assertEquals(AppThemePreset.FrostedGlass, selection.preset)
+        assertEquals(Color(0xFFE2EBF6), resolveAppThemeColors(selection, false).surface)
+        assertEquals(Color(0xFF1B2635), resolveAppThemeColors(selection, true).surface)
+        assertFalse(AppThemeRegistry.selectableDefinitions.any { it.preset == selection.preset })
     }
 
     @Test

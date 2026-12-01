@@ -1,12 +1,13 @@
 package com.stillshelf.app.core.model
 
-/** Stable storage IDs. Add presets here only when their complete definition is available. */
+/** Stable storage IDs for registered theme definitions. */
 enum class AppThemePreset(val key: String) {
     Classic("classic"),
     Material("material"),
     Midnight("midnight"),
     Nord("nord"),
-    WarmVintage("warm_vintage");
+    WarmVintage("warm_vintage"),
+    FrostedGlass("frosted_glass");
 
     companion object {
         fun fromKey(key: String?): AppThemePreset? = entries.firstOrNull { it.key == key }

@@ -81,7 +81,7 @@ fun ThemesStylesScreen(
                             BoxWithConstraints {
                                 val columns = if (maxWidth >= 280.dp && LocalDensity.current.fontScale < 1.4f) 2 else 1
                                 Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    AppThemeRegistry.definitions.chunked(columns).forEach { row ->
+                                    AppThemeRegistry.selectableDefinitions.chunked(columns).forEach { row ->
                                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                             row.forEach { definition ->
                                                 ThemePresetPreview(

@@ -48,9 +48,16 @@ fun ThemesStylesScreen(
         AppThemeMode.Dark -> true
     }
     val context = LocalContext.current
+    var showGlassPreview by remember { mutableStateOf(false) }
     val wallpaper = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else null
+    if (showGlassPreview) {
+        FrostedGlassPreview(
+            colors = resolveAppThemeColors(selection.copy(preset = AppThemePreset.FrostedGlass), dark, wallpaper),
+            onDismiss = { showGlassPreview = false }
+        )
+    }
     BackHandler(onBack = onBack)
     Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
         StandardTopScreen(
@@ -96,6 +103,12 @@ fun ThemesStylesScreen(
                                         }
                                     }
                                 }
+                            }
+                            OutlinedButton(
+                                onClick = { showGlassPreview = true },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Preview Frosted Glass")
                             }
                         }
                     }

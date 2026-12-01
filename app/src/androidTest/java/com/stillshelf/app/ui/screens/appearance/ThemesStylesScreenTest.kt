@@ -61,6 +61,30 @@ import org.junit.runner.RunWith
 class ThemesStylesScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun glassPreviewOpensAndClosesWithoutSelectingAPreset() {
+        val model = mockk<AppAppearanceViewModel>(relaxed = true)
+        every { model.uiState } returns MutableStateFlow(AppAppearanceUiState())
+        compose.setContent {
+            MaterialTheme {
+                HostedThemesScreen(BackendProvider.AUDIOBOOKSHELF, onBack = {}, viewModel = model)
+            }
+        }
+        scrollTo("Preview Frosted Glass").performClick()
+        compose.onNodeWithText("Frosted Glass preview").assertIsDisplayed()
+        compose.onNodeWithText("Now playing").assertIsDisplayed()
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val directory = File(context.getExternalFilesDir(null), "theme-review").apply { mkdirs() }
+            File(directory, "frosted-glass-preview.png").outputStream().use {
+                compose.onNode(isDialog()).captureToImage().asAndroidBitmap()
+                    .compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("Frosted Glass preview").assertDoesNotExist()
+        verify(exactly = 0) { model.setThemePreset(any(), any()) }
+    }
+
     @Test fun audiobookPlayerControlsStayReadableAcrossCustomBackdropsAndToolStyles() {
         val state = MutableStateFlow(AppAppearanceUiState())
         val model = mockk<AppAppearanceViewModel>(relaxed = true)

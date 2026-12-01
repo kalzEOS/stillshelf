@@ -29,14 +29,20 @@ import dev.chrisbanes.haze.hazeChild
 
 @Composable
 internal fun rememberMiniPlayerFrostSource(visible: Boolean): HazeState? {
+    if (!liveFrostAvailable(visible)) return null
+    return remember { HazeState() }
+}
+
+@Composable
+internal fun liveFrostAvailable(visible: Boolean): Boolean {
     if (!visible || LocalAppThemeDefinition.current.preset != AppThemePreset.FrostedGlass ||
         LocalResolvedAppTheme.current.opaqueFrost ||
         Build.VERSION.SDK_INT < 32 || !HazeDefaults.blurEnabled()
-    ) return null
+    ) return false
 
-    if (!LocalView.current.isHardwareAccelerated) return null
+    if (!LocalView.current.isHardwareAccelerated) return false
     val context = LocalContext.current
-    val powerManager = context.getSystemService(PowerManager::class.java) ?: return null
+    val powerManager = context.getSystemService(PowerManager::class.java) ?: return false
     val powerSave = remember(powerManager) { mutableStateOf(powerManager.isPowerSaveMode) }
     DisposableEffect(context, powerManager) {
         val receiver = object : BroadcastReceiver() {
@@ -51,8 +57,7 @@ internal fun rememberMiniPlayerFrostSource(visible: Boolean): HazeState? {
         powerSave.value = powerManager.isPowerSaveMode
         onDispose { context.unregisterReceiver(receiver) }
     }
-    if (powerSave.value) return null
-    return remember { HazeState() }
+    return !powerSave.value
 }
 
 @Composable

@@ -1,0 +1,49 @@
+package com.stillshelf.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import com.stillshelf.app.ui.common.rememberCoverImageModel
+import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
+import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
+import com.stillshelf.app.ui.theme.frostBlurRadius
+import com.stillshelf.app.ui.theme.frostRim
+import com.stillshelf.app.ui.theme.liveFrostAvailable
+import com.stillshelf.app.ui.theme.resolveFrostedSurfaceColors
+
+/** The player's cover supplies the backdrop only inside the control panel. */
+@Composable
+internal fun FrostedPlayerControls(artworkUrl: String?, content: @Composable (Color) -> Unit) {
+    val theme = LocalAppThemeDefinition.current
+    val shape = theme.geometry.playerPanel
+    val strength = LocalResolvedAppTheme.current.frostStrength
+    val colors = MaterialTheme.colorScheme
+    val blur = liveFrostAvailable(!artworkUrl.isNullOrBlank())
+    val treatment = remember(colors.surface, colors.onSurface, blur, strength) {
+        resolveFrostedSurfaceColors(colors.surface, colors.onSurface, blur, strength)
+    }
+    Box(
+        Modifier.fillMaxWidth().clip(shape).background(colors.background)
+            .frostRim(theme.cardBorderWidth, shape, colors.outline.copy(alpha = theme.cardBorderOpacity), treatment, strength)
+    ) {
+        if (treatment.fill.alpha < 1f) {
+            AsyncImage(
+                model = rememberCoverImageModel(artworkUrl),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize().blur(frostBlurRadius(strength))
+            )
+        }
+        Box(Modifier.matchParentSize().background(treatment.fill))
+        content(treatment.foreground)
+    }
+}

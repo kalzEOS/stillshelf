@@ -2,6 +2,8 @@
 
 package com.stillshelf.app.ui.screens.navidrome
 
+import com.stillshelf.app.ui.components.FrostedPlayerControls
+
 import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
 import com.stillshelf.app.ui.theme.frostedHomeSurface
 import com.stillshelf.app.ui.theme.frostRim
@@ -11684,7 +11686,7 @@ internal fun NavidromeExpandedPlayerSheet(
         val transportIconSize by animateDpAsState(targetValue = targetTransportIconSize, animationSpec = queueTransitionSpec, label = "navidromePlayerTransportIconSize")
         val skipButtonSize by animateDpAsState(targetValue = targetSkipButtonSize, animationSpec = queueTransitionSpec, label = "navidromePlayerSkipButtonSize")
         val skipIconSize by animateDpAsState(targetValue = targetSkipIconSize, animationSpec = queueTransitionSpec, label = "navidromePlayerSkipIconSize")
-        val progressSection: @Composable () -> Unit = {
+        val progressSection: @Composable (Color?) -> Unit = { glassInk ->
             val elapsedSeconds = (sliderPosition.roundToInt().coerceAtLeast(0) / 1000)
             val totalDurationSeconds = (resolvedDurationMs.coerceAtLeast(0) / 1000)
             val remainingSeconds = (totalDurationSeconds - elapsedSeconds).coerceAtLeast(0)
@@ -11698,8 +11700,8 @@ internal fun NavidromeExpandedPlayerSheet(
                     } else {
                         0f
                     },
-                    activeColor = progressActiveColor,
-                    trackColor = progressTrackColor,
+                    activeColor = glassInk ?: progressActiveColor,
+                    trackColor = glassInk?.copy(alpha = .30f) ?: progressTrackColor,
                     onProgressChange = { newProgress ->
                         sliderPosition = resolvedDurationMs * newProgress.coerceIn(0f, 1f)
                     },
@@ -11720,13 +11722,13 @@ internal fun NavidromeExpandedPlayerSheet(
                         text = formatDuration(elapsedSeconds),
                         modifier = Modifier.width(56.dp),
                         style = MaterialTheme.typography.bodySmall,
-                        color = secondaryTextColor
+                        color = glassInk ?: secondaryTextColor
                     )
                     Text(
                         text = formatTrackTechnicalDetails(track),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.labelSmall,
-                        color = secondaryTextColor,
+                        color = glassInk ?: secondaryTextColor,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -11735,14 +11737,14 @@ internal fun NavidromeExpandedPlayerSheet(
                         text = "-${formatDuration(remainingSeconds)}",
                         modifier = Modifier.width(56.dp),
                         style = MaterialTheme.typography.bodySmall,
-                        color = secondaryTextColor,
+                        color = glassInk ?: secondaryTextColor,
                         textAlign = TextAlign.End
                     )
                 }
             }
         }
-        val transportRow: @Composable () -> Unit = {
-            val seekButtonTint = if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onSurface
+        val transportRow: @Composable (Color?) -> Unit = { glassInk ->
+            val seekButtonTint = glassInk ?: if (immersiveEnabled) Color.White else MaterialTheme.colorScheme.onSurface
             val playPauseButton: @Composable () -> Unit = {
                 Surface(
                     modifier = Modifier.size(transportButtonSize),
@@ -12097,13 +12099,7 @@ internal fun NavidromeExpandedPlayerSheet(
             }
         }
         val playerControlPanel: @Composable (Dp) -> Unit = { innerSpacing ->
-            ThemedCardSurface(shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
-                color = toolButtonContainerColor,
-                border = BorderStroke(1.dp, toolButtonBorderColor),
-                tonalElevation = 1.dp
-            ) {
+            val panelContents: @Composable (Color?) -> Unit = { glassInk ->
                 Column(
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(innerSpacing)
@@ -12113,7 +12109,7 @@ internal fun NavidromeExpandedPlayerSheet(
                             text = track.title,
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            color = primaryTextColor,
+                            color = glassInk ?: primaryTextColor,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -12127,14 +12123,14 @@ internal fun NavidromeExpandedPlayerSheet(
                                 Text(
                                     text = track.artistName,
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = secondaryTextColor,
+                                    color = glassInk ?: secondaryTextColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = track.albumName,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = secondaryTextColor,
+                                    color = glassInk ?: secondaryTextColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -12150,15 +12146,25 @@ internal fun NavidromeExpandedPlayerSheet(
                                 Icon(
                                     imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                                     contentDescription = if (isFavorite) "Remove Favorite" else "Favorite",
-                                    tint = if (isFavorite) Color(0xFFE53935) else primaryTextColor
+                                    tint = if (isFavorite) Color(0xFFE53935) else glassInk ?: primaryTextColor
                                 )
                             }
                             playerOptionsMenu()
                         }
                     }
-                    progressSection()
-                    transportRow()
+                    progressSection(glassInk)
+                    transportRow(glassInk)
                 }
+            }
+            if (LocalAppThemeDefinition.current.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass) {
+                FrostedPlayerControls(playerArtworkUrl, panelContents)
+            } else {
+                ThemedCardSurface(
+                    shapeRole = AppPanelShape.Player, semanticBorder = immersiveEnabled,
+                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
+                    color = toolButtonContainerColor, border = BorderStroke(1.dp, toolButtonBorderColor),
+                    tonalElevation = 1.dp
+                ) { panelContents(null) }
             }
         }
         val coverClosedContent: @Composable (SharedTransitionScope, AnimatedContentScope, Dp) -> Unit = { sharedScope, animScope, innerSpacing ->

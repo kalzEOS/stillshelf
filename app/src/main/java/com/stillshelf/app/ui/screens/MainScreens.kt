@@ -1,5 +1,7 @@
 package com.stillshelf.app.ui.screens
 
+import com.stillshelf.app.ui.components.FrostedPlayerControls
+
 import com.stillshelf.app.ui.theme.ThemedListDivider
 import com.stillshelf.app.ui.theme.themedListItemSpacing
 import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
@@ -8494,74 +8496,83 @@ fun PlayerScreen(
                 .heightIn(min = controlsAreaMinHeight),
             contentAlignment = Alignment.Center
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = controlsRowPadding),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Seek15Button(
-                    forward = false,
-                    seconds = controlPrefs.skipBackwardSeconds,
-                    tint = seekControlTint,
-                    isImmersive = immersiveEnabled,
-                    onClick = viewModel::onRewindClick
-                )
-                Box(
+            val transportControls: @Composable (Color) -> Unit = { transportInk ->
+                Row(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(appControlShape(CircleShape))
-                        .background(mainPlayButtonContainer)
-                        .then(themedCardBorder(BorderStroke(1.dp, mainPlayButtonBorderColor), immersiveEnabled)?.let {
-                            Modifier.border(it, appControlShape(CircleShape))
-                        } ?: Modifier)
-                        .clickable(
-                            enabled = !playbackUiState.isLoading,
-                            onClick = viewModel::onPlayPauseClick
-                        ),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(horizontal = controlsRowPadding),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    val mainPlayButtonIcon = if (playbackUiState.isPlaying) {
-                        Icons.Outlined.Pause
-                    } else {
-                        if (immersiveEnabled || isMaterialNonImmersive) {
-                            Icons.Filled.PlayArrow
+                    Seek15Button(
+                        forward = false,
+                        seconds = controlPrefs.skipBackwardSeconds,
+                        tint = transportInk,
+                        isImmersive = immersiveEnabled,
+                        onClick = viewModel::onRewindClick
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(appControlShape(CircleShape))
+                            .background(mainPlayButtonContainer)
+                            .then(themedCardBorder(BorderStroke(1.dp, mainPlayButtonBorderColor), immersiveEnabled)?.let {
+                                Modifier.border(it, appControlShape(CircleShape))
+                            } ?: Modifier)
+                            .clickable(
+                                enabled = !playbackUiState.isLoading,
+                                onClick = viewModel::onPlayPauseClick
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val mainPlayButtonIcon = if (playbackUiState.isPlaying) {
+                            Icons.Outlined.Pause
                         } else {
-                            Icons.Outlined.PlayArrow
+                            if (immersiveEnabled || isMaterialNonImmersive) {
+                                Icons.Filled.PlayArrow
+                            } else {
+                                Icons.Outlined.PlayArrow
+                            }
+                        }
+                        val mainPlayIconTint = if (!playbackUiState.isPlaying && isMaterialNonImmersive) {
+                            readableForeground(progressActiveColor, mainPlayBackdrop)
+                        } else {
+                            mainPlayButtonIconTint
+                        }
+                        if (playbackUiState.isLoading) {
+                            PlaybackLoadingIndicator(
+                                modifier = Modifier.size(width = 36.dp, height = 36.dp),
+                                baseTint = if (mainPlayButtonContainer.luminance() > 0.5f) {
+                                    Color.Black.copy(alpha = 0.24f)
+                                } else {
+                                    Color.White.copy(alpha = 0.28f)
+                                },
+                                sweepTint = mainPlayButtonIconTint
+                            )
+                        } else {
+                            Icon(
+                                imageVector = mainPlayButtonIcon,
+                                contentDescription = if (playbackUiState.isPlaying) "Pause" else "Play",
+                                tint = mainPlayIconTint,
+                                modifier = Modifier.size(36.dp)
+                            )
                         }
                     }
-                    val mainPlayIconTint = if (!playbackUiState.isPlaying && isMaterialNonImmersive) {
-                        readableForeground(progressActiveColor, mainPlayBackdrop)
-                    } else {
-                        mainPlayButtonIconTint
-                    }
-                    if (playbackUiState.isLoading) {
-                        PlaybackLoadingIndicator(
-                            modifier = Modifier.size(width = 36.dp, height = 36.dp),
-                            baseTint = if (mainPlayButtonContainer.luminance() > 0.5f) {
-                                Color.Black.copy(alpha = 0.24f)
-                            } else {
-                                Color.White.copy(alpha = 0.28f)
-                            },
-                            sweepTint = mainPlayButtonIconTint
-                        )
-                    } else {
-                        Icon(
-                            imageVector = mainPlayButtonIcon,
-                            contentDescription = if (playbackUiState.isPlaying) "Pause" else "Play",
-                            tint = mainPlayIconTint,
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
+                    Seek15Button(
+                        forward = true,
+                        seconds = controlPrefs.skipForwardSeconds,
+                        tint = transportInk,
+                        isImmersive = immersiveEnabled,
+                        onClick = viewModel::onForwardClick
+                    )
                 }
-                Seek15Button(
-                    forward = true,
-                    seconds = controlPrefs.skipForwardSeconds,
-                    tint = seekControlTint,
-                    isImmersive = immersiveEnabled,
-                    onClick = viewModel::onForwardClick
-                )
+            }
+            if (com.stillshelf.app.ui.theme.LocalAppThemeDefinition.current.preset ==
+                com.stillshelf.app.core.model.AppThemePreset.FrostedGlass
+            ) {
+                FrostedPlayerControls(book?.coverUrl, transportControls)
+            } else {
+                transportControls(seekControlTint)
             }
         }
         Column(

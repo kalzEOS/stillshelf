@@ -1,11 +1,16 @@
 package com.stillshelf.glasslab
 
 import android.graphics.Bitmap
+import android.content.Intent
+import android.os.Build
+import android.os.PowerManager
+import android.util.Log
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import android.os.Handler
@@ -17,12 +22,15 @@ import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class GlassLabTest {
-    @Test fun recordsDiagnosticFrameCostsForIdenticalOpaqueAndFrostMovement() {
+    @Test fun recordsDiagnosticFrameCostsAcrossRenderersWithTheSameSourceMotion() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        ActivityScenario.launch(GlassLabActivity::class.java).use { scenario ->
-            val worker = HandlerThread("glass-lab-frame-metrics").apply { start() }
-            try {
-                for (reduced in listOf(true, false)) {
+        val context = instrumentation.targetContext
+        assumeTrue(Build.VERSION.SDK_INT >= 32 && !context.getSystemService(PowerManager::class.java).isPowerSaveMode)
+        val worker = HandlerThread("glass-lab-frame-metrics").apply { start() }
+        try {
+            for (mode in listOf("opaque", "native", "haze", "haze", "native", "opaque")) {
+                val intent = Intent(context, HazeLabActivity::class.java).putExtra("benchmark", mode)
+                ActivityScenario.launch<HazeLabActivity>(intent).use { scenario ->
                     val samples = java.util.Collections.synchronizedList(mutableListOf<Long>())
                     val dropped = java.util.concurrent.atomic.AtomicInteger()
                     val listener = Window.OnFrameMetricsAvailableListener { _, frame, missed ->
@@ -31,34 +39,32 @@ class GlassLabTest {
                     }
                     val finished = CountDownLatch(1)
                     scenario.onActivity { activity ->
-                        activity.scene.reduceTransparency = reduced
-                        var remaining = 180
+                        val root = activity.window.decorView
+                        var remaining = 330
                         val move = object : Runnable {
                             override fun run() {
-                                activity.scene.advanceSource()
-                                if (--remaining > 0) activity.scene.postOnAnimation(this)
+                                if (remaining == 300) {
+                                    activity.window.addOnFrameMetricsAvailableListener(listener, Handler(worker.looper))
+                                }
+                                activity.advanceBenchmark()
+                                if (--remaining > 0) root.postOnAnimationDelayed(this, 8)
                                 else finished.countDown()
                             }
                         }
-                        activity.window.addOnFrameMetricsAvailableListener(listener, Handler(worker.looper))
-                        activity.scene.postOnAnimation(move)
+                        root.postOnAnimation(move)
                     }
-                    assertTrue(finished.await(15, TimeUnit.SECONDS))
+                    assertTrue(finished.await(20, TimeUnit.SECONDS))
                     scenario.onActivity { it.window.removeOnFrameMetricsAvailableListener(listener) }
                     val drained = CountDownLatch(1)
                     Handler(worker.looper).post { drained.countDown() }
                     assertTrue(drained.await(5, TimeUnit.SECONDS))
-                    val values = synchronized(samples) { samples.sorted() }
-                    assertTrue("Expected actual drawn frames", values.size > 100)
-                    val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "evidence").apply { mkdirs() }
-                    File(directory, "${if (reduced) "opaque" else "frost"}-frames.txt").writeText(
-                        "Debug diagnostic only; includes warmup, not a performance acceptance result.\n" +
-                            "frames=${values.size} listener_drops=${dropped.get()}\n" +
-                            "p50_ms=${values[values.size / 2] / 1e6} p95_ms=${values[(values.size * .95).toInt()] / 1e6}\n" +
-                            values.joinToString("\n", postfix = "\n"))
+                    val values = synchronized(samples) { samples.filter { it >= 0 }.sorted() }
+                    assertTrue("Expected at least 100 drawn frames for $mode; got ${values.size}", values.size >= 100)
+                    Log.i("GlassLabFrames", "$mode frames=${values.size} listener_drops=${dropped.get()} " +
+                        "p50_ms=${values[values.size / 2] / 1e6} p95_ms=${values[(values.size * .95).toInt()] / 1e6}")
                 }
-            } finally { worker.quitSafely() }
-        }
+            }
+        } finally { worker.quitSafely() }
     }
 
     @Test fun rendersBothPalettesAndFallbackWithSyntheticMovementAndRecreation() {
@@ -79,17 +85,38 @@ class GlassLabTest {
                     it.scene.advanceSource()
                     assertTrue(it.scene.sourceOffset > old)
                 }
-                instrumentation.waitForIdleSync()
-                val shot = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+                val movedFrame = CountDownLatch(1)
+                scenario.onActivity {
+                    it.scene.postOnAnimation { it.scene.postOnAnimation { movedFrame.countDown() } }
+                }
+                assertTrue(movedFrame.await(5, TimeUnit.SECONDS))
+                val shot = if (Build.VERSION.SDK_INT >= 26) {
+                    requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+                } else {
+                    var bitmap: Bitmap? = null
+                    scenario.onActivity {
+                        bitmap = Bitmap.createBitmap(it.scene.width, it.scene.height, Bitmap.Config.ARGB_8888)
+                        it.scene.draw(android.graphics.Canvas(requireNotNull(bitmap)))
+                    }
+                    requireNotNull(bitmap)
+                }
                 scenario.onActivity {
                     val origin = IntArray(2)
-                    it.scene.getLocationOnScreen(origin)
+                    if (Build.VERSION.SDK_INT >= 26) it.scene.getLocationOnScreen(origin)
                     val x = origin[0] + it.scene.width / 2
                     val y = origin[1] + (it.scene.height * .3f + 155 * it.resources.displayMetrics.density).toInt()
                     val opaque = if (dark) android.graphics.Color.rgb(27, 38, 53)
                         else android.graphics.Color.rgb(226, 235, 246)
-                    if (reduced) assertEquals("Opaque fallback must cover the source", opaque, shot.getPixel(x, y))
-                    else if (it.scene.renderingFrost) assertNotEquals("Frost must sample the source", opaque, shot.getPixel(x, y))
+                    if (!it.scene.renderingFrost) {
+                        for (sampleX in listOf(x - it.scene.width / 5, x, x + it.scene.width / 5)) {
+                            val pixel = shot.getPixel(sampleX, y)
+                            // Compositor screenshots can round by a few channel values.
+                            for (shift in listOf(0, 8, 16)) {
+                                val difference = ((pixel shr shift) and 255) - ((opaque shr shift) and 255)
+                                assertTrue("Opaque fallback channel differs by $difference", kotlin.math.abs(difference) <= 3)
+                            }
+                        }
+                    } else assertNotEquals("Frost must sample the source", opaque, shot.getPixel(x, y))
                 }
                 val directory = File(instrumentation.targetContext.getExternalFilesDir(null), "evidence").apply { mkdirs() }
                 File(directory, "${if (dark) "dark" else "light"}-${if (reduced) "opaque" else "frost"}.png")

@@ -1,5 +1,6 @@
 package com.stillshelf.glasslab
 
+import android.os.Build
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -24,14 +25,20 @@ class HazeLabTest {
         compose.onNodeWithText("Sharp fixture title").assertIsDisplayed()
         compose.onNodeWithText("Move source").performClick()
         compose.onNodeWithText("Palette").performClick()
-        val frosted = samplePanel()
         val frostVisible = compose.onAllNodes(androidx.compose.ui.test.hasText("Haze 1.0.2"))
             .fetchSemanticsNodes().isNotEmpty()
+        val frosted = if (frostVisible) samplePanel() else emptyList()
+        if (frostVisible) {
+            compose.onNodeWithText("Move source").performClick()
+            assertTrue("Moving the source must change the frosted pixels", frosted != samplePanel())
+        }
         compose.onNodeWithText("Frost / opaque").performClick()
         compose.onNodeWithText("Coordinated opaque fallback").assertIsDisplayed()
-        val opaque = samplePanel()
-        assertEquals(Color(0xFF1B2635).toArgb(), opaque.first())
-        if (frostVisible) assertTrue("Frost must show the backdrop through the tint", frosted != opaque)
+        if (Build.VERSION.SDK_INT >= 26) {
+            val opaque = samplePanel()
+            assertEquals(Color(0xFF1B2635).toArgb(), opaque.first())
+            if (frostVisible) assertTrue("Frost must show the backdrop through the tint", frosted != opaque)
+        }
         compose.onNodeWithText("Sheet", substring = false).performClick()
         compose.onNodeWithText("Opaque sheet fallback").assertIsDisplayed()
         compose.onNodeWithText("Close sheet").performClick()

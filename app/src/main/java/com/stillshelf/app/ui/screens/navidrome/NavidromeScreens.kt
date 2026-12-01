@@ -3,6 +3,7 @@
 package com.stillshelf.app.ui.screens.navidrome
 
 import com.stillshelf.app.ui.components.FrostedPlayerControls
+import com.stillshelf.app.ui.components.LocalPlayerPopupArtwork
 import com.stillshelf.app.ui.theme.liveFrostAvailable
 import com.stillshelf.app.ui.theme.frostBlurRadius
 
@@ -182,7 +183,9 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material3.Button
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import com.stillshelf.app.ui.theme.ThemedCard as Card
 import androidx.compose.material3.CardDefaults
@@ -9284,7 +9287,11 @@ private fun QueueListSurface(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = primaryTextColor,
-            modifier = Modifier.padding(horizontal = 6.dp)
+            modifier = Modifier.then(
+                if (sharedBackdrop != null) Modifier.clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.background)
+                else Modifier
+            ).padding(horizontal = 6.dp)
         )
         if (!hasUpNext) {
             Box(
@@ -9294,6 +9301,8 @@ private fun QueueListSurface(
                 contentAlignment = Alignment.Center
             ) {
                 Column(
+                    modifier = if (sharedBackdrop != null) Modifier.clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.background).padding(16.dp) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -11613,6 +11622,10 @@ internal fun NavidromeExpandedPlayerSheet(
     }
     val queueBackdrop = rememberMiniPlayerFrostSource(queueGlassEnabled && showQueue && frostQueueSurfaces &&
         !playerArtworkUrl.isNullOrBlank())
+    val popupArtwork = playerArtworkUrl.takeIf {
+        queueGlassEnabled && (!showQueue || frostQueueSurfaces)
+    }
+    CompositionLocalProvider(LocalPlayerPopupArtwork provides popupArtwork) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -11627,7 +11640,10 @@ internal fun NavidromeExpandedPlayerSheet(
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            Box(Modifier.fillMaxSize().background(playerBackgroundColor))
+            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(statusBarTopInset)
+                .background(playerBackgroundColor))
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(navigationBottomInset)
+                .background(playerBackgroundColor))
         } else if (queueGlassEnabled && showQueue && !frostQueueSurfaces) {
             if (liveFrostAvailable(!playerArtworkUrl.isNullOrBlank())) {
                 val strength = LocalResolvedAppTheme.current.frostStrength
@@ -12293,9 +12309,14 @@ internal fun NavidromeExpandedPlayerSheet(
                     ) { nowPlayingContent(null) }
                 }
                 if (queueGlassEnabled) {
+                    val comparisonColors = if (queueBackdrop != null) FilterChipDefaults.filterChipColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ) else FilterChipDefaults.filterChipColors()
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(!frostQueueSurfaces, { onFrostQueueSurfacesChange(false) }, { Text("Blur background") })
-                        FilterChip(frostQueueSurfaces, { onFrostQueueSurfacesChange(true) }, { Text("Blur rows & controls") })
+                        FilterChip(!frostQueueSurfaces, { onFrostQueueSurfacesChange(false) }, { Text("Blur background") },
+                            colors = comparisonColors)
+                        FilterChip(frostQueueSurfaces, { onFrostQueueSurfacesChange(true) }, { Text("Blur rows & controls") },
+                            colors = comparisonColors)
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
@@ -12453,21 +12474,39 @@ internal fun NavidromeExpandedPlayerSheet(
             onDismiss = { trackDetailsTarget = null }
         )
     }
+    }
     if (showOutputSheet) {
+        val frostedOutput = !popupArtwork.isNullOrBlank() && liveFrostAvailable(true)
+        val colors = MaterialTheme.colorScheme
         ModalBottomSheet(
             onDismissRequest = { showOutputSheet = false },
             sheetState = outputSheetState,
             dragHandle = null,
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+            containerColor = when {
+                frostedOutput -> Color.Transparent
+                queueGlassEnabled -> colors.surface
+                else -> colors.surface.copy(alpha = 0.94f)
+            }
         ) {
-            NavidromePlayerOutputSheet(
+            val outputContent: @Composable () -> Unit = { NavidromePlayerOutputSheet(
                 outputDevices = state.outputDevices,
                 selectedOutputDeviceId = state.selectedOutputDeviceId,
                 onSelectOutput = { deviceId ->
                     onSelectAudioOutput(deviceId)
                     showOutputSheet = false
                 }
-            )
+            ) }
+            if (frostedOutput) {
+                FrostedPlayerControls(
+                    popupArtwork, shape = com.stillshelf.app.ui.theme.appSheetShape(BottomSheetDefaults.ExpandedShape)
+                ) { ink ->
+                    MaterialTheme(colorScheme = colors.copy(onSurface = ink, onSurfaceVariant = ink)) {
+                        CompositionLocalProvider(LocalContentColor provides ink) { outputContent() }
+                    }
+                }
+            } else {
+                outputContent()
+            }
         }
     }
     if (showTrackDetails) {

@@ -5,6 +5,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +19,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MenuItemColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -33,6 +36,8 @@ import androidx.compose.ui.window.PopupProperties
 import com.stillshelf.app.ui.theme.LocalMaterialDesignEnabled
 import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
 import com.stillshelf.app.ui.theme.themedCardBorder
+
+internal val LocalPlayerPopupArtwork = staticCompositionLocalOf<String?> { null }
 
 @Composable
 fun AppDropdownMenu(
@@ -71,6 +76,9 @@ fun AppDropdownMenu(
         )
     }
     val border = themedCardBorder(legacyBorder, semantic = borderOverride != null)
+    val popupArtwork = LocalPlayerPopupArtwork.current
+    val useFrost = !preferBelowField && expanded && !popupArtwork.isNullOrBlank() &&
+        com.stillshelf.app.ui.theme.liveFrostAvailable(true)
 
     if (preferBelowField) {
         if (expanded) {
@@ -94,12 +102,21 @@ fun AppDropdownMenu(
         offset = offset,
         properties = properties,
         shape = shape,
-        containerColor = containerColor,
-        tonalElevation = tonalElevation,
+        containerColor = if (useFrost) Color.Transparent else containerColor,
+        tonalElevation = if (useFrost) 0.dp else tonalElevation,
         shadowElevation = shadowElevation,
-        border = border,
-        content = content
-    )
+        border = if (useFrost) null else border
+    ) {
+        if (useFrost) {
+            FrostedPlayerControls(popupArtwork, Modifier.width(IntrinsicSize.Max), shape) { ink ->
+                MaterialTheme(colorScheme = colorScheme.copy(onSurface = ink, onSurfaceVariant = ink)) {
+                    Column(content = content)
+                }
+            }
+        } else {
+            content()
+        }
+    }
 }
 
 /** Field menus prefer the space immediately below their anchor, with a small safe screen margin. */

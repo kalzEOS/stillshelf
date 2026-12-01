@@ -61,9 +61,11 @@ android {
         debug {
             enableUnitTestCoverage = true
             if (providers.gradleProperty("glassPresetPreview").orNull == "true") {
-                applicationIdSuffix = ".glasspreview"
+                if (providers.gradleProperty("glassInPlace").orNull != "true") {
+                    applicationIdSuffix = ".glasspreview"
+                    manifestPlaceholders["stillShelfLauncherLabel"] = "StillShelf Glass Test"
+                }
                 buildConfigField("boolean", "SHOW_FROSTED_GLASS_PRESET", "true")
-                manifestPlaceholders["stillShelfLauncherLabel"] = "StillShelf Glass Test"
             }
         }
         release {

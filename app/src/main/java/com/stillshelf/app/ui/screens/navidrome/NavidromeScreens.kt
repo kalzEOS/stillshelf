@@ -842,7 +842,7 @@ fun NavidromeAppRoute(
                 onToggleDownload = { track -> downloadsViewModel.toggleTrackDownload(track) },
                 immersiveEnabled = appearanceUiState.navidromeImmersivePlayerEnabled,
                 frostQueueSurfaces = appearanceUiState.navidromeThemeSelection.frostQueueSurfaces,
-                onFrostQueueSurfacesChange = appearanceViewModel::setNavidromeFrostQueueSurfaces,
+                onFrostQueueSurfacesChange = { appearanceViewModel.setFrostListSurfaces(BackendProvider.NAVIDROME, it) },
                 keepScreenOnForLyrics = appearanceUiState.navidromeKeepScreenOnForLyrics,
                 materialDesignEnabled = appearanceUiState.navidromeMaterialDesignEnabled,
                 lyricsUiState = lyricsUiState,

@@ -1,6 +1,21 @@
 package com.stillshelf.app.ui.screens
 
 import com.stillshelf.app.ui.components.FrostedPlayerControls
+import com.stillshelf.app.ui.components.FrostedPlayerToolSheet
+import com.stillshelf.app.ui.components.FrostedPlayerAlertDialog
+import com.stillshelf.app.ui.theme.frostBlurRadius
+import com.stillshelf.app.ui.theme.frostRim
+import com.stillshelf.app.ui.theme.liveFrostAvailable
+import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
+import com.stillshelf.app.ui.theme.miniPlayerFrost
+import com.stillshelf.app.ui.theme.rememberMiniPlayerFrostSource
+import com.stillshelf.app.ui.theme.resolveFrostedSurfaceColors
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.HazeState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.LocalContentColor
 
 import com.stillshelf.app.ui.theme.ThemedListDivider
 import com.stillshelf.app.ui.theme.themedListItemSpacing
@@ -7857,6 +7872,9 @@ fun PlayerScreen(
         activeChapterTitle
     )
     val immersiveEnabled = appearanceUiState.immersivePlayerEnabled && !book?.coverUrl.isNullOrBlank()
+    val frostedStandardPlayer = !immersiveEnabled &&
+        LocalAppThemeDefinition.current.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass
+    val toolPopupArtwork = book?.coverUrl.takeIf { frostedStandardPlayer }
     val dismissPlayer: () -> Unit = {
         viewModel.onDismissPlayer()
         onBackClick?.invoke()
@@ -7965,6 +7983,9 @@ fun PlayerScreen(
     val immersiveDockBorderColor = bottomToolsBorderColor.copy(alpha = 0.4f)
     val useFloatingChipsTools = bottomToolsStyle == PlayerBottomToolsStyle.FloatingChips
     val useSlimStripTools = bottomToolsStyle == PlayerBottomToolsStyle.SlimStrip
+    val frostedBottomToolsEnabled = frostedStandardPlayer && (useFloatingChipsTools || useSlimStripTools)
+    val frostedButtonTools = frostedStandardPlayer && useFloatingChipsTools
+    val frostedDockTools = frostedStandardPlayer && useSlimStripTools
     val menuLikeContainerColor = if (appearanceUiState.materialDesignEnabled) {
         MaterialTheme.colorScheme.surfaceContainer
     } else {
@@ -8287,7 +8308,7 @@ fun PlayerScreen(
 
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
+            contentAlignment = if (frostedStandardPlayer) Alignment.TopCenter else Alignment.Center
         ) {
             val coverWidth = minOf(coverTargetWidth, maxWidth)
             val coverHeight = coverWidth * (320f / 332f)
@@ -8567,10 +8588,8 @@ fun PlayerScreen(
                     )
                 }
             }
-            if (!immersiveEnabled && com.stillshelf.app.ui.theme.LocalAppThemeDefinition.current.preset ==
-                com.stillshelf.app.core.model.AppThemePreset.FrostedGlass
-            ) {
-                FrostedPlayerControls(book?.coverUrl, content = transportControls)
+            if (frostedBottomToolsEnabled) {
+                FrostedPlayerControls(book?.coverUrl, Modifier.padding(top = 12.dp), content = transportControls)
             } else {
                 transportControls(seekControlTint)
             }
@@ -8578,17 +8597,15 @@ fun PlayerScreen(
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = bottomToolsTopPadding, bottom = bottomToolsBottomPadding),
-                shape = RoundedCornerShape(18.dp),
-                shapeRole = AppPanelShape.Player,
-                applyPresetFrame = useSlimStripTools,
-                colors = CardDefaults.cardColors(containerColor = toolsOuterContainerColor),
-                semanticBorder = immersiveEnabled,
-                border = BorderStroke(1.dp, toolsOuterBorderColor)
-            ) {
+            val toolsModifier = Modifier.fillMaxWidth()
+                .padding(top = bottomToolsTopPadding, bottom = bottomToolsBottomPadding)
+            val drawGlassTools = frostedBottomToolsEnabled
+            val toolsContent: @Composable (Color?) -> Unit = { glassInk ->
+                val bottomToolsPrimaryColor = glassInk ?: bottomToolsPrimaryColor
+                val bottomToolsSecondaryColor = glassInk ?: bottomToolsSecondaryColor
+                val toolsItemContainerColor = if (glassInk != null && useFloatingChipsTools) {
+                    Color.Transparent
+                } else toolsItemContainerColor
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -8596,104 +8613,121 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(toolsRowSpacing)
                 ) {
+                    PlayerToolGlassSurface(frostedButtonTools, book?.coverUrl, Modifier.weight(1f)) { toolInk ->
                     PlayerBottomToolItem(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         itemHeight = toolsItemHeight,
                         label = "Speed",
                         imageVector = Icons.Outlined.Tune,
                         topText = speedToolValue,
-                        primaryColor = bottomToolsPrimaryColor,
-                        secondaryColor = bottomToolsSecondaryColor,
-                        containerColor = toolsItemContainerColor,
-                        containerBorderColor = toolsItemBorderColor,
-                        applyPresetFrame = useFloatingChipsTools,
+                        primaryColor = toolInk ?: bottomToolsPrimaryColor,
+                        secondaryColor = toolInk ?: bottomToolsSecondaryColor,
+                        containerColor = if (toolInk != null) Color.Transparent else toolsItemContainerColor,
+                        containerBorderColor = if (toolInk != null) Color.Transparent else toolsItemBorderColor,
+                        applyPresetFrame = toolInk == null && useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
+                        preserveInkOpacity = glassInk != null || toolInk != null,
                         isHighlighted = speedToolHighlighted,
                         onClick = {
                             showSpeedSheet = true
                         }
                     )
+                    }
+                    PlayerToolGlassSurface(frostedButtonTools, book?.coverUrl, Modifier.weight(1f)) { toolInk ->
                     PlayerBottomToolItem(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         itemHeight = toolsItemHeight,
                         label = "Timer",
                         imageVector = Icons.Outlined.Timer,
                         valueText = timerToolValue,
-                        primaryColor = bottomToolsPrimaryColor,
-                        secondaryColor = bottomToolsSecondaryColor,
-                        containerColor = toolsItemContainerColor,
-                        containerBorderColor = toolsItemBorderColor,
-                        applyPresetFrame = useFloatingChipsTools,
+                        primaryColor = toolInk ?: bottomToolsPrimaryColor,
+                        secondaryColor = toolInk ?: bottomToolsSecondaryColor,
+                        containerColor = if (toolInk != null) Color.Transparent else toolsItemContainerColor,
+                        containerBorderColor = if (toolInk != null) Color.Transparent else toolsItemBorderColor,
+                        applyPresetFrame = toolInk == null && useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
+                        preserveInkOpacity = glassInk != null || toolInk != null,
                         isHighlighted = timerLabel != null,
                         onClick = {
                             timerSheetSessionKey += 1
                             showTimerSheet = true
                         }
                     )
+                    }
+                    PlayerToolGlassSurface(frostedButtonTools, book?.coverUrl, Modifier.weight(1f)) { toolInk ->
                     PlayerBottomToolItem(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         itemHeight = toolsItemHeight,
                         label = "Output",
                         imageVector = outputIcon,
                         valueText = outputLabel,
-                        primaryColor = bottomToolsPrimaryColor,
-                        secondaryColor = bottomToolsSecondaryColor,
-                        containerColor = toolsItemContainerColor,
-                        containerBorderColor = toolsItemBorderColor,
-                        applyPresetFrame = useFloatingChipsTools,
+                        primaryColor = toolInk ?: bottomToolsPrimaryColor,
+                        secondaryColor = toolInk ?: bottomToolsSecondaryColor,
+                        containerColor = if (toolInk != null) Color.Transparent else toolsItemContainerColor,
+                        containerBorderColor = if (toolInk != null) Color.Transparent else toolsItemBorderColor,
+                        applyPresetFrame = toolInk == null && useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
+                        preserveInkOpacity = glassInk != null || toolInk != null,
                         onClick = {
                             viewModel.refreshAudioOutputs()
                             showOutputSheet = true
                         }
                     )
+                    }
+                    PlayerToolGlassSurface(frostedButtonTools, book?.coverUrl, Modifier.weight(1f)) { toolInk ->
                     PlayerBottomToolItem(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         itemHeight = toolsItemHeight,
                         label = "Download",
                         imageVector = Icons.Outlined.Download,
                         valueText = downloadToolText,
-                        primaryColor = bottomToolsPrimaryColor,
-                        secondaryColor = bottomToolsSecondaryColor,
-                        containerColor = toolsItemContainerColor,
-                        containerBorderColor = toolsItemBorderColor,
-                        applyPresetFrame = useFloatingChipsTools,
+                        primaryColor = toolInk ?: bottomToolsPrimaryColor,
+                        secondaryColor = toolInk ?: bottomToolsSecondaryColor,
+                        containerColor = if (toolInk != null) Color.Transparent else toolsItemContainerColor,
+                        containerBorderColor = if (toolInk != null) Color.Transparent else toolsItemBorderColor,
+                        applyPresetFrame = toolInk == null && useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
+                        preserveInkOpacity = glassInk != null || toolInk != null,
                         isHighlighted = isBookDownloaded || hasActivePlayerDownload,
                         onClick = com.stillshelf.app.ui.components.rememberConfirmedAction(
                             ActionConfirmation.RemoveDownload.takeIf { isBookDownloaded || hasActivePlayerDownload },
                             targetKey = bookId,
+                            frostArtworkUrl = toolPopupArtwork,
                             onConfirmed = { viewModel.toggleDownload() }
                         )
                     )
+                    }
                     Box(modifier = Modifier.weight(1f)) {
+                        PlayerToolGlassSurface(frostedButtonTools, book?.coverUrl, Modifier.fillMaxWidth()) { toolInk ->
                         PlayerBottomToolItem(
                             modifier = Modifier.fillMaxWidth(),
                             itemHeight = toolsItemHeight,
                             label = "More",
                             imageVector = Icons.Outlined.MoreHoriz,
-                            primaryColor = bottomToolsPrimaryColor,
-                            secondaryColor = bottomToolsSecondaryColor,
-                            containerColor = toolsItemContainerColor,
-                            containerBorderColor = toolsItemBorderColor,
-                            applyPresetFrame = useFloatingChipsTools,
+                            primaryColor = toolInk ?: bottomToolsPrimaryColor,
+                            secondaryColor = toolInk ?: bottomToolsSecondaryColor,
+                            containerColor = if (toolInk != null) Color.Transparent else toolsItemContainerColor,
+                            containerBorderColor = if (toolInk != null) Color.Transparent else toolsItemBorderColor,
+                            applyPresetFrame = toolInk == null && useFloatingChipsTools,
                             isImmersive = immersiveEnabled,
                             showIconBubble = toolsShowIconBubble,
                             showSecondaryLabelWhenValue = false,
+                            preserveInkOpacity = glassInk != null || toolInk != null,
                             onClick = { bottomMenuExpanded = true }
                         )
+                        }
                         AppDropdownMenu(
                             expanded = bottomMenuExpanded,
-                            onDismissRequest = { bottomMenuExpanded = false }
+                            onDismissRequest = { bottomMenuExpanded = false },
+                            frostArtworkOverride = toolPopupArtwork
                         ) {
                         Text(
                             text = "Bottom Tools Style",
@@ -8839,6 +8873,7 @@ fun PlayerScreen(
                         if (!isPodcastEpisode) {
                             ResetBookProgressMenuItem(
                                 showIcon = true,
+                                frostArtworkUrl = toolPopupArtwork,
                                 onConfirm = {
                                     bottomMenuExpanded = false
                                     viewModel.resetBookProgress()
@@ -8908,6 +8943,18 @@ fun PlayerScreen(
                     }
                 }
             }
+            if (frostedDockTools) {
+                FrostedPlayerControls(book?.coverUrl, toolsModifier, RoundedCornerShape(18.dp)) { toolsContent(it) }
+            } else if (drawGlassTools) {
+                Box(modifier = toolsModifier) { toolsContent(null) }
+            } else {
+                Card(
+                    modifier = toolsModifier, shape = RoundedCornerShape(18.dp), shapeRole = AppPanelShape.Player,
+                    applyPresetFrame = useSlimStripTools,
+                    colors = CardDefaults.cardColors(containerColor = toolsOuterContainerColor),
+                    semanticBorder = immersiveEnabled, border = BorderStroke(1.dp, toolsOuterBorderColor)
+                ) { toolsContent(null) }
+            }
         }
         }
 
@@ -8940,11 +8987,10 @@ fun PlayerScreen(
         }
 
         if (showOutputSheet) {
-            ModalBottomSheet(
+            FrostedPlayerToolSheet(
+                artworkUrl = toolPopupArtwork,
                 onDismissRequest = { showOutputSheet = false },
-                sheetState = outputSheetState,
-                dragHandle = null,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+                sheetState = outputSheetState
             ) {
                 PlayerOutputSheet(
                     outputDevices = playbackUiState.outputDevices,
@@ -8958,14 +9004,14 @@ fun PlayerScreen(
         }
 
         if (showTimerSheet) {
-            ModalBottomSheet(
+            FrostedPlayerToolSheet(
+                artworkUrl = toolPopupArtwork,
                 onDismissRequest = { showTimerSheet = false },
-                sheetState = timerSheetState,
-                dragHandle = null,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+                sheetState = timerSheetState
             ) {
                 PlayerTimerSheet(
                     sessionKey = timerSheetSessionKey,
+                    frostArtworkUrl = toolPopupArtwork,
                     sleepTimerMode = playbackUiState.sleepTimerMode,
                     sleepTimerRemainingMs = playbackUiState.sleepTimerRemainingMs,
                     onStartMinutes = { minutes ->
@@ -8985,13 +9031,13 @@ fun PlayerScreen(
         }
 
         if (showSpeedSheet) {
-            ModalBottomSheet(
+            FrostedPlayerToolSheet(
+                artworkUrl = toolPopupArtwork,
                 onDismissRequest = { showSpeedSheet = false },
-                sheetState = speedSheetState,
-                dragHandle = null,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+                sheetState = speedSheetState
             ) {
                 PlayerSpeedSheet(
+                    frostArtworkUrl = toolPopupArtwork,
                     currentSpeed = playbackUiState.playbackSpeed,
                     softToneLevel = playbackUiState.softToneLevel,
                     boostLevel = playbackUiState.boostLevel,
@@ -9007,7 +9053,8 @@ fun PlayerScreen(
                 onDismissRequest = { showChapterSheet = false },
                 sheetState = chapterSheetState,
                 dragHandle = null,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+                containerColor = if (frostedStandardPlayer) Color.Transparent
+                    else MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
             ) {
                 PlayerChapterBookmarkSheet(
                     book = book,
@@ -9021,6 +9068,11 @@ fun PlayerScreen(
                     timeLeftLabel = formatTimeLeftLabel(durationSeconds = durationSeconds, positionSeconds = positionSeconds),
                     description = book.description,
                     isPodcastEpisode = isPodcastEpisode,
+                    glassEnabled = frostedStandardPlayer,
+                    frostRows = appearanceUiState.appThemeSelection.frostQueueSurfaces,
+                    onFrostRowsChange = {
+                        appearanceViewModel.setFrostListSurfaces(com.stillshelf.app.core.model.BackendProvider.AUDIOBOOKSHELF, it)
+                    },
                     onSelectTab = { chapterSheetTab = it },
                     onPlayChapter = { chapterStart -> viewModel.jumpToSeconds(chapterStart) },
                     onPlayBookmark = { bookmarkSeconds ->
@@ -9073,12 +9125,32 @@ fun PlayerScreen(
     }
 }
 
+@Composable
+private fun PlayerToolGlassSurface(
+    enabled: Boolean,
+    artworkUrl: String?,
+    modifier: Modifier,
+    content: @Composable (Color?) -> Unit
+) {
+    if (enabled) {
+        FrostedPlayerControls(
+            artworkUrl = artworkUrl,
+            modifier = modifier,
+            shape = appControlShape(RoundedCornerShape(14.dp)),
+            content = { ink -> content(ink) }
+        )
+    } else {
+        Box(modifier = modifier) { content(null) }
+    }
+}
+
 private enum class PlayerSheetTab {
     Chapters,
     Bookmarks,
     Description
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayerChapterBookmarkSheet(
     book: BookSummary,
@@ -9092,6 +9164,9 @@ private fun PlayerChapterBookmarkSheet(
     timeLeftLabel: String,
     description: String? = null,
     isPodcastEpisode: Boolean = false,
+    glassEnabled: Boolean = false,
+    frostRows: Boolean = false,
+    onFrostRowsChange: (Boolean) -> Unit = {},
     onSelectTab: (PlayerSheetTab) -> Unit,
     onPlayChapter: (Double) -> Unit,
     onPlayBookmark: (Double) -> Unit,
@@ -9126,7 +9201,41 @@ private fun PlayerChapterBookmarkSheet(
     var editingBookmark by remember { mutableStateOf<BookBookmark?>(null) }
     var editingBookmarkTitle by rememberSaveable { mutableStateOf("") }
     var deletingBookmark by remember { mutableStateOf<BookBookmark?>(null) }
+    val colors = MaterialTheme.colorScheme
+    val strength = LocalResolvedAppTheme.current.frostStrength
+    val sharedBackdrop = rememberMiniPlayerFrostSource(glassEnabled && frostRows && !book.coverUrl.isNullOrBlank())
+    val blurBackground = liveFrostAvailable(glassEnabled && !frostRows && !book.coverUrl.isNullOrBlank())
+    val artworkVisible = sharedBackdrop != null || blurBackground
+    val rowColors = if (sharedBackdrop != null) resolveFrostedSurfaceColors(colors.surface, colors.onSurface, true, strength) else null
 
+    @Composable
+    fun Modifier.chapterRowFrame(fill: Color, active: Boolean): Modifier {
+        if (sharedBackdrop == null) return themedCardContainer(
+            legacyShape = RoundedCornerShape(10.dp), legacyColor = if (blurBackground) fill.compositeOver(colors.surface) else fill,
+            semanticColor = active
+        )
+        val shape = RoundedCornerShape(14.dp)
+        return clip(shape).miniPlayerFrost(sharedBackdrop, colors.surface, rowColors, strength)
+            .frostRim(1.dp, shape, colors.outline.copy(alpha = .32f), rowColors, strength)
+    }
+
+    Box(if (glassEnabled) Modifier.clip(appSheetShape(BottomSheetDefaults.ExpandedShape))
+        .background(colors.background) else Modifier) {
+    if (artworkVisible) {
+        Box(Modifier.matchParentSize().then(if (sharedBackdrop != null) Modifier.haze(sharedBackdrop) else Modifier)
+            .background(colors.background)) {
+            AsyncImage(
+                model = rememberCoverImageModel(book.coverUrl), contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+                    .then(if (blurBackground) Modifier.blur(frostBlurRadius(strength)) else Modifier)
+            )
+        }
+        if (blurBackground) {
+            val treatment = resolveFrostedSurfaceColors(colors.background, colors.onBackground, true, strength)
+            Box(Modifier.matchParentSize().background(treatment.fill))
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -9150,7 +9259,10 @@ private fun PlayerChapterBookmarkSheet(
         Spacer(modifier = Modifier.height(sheetHandleTitleGap))
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(
+                if (artworkVisible) Modifier.clip(RoundedCornerShape(12.dp)).background(colors.surface).padding(8.dp)
+                else Modifier
+            ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -9194,14 +9306,15 @@ private fun PlayerChapterBookmarkSheet(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
+        val tabRow: @Composable () -> Unit = {
         ThemedCardRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .themedCardContainer(
+                .then(if (sharedBackdrop != null) Modifier else Modifier.themedCardContainer(
                     legacyShape = RoundedCornerShape(14.dp),
                     legacyColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
                     legacyBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f))
-                )
+                ))
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -9226,6 +9339,20 @@ private fun PlayerChapterBookmarkSheet(
                     onClick = { onSelectTab(PlayerSheetTab.Description) },
                     modifier = Modifier.weight(1f)
                 )
+            }
+        }
+        }
+        if (sharedBackdrop != null) {
+            FrostedPlayerControls(null, shape = RoundedCornerShape(14.dp), sharedBackdrop = sharedBackdrop) { ink ->
+                MaterialTheme(colorScheme = colors.copy(onSurface = ink, onSurfaceVariant = ink)) { tabRow() }
+            }
+        } else tabRow()
+
+        if (glassEnabled && selectedTab != PlayerSheetTab.Description) {
+            val chipColors = FilterChipDefaults.filterChipColors(containerColor = colors.surface)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(!frostRows, { onFrostRowsChange(false) }, { Text("Blur background") }, colors = chipColors)
+                FilterChip(frostRows, { onFrostRowsChange(true) }, { Text("Blur rows & controls") }, colors = chipColors)
             }
         }
 
@@ -9264,11 +9391,7 @@ private fun PlayerChapterBookmarkSheet(
                             ThemedCardRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .themedCardContainer(
-                                        legacyShape = RoundedCornerShape(10.dp),
-                                        legacyColor = chapterContainerColor,
-                                        semanticColor = isActiveChapter
-                                    )
+                                    .chapterRowFrame(chapterContainerColor, isActiveChapter)
                                     .clickable { onPlayChapter(chapter.startSeconds) }
                                     .padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -9282,7 +9405,7 @@ private fun PlayerChapterBookmarkSheet(
                                         style = MaterialTheme.typography.titleMedium,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
-                                        color = if (isActiveChapter) {
+                                        color = rowColors?.foreground ?: if (isActiveChapter) {
                                             MaterialTheme.colorScheme.primary
                                         } else {
                                             MaterialTheme.colorScheme.onSurface
@@ -9296,7 +9419,7 @@ private fun PlayerChapterBookmarkSheet(
                                             totalDurationSeconds = book.durationSeconds
                                         ),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = rowColors?.foreground ?: MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 if (isActiveChapter) {
@@ -9340,16 +9463,15 @@ private fun PlayerChapterBookmarkSheet(
                             ThemedCardRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .themedCardContainer(
-                                        legacyShape = RoundedCornerShape(10.dp),
-                                        legacyColor = if (isActiveBookmark) {
+                                    .chapterRowFrame(
+                                        fill = if (isActiveBookmark) {
                                             MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                         } else if (materialDesignEnabled) {
                                             MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
                                         } else {
                                             MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
                                         },
-                                        semanticColor = isActiveBookmark
+                                        active = isActiveBookmark
                                     )
                                     .clickable(enabled = bookmarkSeconds != null) {
                                         onPlayBookmark(bookmarkSeconds ?: 0.0)
@@ -9363,12 +9485,13 @@ private fun PlayerChapterBookmarkSheet(
                                 ) {
                                     Text(
                                         text = formatBookmarkDate(bookmark.createdAtMs),
-                                        style = MaterialTheme.typography.bodySmall
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = rowColors?.foreground ?: LocalContentColor.current
                                     )
                                     Text(
                                         text = bookmark.timeSeconds?.let { formatSecondsAsHms(it) } ?: "--:--",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = rowColors?.foreground ?: MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
@@ -9379,7 +9502,7 @@ private fun PlayerChapterBookmarkSheet(
                                     Text(
                                         text = formatBookmarkTime24(bookmark.createdAtMs),
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = if (isActiveBookmark) {
+                                        color = rowColors?.foreground ?: if (isActiveBookmark) {
                                             MaterialTheme.colorScheme.primary
                                         } else {
                                             MaterialTheme.colorScheme.onSurface
@@ -9390,7 +9513,7 @@ private fun PlayerChapterBookmarkSheet(
                                         style = MaterialTheme.typography.bodyMedium,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = rowColors?.foreground ?: MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Row(
@@ -9411,12 +9534,13 @@ private fun PlayerChapterBookmarkSheet(
                                             Icon(
                                                 imageVector = Icons.Outlined.MoreHoriz,
                                                 contentDescription = "Bookmark actions",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                tint = rowColors?.foreground ?: MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                         AppDropdownMenu(
                                             expanded = bookmarkMenuId == bookmark.id,
-                                            onDismissRequest = { bookmarkMenuId = null }
+                                            onDismissRequest = { bookmarkMenuId = null },
+                                            frostArtworkOverride = book.coverUrl.takeIf { glassEnabled && frostRows }
                                         ) {
                                             AppDropdownMenuItem(
                                                 text = { Text("Edit title") },
@@ -9475,6 +9599,7 @@ private fun PlayerChapterBookmarkSheet(
                 }
             }
         }
+    }
     }
 
     editingBookmark?.let { targetBookmark ->
@@ -9699,6 +9824,7 @@ internal fun PlayerBottomToolItem(
     showSecondaryLabelWhenValue: Boolean = true,
     preferLabelPrimaryWhenValue: Boolean = false,
     isHighlighted: Boolean = false,
+    preserveInkOpacity: Boolean = false,
     onClick: () -> Unit
 ) {
     val resolvedTopText = topText?.trim().orEmpty()
@@ -9736,7 +9862,7 @@ internal fun PlayerBottomToolItem(
         resolvedTopText.length == 4 -> 11.sp
         else -> 11.5.sp
     }
-    val primaryValueColor = if (isHighlighted) primaryColor else primaryColor.copy(alpha = 0.96f)
+    val primaryValueColor = if (isHighlighted || preserveInkOpacity) primaryColor else primaryColor.copy(alpha = 0.96f)
     val itemShape = appControlShape(RoundedCornerShape(14.dp))
     val legacyBorder = BorderStroke(1.dp, containerBorderColor)
     val itemBorder = if (applyPresetFrame) themedCardBorder(legacyBorder, isImmersive) else legacyBorder
@@ -10178,6 +10304,7 @@ private fun PlayerTimerExpiredSheet(
 @Composable
 private fun PlayerTimerSheet(
     sessionKey: Int,
+    frostArtworkUrl: String? = null,
     sleepTimerMode: SleepTimerMode,
     sleepTimerRemainingMs: Long?,
     onStartMinutes: (Int) -> Unit,
@@ -10413,28 +10540,20 @@ private fun PlayerTimerSheet(
         }
     }
     if (showCustomTimeDialog) {
-        AlertDialog(
-            onDismissRequest = { showCustomTimeDialog = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val totalMinutes = ((pickerHours * 60) + pickerMinutes)
-                            .coerceIn(PlayerTimerCustomMinMinutes, PlayerTimerCustomMaxMinutes)
-                        customMinutes = totalMinutes
-                        selectionType = PlayerTimerSelectionType.Custom
-                        showCustomTimeDialog = false
-                    }
-                ) {
-                    Text("Set")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCustomTimeDialog = false }) {
-                    Text("Cancel")
-                }
-            },
-            title = { Text("Custom time") },
-            text = {
+        val confirmCustomTime = {
+            val totalMinutes = ((pickerHours * 60) + pickerMinutes)
+                .coerceIn(PlayerTimerCustomMinMinutes, PlayerTimerCustomMaxMinutes)
+            customMinutes = totalMinutes
+            selectionType = PlayerTimerSelectionType.Custom
+            showCustomTimeDialog = false
+        }
+        if (!frostArtworkUrl.isNullOrBlank() && liveFrostAvailable(true)) {
+            FrostedPlayerAlertDialog(
+                artworkUrl = frostArtworkUrl,
+                onDismissRequest = { showCustomTimeDialog = false }
+            ) {
+                Text("Custom time", style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(16.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = formatCustomTimerLabel((pickerHours * 60) + pickerMinutes),
@@ -10461,13 +10580,53 @@ private fun PlayerTimerSheet(
                         )
                     }
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { showCustomTimeDialog = false }) { Text("Cancel") }
+                    TextButton(onClick = confirmCustomTime) { Text("Set") }
+                }
             }
-        )
+        } else {
+            AlertDialog(
+                onDismissRequest = { showCustomTimeDialog = false },
+                confirmButton = { TextButton(onClick = confirmCustomTime) { Text("Set") } },
+                dismissButton = { TextButton(onClick = { showCustomTimeDialog = false }) { Text("Cancel") } },
+                title = { Text("Custom time") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = formatCustomTimerLabel((pickerHours * 60) + pickerMinutes),
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Hours", style = MaterialTheme.typography.bodySmall)
+                            Slider(
+                                value = pickerHours.toFloat(),
+                                onValueChange = { pickerHours = it.roundToInt().coerceIn(0, PlayerTimerCustomMaxMinutes / 60) },
+                                valueRange = 0f..(PlayerTimerCustomMaxMinutes / 60).toFloat(),
+                                steps = (PlayerTimerCustomMaxMinutes / 60 - 1).coerceAtLeast(0)
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Minutes", style = MaterialTheme.typography.bodySmall)
+                            Slider(
+                                value = pickerMinutes.toFloat(),
+                                onValueChange = { pickerMinutes = it.roundToInt().coerceIn(0, 59) },
+                                valueRange = 0f..59f,
+                                steps = 58
+                            )
+                        }
+                    }
+                }
+            )
+        }
     }
 }
 
 @Composable
 private fun PlayerSpeedSheet(
+    frostArtworkUrl: String? = null,
     currentSpeed: Float,
     softToneLevel: Float,
     boostLevel: Float,
@@ -10649,6 +10808,7 @@ private fun PlayerSpeedSheet(
             title = "Soft",
             subtitle = "Reduce sharpness in higher frequencies.",
             value = normalizedSoftTone,
+            frostArtworkUrl = frostArtworkUrl,
             onValueChange = onSoftToneLevelChange,
             onDismiss = { showSoftToneDialog = false }
         )
@@ -10659,6 +10819,7 @@ private fun PlayerSpeedSheet(
             title = "Boost",
             subtitle = "Increase spoken voice loudness.",
             value = normalizedBoost,
+            frostArtworkUrl = frostArtworkUrl,
             onValueChange = onBoostLevelChange,
             onDismiss = { showBoostDialog = false }
         )
@@ -10712,28 +10873,18 @@ private fun PlayerEffectSliderDialog(
     title: String,
     subtitle: String,
     value: Float,
+    frostArtworkUrl: String? = null,
     onValueChange: (Float) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Done")
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = {
-                    onValueChange(0f)
-                    onDismiss()
-                }
-            ) {
-                Text("Reset")
-            }
-        },
-        title = { Text(title) },
-        text = {
+    val reset = {
+        onValueChange(0f)
+        onDismiss()
+    }
+    if (!frostArtworkUrl.isNullOrBlank() && liveFrostAvailable(true)) {
+        FrostedPlayerAlertDialog(artworkUrl = frostArtworkUrl, onDismissRequest = onDismiss) {
+            Text(title, style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = subtitle,
@@ -10750,8 +10901,26 @@ private fun PlayerEffectSliderDialog(
                     valueRange = 0f..1f
                 )
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = reset) { Text("Reset") }
+                TextButton(onClick = onDismiss) { Text("Done") }
+            }
         }
-    )
+    } else {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+            dismissButton = { TextButton(onClick = reset) { Text("Reset") } },
+            title = { Text(title) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(formatEffectLevelLabel(value), style = MaterialTheme.typography.titleMedium)
+                    Slider(value = value.coerceIn(0f, 1f), onValueChange = { onValueChange(it.coerceIn(0f, 1f)) }, valueRange = 0f..1f)
+                }
+            }
+        )
+    }
 }
 
 private fun normalizePlaybackSpeed(rawSpeed: Float): Float {
@@ -12019,6 +12188,7 @@ private fun ContinueListeningCard(
 @Composable
 private fun ResetBookProgressMenuItem(
     showIcon: Boolean = false,
+    frostArtworkUrl: String? = null,
     onPrepareConfirm: () -> Unit = {},
     onConfirm: () -> Unit
 ) {
@@ -12042,6 +12212,7 @@ private fun ResetBookProgressMenuItem(
     )
     if (showConfirmation) {
         ResetBookProgressConfirmationDialog(
+            frostArtworkUrl = frostArtworkUrl,
             onDismissRequest = { showConfirmation = false },
             onConfirm = {
                 showConfirmation = false
@@ -12053,24 +12224,28 @@ private fun ResetBookProgressMenuItem(
 
 @Composable
 private fun ResetBookProgressConfirmationDialog(
+    frostArtworkUrl: String? = null,
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text("Reset Book Progress?") },
-        text = { Text("This will set the book back to 0% and stop playback.") },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Reset")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text("Cancel")
+    if (!frostArtworkUrl.isNullOrBlank() && liveFrostAvailable(true)) {
+        FrostedPlayerAlertDialog(artworkUrl = frostArtworkUrl, onDismissRequest = onDismissRequest) {
+            Text("Reset Book Progress?", style = MaterialTheme.typography.headlineSmall)
+            Text("This will set the book back to 0% and stop playback.", modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismissRequest) { Text("Cancel") }
+                TextButton(onClick = onConfirm) { Text("Reset") }
             }
         }
-    )
+    } else {
+        AlertDialog(
+            onDismissRequest = onDismissRequest,
+            title = { Text("Reset Book Progress?") },
+            text = { Text("This will set the book back to 0% and stop playback.") },
+            confirmButton = { TextButton(onClick = onConfirm) { Text("Reset") } },
+            dismissButton = { TextButton(onClick = onDismissRequest) { Text("Cancel") } }
+        )
+    }
 }
 
 private fun brightenAndSaturateCardColor(color: Color): Color {

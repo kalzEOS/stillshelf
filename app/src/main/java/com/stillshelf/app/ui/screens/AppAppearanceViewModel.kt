@@ -118,9 +118,9 @@ class AppAppearanceViewModel @Inject constructor(
         }
     }
 
-    fun setNavidromeFrostQueueSurfaces(enabled: Boolean) {
+    fun setFrostListSurfaces(backend: BackendProvider, enabled: Boolean) {
         viewModelScope.launch {
-            sessionPreferences.updateThemeSelection(BackendProvider.NAVIDROME) {
+            sessionPreferences.updateThemeSelection(backend) {
                 it.copy(frostQueueSurfaces = enabled)
             }
         }

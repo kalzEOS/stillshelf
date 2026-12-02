@@ -3,10 +3,19 @@ package com.stillshelf.app.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.SheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
@@ -17,6 +26,8 @@ import coil.compose.AsyncImage
 import com.stillshelf.app.ui.common.rememberCoverImageModel
 import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
 import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
+import com.stillshelf.app.ui.theme.ThemedBottomSheet
+import com.stillshelf.app.ui.theme.appSheetShape
 import com.stillshelf.app.ui.theme.frostBlurRadius
 import com.stillshelf.app.ui.theme.frostRim
 import com.stillshelf.app.ui.theme.liveFrostAvailable
@@ -59,5 +70,59 @@ internal fun FrostedPlayerControls(
         }
         if (sharedBackdrop == null) Box(Modifier.matchParentSize().background(treatment.fill))
         content(treatment.foreground)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun FrostedPlayerToolSheet(
+    artworkUrl: String?,
+    sheetState: SheetState,
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val frost = !artworkUrl.isNullOrBlank() && liveFrostAvailable(true)
+    ThemedBottomSheet(
+        onDismissRequest = onDismissRequest, sheetState = sheetState, dragHandle = null,
+        containerColor = if (frost) Color.Transparent else if (artworkUrl != null) colors.surface
+        else colors.surface.copy(alpha = .94f)
+    ) {
+        if (frost) {
+            FrostedPlayerControls(artworkUrl, shape = appSheetShape(BottomSheetDefaults.ExpandedShape)) { ink ->
+                MaterialTheme(colorScheme = colors.copy(onSurface = ink, onSurfaceVariant = ink)) {
+                    CompositionLocalProvider(LocalContentColor provides ink) {
+                        androidx.compose.foundation.layout.Column(content = content)
+                    }
+                }
+            }
+        } else content()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun FrostedPlayerAlertDialog(
+    artworkUrl: String?,
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.(Color) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val theme = LocalAppThemeDefinition.current
+    val frost = !artworkUrl.isNullOrBlank() && liveFrostAvailable(true)
+    BasicAlertDialog(onDismissRequest = onDismissRequest) {
+        FrostedPlayerControls(
+            artworkUrl = artworkUrl.takeIf { frost },
+            shape = theme.geometry.dialog
+        ) { ink ->
+            val foreground = if (frost) ink else colors.onSurface
+            MaterialTheme(colorScheme = colors.copy(onSurface = foreground, onSurfaceVariant = foreground)) {
+                CompositionLocalProvider(LocalContentColor provides foreground) {
+                    androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
+                        content(foreground)
+                    }
+                }
+            }
+        }
     }
 }

@@ -238,15 +238,16 @@ class ThemesStylesScreenTest {
         every { model.uiState } returns state
         val player = mockk<com.stillshelf.app.ui.screens.PlayerViewModel>(relaxed = true)
         every { player.uiState } returns MutableStateFlow(com.stillshelf.app.playback.controller.PlaybackUiState(
-            book = BookSummary("fixture", "fixture", "Fixture", "Author", null, durationSeconds = 180.0, coverUrl = null),
+            book = BookSummary("fixture", "fixture", "Fixture", "Author", null, durationSeconds = 180.0,
+                coverUrl = "android.resource://android/drawable/btn_star_big_on"),
             durationMs = 180_000))
         every { player.previewItem } returns MutableStateFlow(null)
-        every { player.chapters } returns MutableStateFlow(emptyList())
-        every { player.bookmarks } returns MutableStateFlow(emptyList())
+        every { player.chapters } returns MutableStateFlow(listOf(BookChapter("Sample chapter", 0.0, 180.0)))
+        every { player.bookmarks } returns MutableStateFlow(listOf(BookBookmark("b1", "fixture", "Sample bookmark", 60.0)))
         every { player.actionMessage } returns MutableStateFlow(null)
         every { player.markFinishedUndoEvents } returns kotlinx.coroutines.flow.MutableSharedFlow<Unit>()
         every { player.controlPrefs } returns MutableStateFlow(com.stillshelf.app.ui.screens.PlayerControlPrefs())
-        every { player.downloadedBookKeys } returns MutableStateFlow(emptySet())
+        every { player.downloadedBookKeys } returns MutableStateFlow(setOf("fixture"))
         every { player.downloadProgressPercent } returns MutableStateFlow(null)
         every { player.downloadProgressByUiKey } returns MutableStateFlow(emptyMap())
         val collections = mockk<com.stillshelf.app.ui.screens.CollectionPickerViewModel>(relaxed = true)
@@ -294,6 +295,61 @@ class ThemesStylesScreenTest {
                 }
             }
         }
+        compose.runOnIdle {
+            state.value = AppAppearanceUiState(
+                playerBottomToolsStyle = "dock", appThemeSelection = AppThemeSelection(AppThemePreset.FrostedGlass)
+            )
+        }
+        val playerReviewDirectory = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "theme-review")
+        playerReviewDirectory.mkdirs()
+        File(playerReviewDirectory, "frosted-player-tools.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.runOnIdle { state.value = state.value.copy(playerBottomToolsStyle = "buttons") }
+        File(playerReviewDirectory, "frosted-player-buttons.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.runOnIdle { state.value = state.value.copy(playerBottomToolsStyle = "dock") }
+        val fixtureTitle = hasText("Fixture", substring = true)
+        compose.onAllNodes(hasClickAction() and (fixtureTitle or hasAnyDescendant(fixtureTitle)))
+            .onFirst().performClick()
+        compose.onNodeWithText("Sample chapter").assertIsDisplayed()
+        compose.onNodeWithText("Blur rows & controls").performClick()
+        verify(exactly = 1) { model.setFrostListSurfaces(BackendProvider.AUDIOBOOKSHELF, true) }
+        compose.runOnIdle {
+            state.value = state.value.copy(appThemeSelection = state.value.appThemeSelection.copy(frostQueueSurfaces = true))
+        }
+        compose.onNodeWithText("Bookmarks").performClick()
+        compose.onNodeWithText("Sample bookmark").assertIsDisplayed()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.onNodeWithText("Speed").performClick()
+        compose.onNodeWithContentDescription("Increase speed").assertIsDisplayed()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.onNodeWithText("Timer").performClick()
+        compose.onNodeWithText("Start").assertIsDisplayed()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.onNodeWithContentDescription("Output").performClick()
+        compose.onNodeWithText("Choose where audio plays").assertIsDisplayed()
+        compose.onNodeWithText("No output devices detected.").assertIsDisplayed()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.onNodeWithContentDescription("Download").performClick()
+        compose.onNodeWithText("Remove download?").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("More").performClick()
+        compose.onNodeWithText("Bottom Tools Style").assertIsDisplayed()
+        compose.onNodeWithText("Reset Book Progress").performClick()
+        compose.onNodeWithText("Reset Book Progress?").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Bottom Tools Style").assertIsDisplayed()
+        compose.onNodeWithText("Dock").performClick()
+        compose.onNodeWithText("Timer").performClick()
+        compose.onNodeWithText("Custom time").performClick()
+        compose.onNodeWithText("Hours").assertIsDisplayed()
+        compose.onNodeWithText("Set").performClick()
+        compose.onNodeWithText("Start").performClick()
+        compose.onNodeWithText("Speed").performClick()
+        compose.onAllNodesWithText("Soft", useUnmergedTree = true).onFirst().performClick()
+        compose.onNodeWithText("Reduce sharpness in higher frequencies.").assertIsDisplayed()
         verify(exactly = 0) { player.onPlayPauseClick() }
     }
 

@@ -118,6 +118,7 @@ class SessionPreferences @Inject constructor(
     private val appOpaqueFrostKey = booleanPreferencesKey("app_opaque_frost")
     private val navidromeOpaqueFrostKey = booleanPreferencesKey("navidrome_opaque_frost")
     private val navidromeFrostQueueSurfacesKey = booleanPreferencesKey("navidrome_frost_queue_surfaces")
+    private val appFrostChapterSurfacesKey = booleanPreferencesKey("app_frost_chapter_surfaces")
     private val playerBottomToolsStyleKey = stringPreferencesKey("player_bottom_tools_style")
     private val skipForwardSecondsKey = intPreferencesKey("skip_forward_seconds")
     private val skipBackwardSecondsKey = intPreferencesKey("skip_backward_seconds")
@@ -994,14 +995,14 @@ class SessionPreferences @Inject constructor(
             val selection = update(AppThemeSelection.fromPreferences(
                 prefs[presetKey], prefs[sourceKey], prefs[legacyKey] ?: false, prefs[customKey], prefs[frostKey],
                 prefs[opaqueFrostKey] ?: false,
-                navidrome && prefs[navidromeFrostQueueSurfacesKey] == true
+                prefs[if (navidrome) navidromeFrostQueueSurfacesKey else appFrostChapterSurfacesKey] ?: false
             ))
             prefs[if (navidrome) navidromeThemePresetKey else appThemePresetKey] = selection.preset.key
             prefs[if (navidrome) navidromeThemeColorSourceKey else appThemeColorSourceKey] = selection.colorSource.key
             prefs[customKey] = selection.customColors.toStorage()
             prefs[frostKey] = AppThemeSelection.normalizeFrostStrength(selection.frostStrength)
             prefs[opaqueFrostKey] = selection.opaqueFrost
-            if (navidrome) prefs[navidromeFrostQueueSurfacesKey] = selection.frostQueueSurfaces
+            prefs[if (navidrome) navidromeFrostQueueSurfacesKey else appFrostChapterSurfacesKey] = selection.frostQueueSurfaces
             // Existing Settings controls still read the legacy style flag during staged migration.
             prefs[if (navidrome) navidromeMaterialDesignEnabledKey else materialDesignEnabledKey] =
                 selection.preset == AppThemePreset.Material
@@ -2107,7 +2108,8 @@ class SessionPreferences @Inject constructor(
             materialDesignEnabled = this[materialDesignEnabledKey] ?: false,
             appThemeSelection = AppThemeSelection.fromPreferences(
                 this[appThemePresetKey], this[appThemeColorSourceKey], this[materialDesignEnabledKey] ?: false,
-                this[appThemeCustomColorsKey], this[appFrostStrengthKey], this[appOpaqueFrostKey] ?: false
+                this[appThemeCustomColorsKey], this[appFrostStrengthKey], this[appOpaqueFrostKey] ?: false,
+                this[appFrostChapterSurfacesKey] ?: false
             ),
             playerBottomToolsStyle = this[playerBottomToolsStyleKey] ?: "dock",
             skipForwardSeconds = (this[skipForwardSecondsKey] ?: 15).coerceIn(5, 600),

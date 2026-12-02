@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MenuItemColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -49,6 +50,7 @@ fun AppDropdownMenu(
     containerColorOverride: Color? = null,
     borderOverride: BorderStroke? = null,
     preferBelowField: Boolean = false,
+    frostArtworkOverride: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val materialDesignEnabled = LocalMaterialDesignEnabled.current
@@ -76,7 +78,7 @@ fun AppDropdownMenu(
         )
     }
     val border = themedCardBorder(legacyBorder, semantic = borderOverride != null)
-    val popupArtwork = LocalPlayerPopupArtwork.current
+    val popupArtwork = frostArtworkOverride ?: LocalPlayerPopupArtwork.current
     val useFrost = !preferBelowField && expanded && !popupArtwork.isNullOrBlank() &&
         com.stillshelf.app.ui.theme.liveFrostAvailable(true)
 
@@ -110,11 +112,15 @@ fun AppDropdownMenu(
         if (useFrost) {
             FrostedPlayerControls(popupArtwork, Modifier.width(IntrinsicSize.Max), shape) { ink ->
                 MaterialTheme(colorScheme = colorScheme.copy(onSurface = ink, onSurfaceVariant = ink)) {
-                    Column(content = content)
+                    CompositionLocalProvider(LocalPlayerPopupArtwork provides popupArtwork) {
+                        Column(content = content)
+                    }
                 }
             }
         } else {
-            content()
+            CompositionLocalProvider(LocalPlayerPopupArtwork provides popupArtwork) {
+                content()
+            }
         }
     }
 }
@@ -150,7 +156,12 @@ fun AppDropdownMenuItem(
     confirmationTarget: Any? = Unit
 ) {
     val resolvedColors = colors ?: appMenuItemColors()
-    val confirmedClick = rememberConfirmedAction(confirmation, confirmationTarget, onClick)
+    val confirmedClick = rememberConfirmedAction(
+        confirmation = confirmation,
+        targetKey = confirmationTarget,
+        onConfirmed = onClick,
+        frostArtworkUrl = LocalPlayerPopupArtwork.current
+    )
     M3DropdownMenuItem(
         text = text,
         onClick = confirmedClick,

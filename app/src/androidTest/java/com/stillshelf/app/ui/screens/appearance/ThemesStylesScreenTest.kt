@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
@@ -309,7 +310,16 @@ class ThemesStylesScreenTest {
         File(playerReviewDirectory, "frosted-player-buttons.png").outputStream().use {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
+        compose.runOnIdle { state.value = state.value.copy(immersivePlayerEnabled = true) }
+        val immersiveLabelLayouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNodeWithText("Speed", useUnmergedTree = true)
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(immersiveLabelLayouts) }
+        assertTrue("Immersive player keeps its light tool label", immersiveLabelLayouts.single().layoutInput.style.color.luminance() > 0.9f)
+        File(playerReviewDirectory, "immersive-player-controls.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
         compose.runOnIdle { state.value = state.value.copy(playerBottomToolsStyle = "dock") }
+        compose.runOnIdle { state.value = state.value.copy(immersivePlayerEnabled = false) }
         val fixtureTitle = hasText("Fixture", substring = true)
         compose.onAllNodes(hasClickAction() and (fixtureTitle or hasAnyDescendant(fixtureTitle)))
             .onFirst().performClick()

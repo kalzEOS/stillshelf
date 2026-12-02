@@ -222,6 +222,8 @@ Recommendation, subject to a prototype: evaluate Haze's backdrop-blur path first
 | Reduced transparency, older-device fallback and large text/TalkBack | [ ] | [ ] |
 | Playback, output routing, notification/media session and backgrounding | [ ] | [ ] |
 
+Tested slice on 2026-12-01: Audiobookshelf's standard player and chapter/bookmark sheet were exercised on the connected Pixel with mocked playback. The tool styles retain their intended shape: Flat stays clear, Buttons frost each button, and Dock frosts one shared bar. Speed/Soft, Timer/custom time, Output, cancelled Download, More/reset confirmation, and chapter/bookmark navigation were exercised. An Immersive Player fixture check confirmed its light labels and independent presentation. The table remains unchecked because this does not complete each backend's full-surface, accessibility, fallback and live-user coverage.
+
 - [ ] Add meaningful regression tests for source/effect lifecycle, fallback selection, preference round trips and real overlay interactions. Keep deterministic test applications and avoid real file I/O in view-model fixtures.
 - [ ] Run both flavor checks and safe device tests without clearing/uninstalling the app.
 - [ ] Use a disposable book or _Desperation_ for playback testing; never alter _It_'s progress.

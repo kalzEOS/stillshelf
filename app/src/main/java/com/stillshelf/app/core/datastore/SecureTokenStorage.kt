@@ -6,7 +6,6 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKeys
 import com.stillshelf.app.core.diagnostics.DiagnosticLogManager
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.security.KeyStore
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -23,16 +22,19 @@ class SecureTokenStorage @Inject constructor(
 ) {
     @Volatile
     private var encryptedSharedPreferences: SharedPreferences? = null
+    @Volatile
+    private var encryptedPreferencesInitialized = false
     private val sharedPreferencesLock = Any()
     private val sessionTokens = mutableMapOf<String, String>()
 
     private fun getEncryptedSharedPreferences(): SharedPreferences? {
-        encryptedSharedPreferences?.let { return it }
+        if (encryptedPreferencesInitialized) return encryptedSharedPreferences
         return synchronized(sharedPreferencesLock) {
-            encryptedSharedPreferences?.let { return@synchronized it }
+            if (encryptedPreferencesInitialized) return@synchronized encryptedSharedPreferences
 
             val initialized = initializeEncryptedPreferences()
             encryptedSharedPreferences = initialized
+            encryptedPreferencesInitialized = true
             initialized
         }
     }
@@ -54,31 +56,10 @@ class SecureTokenStorage @Inject constructor(
         } catch (firstError: Throwable) {
             diagnosticLogManager.logWarning(
                 tag = TAG,
-                message = "Encrypted token prefs failed. Clearing token prefs and retrying once.",
+                message = "Encrypted token prefs could not be opened. Preserving existing preferences and credentials.",
                 throwable = firstError
             )
-            runCatching { clearEncryptedPreferencesFile() }
-            try {
-                createEncryptedPreferences(masterKeyAlias)
-            } catch (secondError: Throwable) {
-                diagnosticLogManager.logWarning(
-                    tag = TAG,
-                    message = "Encrypted token prefs still failing. Resetting master key and retrying.",
-                    throwable = secondError
-                )
-                runCatching { deleteMasterKey(masterKeyAlias) }
-                runCatching { clearEncryptedPreferencesFile() }
-                try {
-                    createEncryptedPreferences(masterKeyAlias)
-                } catch (finalError: Throwable) {
-                    diagnosticLogManager.logError(
-                        tag = TAG,
-                        message = "Unable to initialize encrypted token prefs.",
-                        throwable = finalError
-                    )
-                    null
-                }
-            }
+            null
         }
     }
 
@@ -90,19 +71,6 @@ class SecureTokenStorage @Inject constructor(
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
         )
-    }
-
-    private fun clearEncryptedPreferencesFile() {
-        runCatching {
-            context.deleteSharedPreferences(TOKENS_FILE)
-        }
-    }
-
-    private fun deleteMasterKey(alias: String) {
-        val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
-        if (keyStore.containsAlias(alias)) {
-            keyStore.deleteEntry(alias)
-        }
     }
 
     suspend fun saveToken(
@@ -262,7 +230,6 @@ class SecureTokenStorage @Inject constructor(
 
     private companion object {
         const val TAG = "SecureTokenStorage"
-        const val ANDROID_KEY_STORE = "AndroidKeyStore"
         const val TOKENS_FILE = "secure_tokens"
         const val FALLBACK_TOKENS_FILE = "secure_tokens_fallback"
     }

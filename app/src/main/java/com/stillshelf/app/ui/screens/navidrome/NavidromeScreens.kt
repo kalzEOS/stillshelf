@@ -8184,7 +8184,20 @@ private fun NavidromePinnedHeader(
                         onClick = onHome
                     )
                 }
-                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp)
+                        .graphicsLayer {
+                            alpha = collapseFraction
+                            translationY = (1f - collapseFraction) * 10f
+                        }
+                )
                 if (actions != null) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -8193,20 +8206,6 @@ private fun NavidromePinnedHeader(
                     )
                 }
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 92.dp)
-                    .graphicsLayer {
-                        alpha = collapseFraction
-                        translationY = (1f - collapseFraction) * 10f
-                    }
-            )
         }
     }
 }

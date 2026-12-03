@@ -1,6 +1,7 @@
 package com.stillshelf.app.scrobbling
 
 import com.stillshelf.app.ui.theme.ThemedCardSurface
+import com.stillshelf.app.ui.theme.AppPanelShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -19,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
@@ -34,6 +36,9 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.launch
+import com.stillshelf.app.ui.theme.ScrollToTopVisibleItemThreshold
+import com.stillshelf.app.ui.theme.ThemedScrollToTopButton
 
 @Composable
 internal fun ListeningStatisticsDetails(
@@ -86,8 +91,11 @@ internal fun ListeningStatisticsPage(
                     }
                 }
                 val tabStates = rememberSaveableStateHolder()
+                val scrollToTopScope = rememberCoroutineScope()
                 tabStates.SaveableStateProvider(tab) {
-                LazyColumn(Modifier.weight(1f).testTag("statistics-list"), state = rememberLazyListState(),
+                val listState = rememberLazyListState()
+                Box(Modifier.weight(1f)) {
+                LazyColumn(Modifier.fillMaxSize().testTag("statistics-list"), state = listState,
                     contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (state.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                     state.error?.let { item { ListeningUnavailable(if (state.isCached) "Showing cached statistics" else "Statistics unavailable", it) } }
@@ -120,7 +128,8 @@ internal fun ListeningStatisticsPage(
                                 val entry = entries[index]
                                 LaunchedEffect(kind, entry.title, entry.subtitle, entry.albumName) { onResolve(entry, kind) }
                                 ThemedCardSurface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))) {
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+                                    shapeRole = AppPanelShape.SettingsGroup) {
                                     ListeningEntryRow(entry, kind, canOpen(entry)) { if (onNavigate != null) onNavigate(entry, kind) else onOpen(entry) }
                                 }
                             }
@@ -133,6 +142,12 @@ internal fun ListeningStatisticsPage(
                         state.pageError?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
                         stats.note?.let { item { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
                     }
+                }
+                ThemedScrollToTopButton(
+                    visible = listState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+                    onClick = { scrollToTopScope.launch { listState.animateScrollToItem(0) } },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)
+                )
                 }
                 }
             }
@@ -147,7 +162,8 @@ private fun ListeningEntryGroup(title: String, entries: List<ListeningEntry>, ki
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     Text(title, style = MaterialTheme.typography.titleMedium)
     ThemedCardSurface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))) {
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+        shapeRole = AppPanelShape.SettingsGroup) {
         Column {
             entries.forEachIndexed { index, entry ->
                 LaunchedEffect(kind, entry.title, entry.subtitle, entry.albumName) { onResolve(entry, kind) }
@@ -196,7 +212,8 @@ internal fun ListeningArtwork(url: String?, kind: String, modifier: Modifier) {
 
 @Composable
 private fun ListeningUnavailable(title: String, description: String) {
-    ThemedCardSurface(Modifier.fillMaxWidth().testTag("statistics-unavailable"), shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+    ThemedCardSurface(Modifier.fillMaxWidth().testTag("statistics-unavailable"), shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant, shapeRole = AppPanelShape.SettingsGroup) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(description, style = MaterialTheme.typography.bodyMedium)

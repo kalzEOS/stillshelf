@@ -3,6 +3,8 @@ package com.stillshelf.app.ui.components
 import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -56,9 +58,14 @@ fun rememberConfirmedAction(
                 action()
             }
         }
-        if (!frostArtworkUrl.isNullOrBlank() && liveFrostAvailable(true)) {
+        if (liveFrostAvailable(true)) {
             BasicAlertDialog(onDismissRequest = { pending = null }) {
-                FrostedPlayerControls(frostArtworkUrl, shape = LocalAppThemeDefinition.current.geometry.dialog) { ink ->
+                FrostedPopupSurface(
+                    artworkUrl = frostArtworkUrl,
+                    modifier = Modifier,
+                    shape = LocalAppThemeDefinition.current.geometry.dialog,
+                    captureEnabled = true
+                ) { ink ->
                     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Text(details.title, color = ink, style = MaterialTheme.typography.headlineSmall)
                         Text(details.message, color = ink, style = MaterialTheme.typography.bodyMedium)

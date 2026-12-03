@@ -5,6 +5,8 @@ import com.stillshelf.app.ui.theme.frostedHomeSurface
 import com.stillshelf.app.ui.theme.frostRim
 import com.stillshelf.app.ui.theme.miniPlayerFrost
 import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
+import com.stillshelf.app.ui.theme.LocalAppBackdropFrostSource
+import com.stillshelf.app.ui.theme.LocalAppBackdropArtworkModel
 import dev.chrisbanes.haze.haze
 
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,21 +28,26 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import coil.compose.AsyncImage
+import com.stillshelf.app.ui.common.rememberCoverImageModel
 import com.stillshelf.app.ui.navigation.MainTab
 import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
+import com.stillshelf.app.core.model.AppThemePreset
 
 @Composable
 @Suppress("UNUSED_PARAMETER")
@@ -57,7 +64,19 @@ fun RootScaffold(
     content: @Composable (PaddingValues) -> Unit
 ) {
     val contentBottomInset = 0.dp
+    // This source belongs to the mini-player overlay, which is a sibling of this content.
     val frostSource = rememberMiniPlayerFrostSource(showMiniPlayer)
+    val playbackCoverUrl = miniPlayerState.item?.book?.coverUrl
+    // This shared art source is independent of the queue's "Blur rows & controls" option.
+    val inlineFrostSource = rememberMiniPlayerFrostSource(
+        visible = !playbackCoverUrl.isNullOrBlank()
+    )
+    val inlineFrostArtwork = rememberCoverImageModel(
+        playbackCoverUrl.takeIf {
+            LocalAppThemeDefinition.current.preset == AppThemePreset.FrostedGlass &&
+                !LocalResolvedAppTheme.current.opaqueFrost
+        }
+    )
     val view = LocalView.current
     val density = LocalDensity.current
     val systemInsets = ViewCompat.getRootWindowInsets(view)
@@ -70,6 +89,29 @@ fun RootScaffold(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        if (inlineFrostSource != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .haze(inlineFrostSource)
+                    .background(MaterialTheme.colorScheme.background)
+            ) {
+                if (inlineFrostArtwork != null) {
+                    AsyncImage(
+                        model = inlineFrostArtwork,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+        // Keep the cover art as a sampling source only; the app canvas stays theme-colored.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -78,7 +120,12 @@ fun RootScaffold(
                 .consumeWindowInsets(PaddingValues(top = if (applyTopSafeInset) safeTopInset else 0.dp))
                 .then(if (frostSource != null) Modifier.haze(frostSource) else Modifier)
         ) {
-            content(PaddingValues(bottom = contentBottomInset))
+            CompositionLocalProvider(
+                LocalAppBackdropFrostSource provides inlineFrostSource,
+                LocalAppBackdropArtworkModel provides inlineFrostArtwork
+            ) {
+                content(PaddingValues(bottom = contentBottomInset))
+            }
         }
         if (safeBottomInset > 0.dp) {
             Box(
@@ -153,6 +200,17 @@ fun RootScaffold(
                     }
                 }
             }
+        }
+        // enableEdgeToEdge makes the status bar transparent; keep its backdrop tied to
+        // the app theme instead of allowing the artwork source to show through there.
+        if (safeTopInset > 0.dp) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(safeTopInset)
+                    .background(MaterialTheme.colorScheme.background)
+            )
         }
     }
 }

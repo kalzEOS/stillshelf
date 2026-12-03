@@ -6,6 +6,9 @@ import com.stillshelf.app.ui.theme.themedListItemSpacing
 
 import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import com.stillshelf.app.ui.theme.ThemedCardRow
+import com.stillshelf.app.ui.theme.ThemedEmptyStateMessage
+import com.stillshelf.app.ui.theme.ThemedScrollToTopButton
+import com.stillshelf.app.ui.theme.ScrollToTopVisibleItemThreshold
 import com.stillshelf.app.ui.theme.themedCardContainer
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -26,11 +29,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -143,6 +148,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import kotlin.text.Regex
 
 data class FacetBooksUiState(
@@ -352,8 +358,31 @@ private fun FacetSeriesStackCoverLayers(
 
 data class GenreSummary(
     val name: String,
-    val count: Int
+    val count: Int,
+    val backdropArtworkUrl: String? = null
 )
+
+private data class GenreAccumulator(
+    val name: String,
+    var count: Int = 0,
+    var backdropArtworkUrl: String? = null
+)
+
+private fun List<BookSummary>.toGenreSummaries(): List<GenreSummary> {
+    val genres = linkedMapOf<String, GenreAccumulator>()
+    forEach { book ->
+        book.genres.forEach { name ->
+            val genre = genres.getOrPut(name) { GenreAccumulator(name = name) }
+            genre.count += 1
+            if (genre.backdropArtworkUrl.isNullOrBlank()) {
+                genre.backdropArtworkUrl = book.coverUrl?.takeIf { it.isNotBlank() }
+            }
+        }
+    }
+    return genres.values
+        .sortedBy { it.name.lowercase() }
+        .map { GenreSummary(it.name, it.count, it.backdropArtworkUrl) }
+}
 
 data class GenresUiState(
     val isLoading: Boolean = false,
@@ -1790,19 +1819,11 @@ class GenresBrowseViewModel @Inject constructor(
                 is AppResult.Success -> {
                     if (requestId != refreshRequestId) return@launch
                     val initialBooks = initialResult.value
-                    val initialGenres = linkedMapOf<String, Int>()
-                    initialBooks
-                        .flatMap { it.genres }
-                        .forEach { genre ->
-                            initialGenres[genre] = (initialGenres[genre] ?: 0) + 1
-                        }
                     val shouldReconcileFullLibrary = initialBooks.size >= FACET_INITIAL_BOOKS_PAGE_SIZE
                     mutableUiState.update {
                         it.copy(
                             isLoading = false,
-                            genres = initialGenres.entries
-                                .sortedBy { entry -> entry.key.lowercase() }
-                                .map { GenreSummary(name = it.key, count = it.value) }
+                            genres = initialBooks.toGenreSummaries()
                         )
                     }
 
@@ -1813,18 +1834,10 @@ class GenresBrowseViewModel @Inject constructor(
                     when (val allBooksResult = sessionRepository.fetchAllBooksForActiveLibrary(forceRefresh = forceRefresh)) {
                         is AppResult.Success -> {
                             if (requestId != refreshRequestId) return@launch
-                            val genres = linkedMapOf<String, Int>()
-                            allBooksResult.value
-                                .flatMap { it.genres }
-                                .forEach { genre ->
-                                    genres[genre] = (genres[genre] ?: 0) + 1
-                                }
                             mutableUiState.update {
                                 it.copy(
                                     isLoading = false,
-                                    genres = genres.entries
-                                        .sortedBy { entry -> entry.key.lowercase() }
-                                        .map { GenreSummary(name = it.key, count = it.value) }
+                                    genres = allBooksResult.value.toGenreSummaries()
                                 )
                             }
                         }
@@ -2089,6 +2102,9 @@ fun AuthorDetailScreen(
     val layoutMode by viewModel.layoutMode.collectAsStateWithLifecycle()
     val collapseSeries by viewModel.collapseSeries.collectAsStateWithLifecycle()
     var addToListBookId by rememberSaveable { mutableStateOf<String?>(null) }
+    val authorListState = rememberLazyListState()
+    val authorGridState = rememberLazyGridState()
+    val authorScrollScope = rememberCoroutineScope()
 
     LaunchedEffect(uiState.actionMessage) {
         val message = uiState.actionMessage ?: return@LaunchedEffect
@@ -2121,8 +2137,10 @@ fun AuthorDetailScreen(
     val aboutText = uiState.authorAbout?.takeIf { it.isNotBlank() }
         ?: "No author biography is available from this Audiobookshelf server."
 
+    Box(Modifier.fillMaxSize()) {
     if (layoutMode == AuthorLayoutMode.Grid) {
         LazyVerticalGrid(
+            state = authorGridState,
             columns = GridCells.Fixed(2),
             modifier = Modifier
                 .fillMaxSize()
@@ -2169,7 +2187,7 @@ fun AuthorDetailScreen(
                 }
 
                 displayBooks.isEmpty() -> item(span = { GridItemSpan(2) }) {
-                    Text(
+                    ThemedEmptyStateMessage(
                         text = "No books found.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -2213,6 +2231,7 @@ fun AuthorDetailScreen(
         }
     } else {
         LazyColumn(
+            state = authorListState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = AppScreenHorizontalPadding, vertical = 14.dp),
@@ -2257,7 +2276,7 @@ fun AuthorDetailScreen(
                 }
 
                 displayBooks.isEmpty() -> item {
-                    Text(
+                    ThemedEmptyStateMessage(
                         text = "No books found.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -2299,6 +2318,21 @@ fun AuthorDetailScreen(
                 }
             }
         }
+    }
+    ThemedScrollToTopButton(
+        visible = if (layoutMode == AuthorLayoutMode.Grid) {
+            authorGridState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+        } else {
+            authorListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+        },
+        onClick = {
+            authorScrollScope.launch {
+                if (layoutMode == AuthorLayoutMode.Grid) authorGridState.animateScrollToItem(0)
+                else authorListState.animateScrollToItem(0)
+            }
+        },
+        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
+    )
     }
 
     val targetBookId = addToListBookId
@@ -2703,17 +2737,19 @@ private fun AuthorBookRow(
     val hasActiveDownload = downloadProgressPercent != null && downloadProgressPercent in 0..99
     val downloadLabel = if (isDownloaded || hasActiveDownload) "Remove Download" else "Download"
     val progressMetaLabel = book.remainingStatusTimeLabel().ifBlank { formatDuration(book.durationSeconds) }
-    Card(
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
-        ),
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .themedCardContainer(
+                legacyShape = RoundedCornerShape(10.dp),
+                legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+            )
+            .clickable(onClick = onClick),
+        backdropArtworkUrl = book.coverUrl,
+        contentPadding = PaddingValues(8.dp)
     ) {
         Row(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -2827,17 +2863,19 @@ private fun AuthorSeriesListRow(
     onClick: () -> Unit
 ) {
     val lead = entry.leadBook
-    Card(
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
-        ),
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .themedCardContainer(
+                legacyShape = RoundedCornerShape(10.dp),
+                legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+            )
+            .clickable(onClick = onClick),
+        backdropArtworkUrl = lead.coverUrl,
+        contentPadding = PaddingValues(8.dp)
     ) {
         Row(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -2917,6 +2955,8 @@ fun SeriesDetailScreen(
         refreshing = uiState.isRefreshing,
         onRefresh = viewModel::refresh
     )
+    val seriesDetailListState = rememberLazyListState()
+    val seriesDetailScrollScope = rememberCoroutineScope()
     LaunchedEffect(uiState.actionMessage) {
         val message = uiState.actionMessage ?: return@LaunchedEffect
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -2961,6 +3001,7 @@ fun SeriesDetailScreen(
             uiState.entries.isNotEmpty() -> {
                 val displayEntries = uiState.entries.applySeriesEntryStatusFilter(statusFilter)
                 LazyColumn(
+                    state = seriesDetailListState,
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(10.dp)),
                     contentPadding = PaddingValues(bottom = 120.dp)
@@ -3119,7 +3160,7 @@ fun SeriesDetailScreen(
 
                     if (displayEntries.isEmpty()) {
                         item {
-                            Text(
+                            ThemedEmptyStateMessage(
                                 text = "No series items in this filter.",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -3252,7 +3293,7 @@ fun SeriesDetailScreen(
 
             else -> {
                 if (uiState.hasLoadedOnce) {
-                    Text(
+                    ThemedEmptyStateMessage(
                         text = "No series items found.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -3265,6 +3306,11 @@ fun SeriesDetailScreen(
             refreshing = uiState.isRefreshing,
             state = refreshState,
             modifier = Modifier.align(Alignment.TopCenter)
+        )
+        ThemedScrollToTopButton(
+            visible = seriesDetailListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+            onClick = { seriesDetailScrollScope.launch { seriesDetailListState.animateScrollToItem(0) } },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
         )
 
         if (uiState.isRefreshing && uiState.entries.isNotEmpty()) {
@@ -3486,6 +3532,9 @@ fun CollectionDetailScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listMode by viewModel.listMode.collectAsStateWithLifecycle()
+    val collectionDetailListState = rememberLazyListState()
+    val collectionDetailGridState = rememberLazyGridState()
+    val collectionDetailScrollScope = rememberCoroutineScope()
     var manualRefreshInProgress by rememberSaveable { mutableStateOf(false) }
     val refreshState = rememberPullRefreshState(
         refreshing = uiState.isLoading && manualRefreshInProgress,
@@ -3545,7 +3594,7 @@ fun CollectionDetailScreen(
                 }
 
                 uiState.books.isEmpty() -> {
-                    Text(
+                    ThemedEmptyStateMessage(
                         text = "No books found in this collection.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -3555,6 +3604,7 @@ fun CollectionDetailScreen(
                 else -> {
                     if (listMode) {
                         LazyColumn(
+                            state = collectionDetailListState,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = PaddingValues(bottom = 120.dp)
                         ) {
@@ -3569,6 +3619,7 @@ fun CollectionDetailScreen(
                         }
                     } else {
                         LazyVerticalGrid(
+                            state = collectionDetailGridState,
                             columns = GridCells.Fixed(2),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -3593,6 +3644,20 @@ fun CollectionDetailScreen(
                 refreshing = uiState.isLoading && manualRefreshInProgress,
                 state = refreshState,
                 modifier = Modifier.align(Alignment.TopCenter)
+            )
+            ThemedScrollToTopButton(
+                visible = if (listMode) {
+                    collectionDetailListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                } else {
+                    collectionDetailGridState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                },
+                onClick = {
+                    collectionDetailScrollScope.launch {
+                        if (listMode) collectionDetailListState.animateScrollToItem(0)
+                        else collectionDetailGridState.animateScrollToItem(0)
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
             )
         }
     }
@@ -3813,6 +3878,9 @@ fun PlaylistDetailScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listMode by viewModel.listMode.collectAsStateWithLifecycle()
+    val playlistDetailListState = rememberLazyListState()
+    val playlistDetailGridState = rememberLazyGridState()
+    val playlistDetailScrollScope = rememberCoroutineScope()
     var manualRefreshInProgress by rememberSaveable { mutableStateOf(false) }
     val refreshState = rememberPullRefreshState(
         refreshing = uiState.isLoading && manualRefreshInProgress,
@@ -3872,7 +3940,7 @@ fun PlaylistDetailScreen(
                 }
 
                 uiState.books.isEmpty() -> {
-                    Text(
+                    ThemedEmptyStateMessage(
                         text = "No books found in this playlist.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -3882,6 +3950,7 @@ fun PlaylistDetailScreen(
                 else -> {
                     if (listMode) {
                         LazyColumn(
+                            state = playlistDetailListState,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = PaddingValues(bottom = 120.dp)
                         ) {
@@ -3896,6 +3965,7 @@ fun PlaylistDetailScreen(
                         }
                     } else {
                         LazyVerticalGrid(
+                            state = playlistDetailGridState,
                             columns = GridCells.Fixed(2),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -3921,6 +3991,20 @@ fun PlaylistDetailScreen(
                 state = refreshState,
                 modifier = Modifier.align(Alignment.TopCenter)
             )
+            ThemedScrollToTopButton(
+                visible = if (listMode) {
+                    playlistDetailListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                } else {
+                    playlistDetailGridState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                },
+                onClick = {
+                    playlistDetailScrollScope.launch {
+                        if (listMode) playlistDetailListState.animateScrollToItem(0)
+                        else playlistDetailGridState.animateScrollToItem(0)
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
+            )
         }
     }
 }
@@ -3934,18 +4018,20 @@ private fun CollectionBookRow(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val remainingTimeLabel = book.remainingStatusTimeLabel()
-    Card(
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (com.stillshelf.app.ui.theme.LocalAppThemeDefinition.current.preserveLegacyStyling)
-                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f) else MaterialTheme.colorScheme.surface
-        ),
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .themedCardContainer(
+                legacyShape = RoundedCornerShape(10.dp),
+                legacyColor = if (com.stillshelf.app.ui.theme.LocalAppThemeDefinition.current.preserveLegacyStyling)
+                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f) else MaterialTheme.colorScheme.surface
+            )
+            .clickable(onClick = onClick),
+        backdropArtworkUrl = book.coverUrl,
+        contentPadding = PaddingValues(8.dp)
     ) {
         Row(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -4025,18 +4111,20 @@ private fun PlaylistBookRow(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val remainingTimeLabel = book.remainingStatusTimeLabel()
-    Card(
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (com.stillshelf.app.ui.theme.LocalAppThemeDefinition.current.preserveLegacyStyling)
-                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f) else MaterialTheme.colorScheme.surface
-        ),
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .themedCardContainer(
+                legacyShape = RoundedCornerShape(10.dp),
+                legacyColor = if (com.stillshelf.app.ui.theme.LocalAppThemeDefinition.current.preserveLegacyStyling)
+                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f) else MaterialTheme.colorScheme.surface
+            )
+            .clickable(onClick = onClick),
+        backdropArtworkUrl = book.coverUrl,
+        contentPadding = PaddingValues(8.dp)
     ) {
         Row(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -4211,6 +4299,8 @@ fun GenresBrowseScreen(
         refreshing = uiState.isLoading,
         onRefresh = viewModel::refresh
     )
+    val genresListState = rememberLazyListState()
+    val genresScrollScope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier
@@ -4250,7 +4340,7 @@ fun GenresBrowseScreen(
                 }
 
                 uiState.genres.isEmpty() -> {
-                    Text(
+                            ThemedEmptyStateMessage(
                         text = "No genres available.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -4258,7 +4348,7 @@ fun GenresBrowseScreen(
                 }
 
                 else -> {
-                    LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
+                    LazyColumn(state = genresListState, contentPadding = PaddingValues(bottom = 120.dp)) {
                         items(uiState.genres, key = { it.name }) { item ->
                             ThemedCardRow(
                                 modifier = Modifier
@@ -4267,9 +4357,10 @@ fun GenresBrowseScreen(
                                         legacyShape = RoundedCornerShape(10.dp),
                                         legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
                                     )
-                                    .clickable { onGenreClick(item.name) }
-                                    .padding(horizontal = 10.dp, vertical = 13.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .clickable { onGenreClick(item.name) },
+                                verticalAlignment = Alignment.CenterVertically,
+                                backdropArtworkUrl = item.backdropArtworkUrl,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 13.dp)
                             ) {
                                 Text(
                                     text = item.name,
@@ -4301,6 +4392,11 @@ fun GenresBrowseScreen(
                 state = refreshState,
                 modifier = Modifier.align(Alignment.TopCenter)
             )
+            ThemedScrollToTopButton(
+                visible = genresListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+                onClick = { genresScrollScope.launch { genresListState.animateScrollToItem(0) } },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
+            )
         }
     }
 }
@@ -4325,6 +4421,9 @@ fun GenreDetailScreen(
         refreshing = uiState.isLoading,
         onRefresh = viewModel::refresh
     )
+    val genreDetailListState = rememberLazyListState()
+    val genreDetailGridState = rememberLazyGridState()
+    val genreDetailScrollScope = rememberCoroutineScope()
     val displayBooks = remember(uiState.books, sortKey) {
         uiState.books.sortedWith(facetBooksSortComparator(sortKey))
     }
@@ -4470,7 +4569,7 @@ fun GenreDetailScreen(
                 }
 
                 displayBooks.isEmpty() -> {
-                    Text(
+                    ThemedEmptyStateMessage(
                         text = "No books found.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -4479,6 +4578,7 @@ fun GenreDetailScreen(
 
                 layoutMode == BooksLayoutMode.Grid -> {
                     LazyVerticalGrid(
+                        state = genreDetailGridState,
                         columns = GridCells.Fixed(2),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -4507,6 +4607,7 @@ fun GenreDetailScreen(
 
                 else -> {
                     LazyColumn(
+                        state = genreDetailListState,
                         verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(10.dp)),
                         contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
@@ -4536,6 +4637,20 @@ fun GenreDetailScreen(
                 refreshing = uiState.isLoading,
                 state = refreshState,
                 modifier = Modifier.align(Alignment.TopCenter)
+            )
+            ThemedScrollToTopButton(
+                visible = if (layoutMode == BooksLayoutMode.Grid) {
+                    genreDetailGridState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                } else {
+                    genreDetailListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                },
+                onClick = {
+                    genreDetailScrollScope.launch {
+                        if (layoutMode == BooksLayoutMode.Grid) genreDetailGridState.animateScrollToItem(0)
+                        else genreDetailListState.animateScrollToItem(0)
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
             )
         }
     }
@@ -4678,6 +4793,8 @@ private fun FacetBooksScreen(
     onResetProgress: ((String) -> Unit)? = null,
     onToggleDownload: ((String) -> Unit)? = null
 ) {
+    val listState = rememberLazyListState()
+    val scrollToTopScope = rememberCoroutineScope()
     val refreshState = rememberPullRefreshState(
         refreshing = uiState.isLoading,
         onRefresh = onRetry
@@ -4721,7 +4838,7 @@ private fun FacetBooksScreen(
                 }
 
                 uiState.books.isEmpty() -> {
-                    Text(
+                    ThemedEmptyStateMessage(
                         text = "No books found.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -4730,6 +4847,7 @@ private fun FacetBooksScreen(
 
                 else -> {
                     LazyColumn(
+                        state = listState,
                         verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(6.dp)),
                         contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
@@ -4765,6 +4883,11 @@ private fun FacetBooksScreen(
                 refreshing = uiState.isLoading,
                 state = refreshState,
                 modifier = Modifier.align(Alignment.TopCenter)
+            )
+            ThemedScrollToTopButton(
+                visible = listState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+                onClick = { scrollToTopScope.launch { listState.animateScrollToItem(0) } },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
             )
         }
     }
@@ -5229,17 +5352,19 @@ private fun SeriesDetailSubseriesRow(
     entry: SeriesDetailEntry.SubseriesItem,
     onClick: () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
-        ),
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .themedCardContainer(
+                legacyShape = RoundedCornerShape(10.dp),
+                legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+            )
+            .clickable(onClick = onClick),
+        backdropArtworkUrl = entry.coverUrl,
+        contentPadding = PaddingValues(8.dp)
     ) {
         Row(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -5380,10 +5505,11 @@ private fun SeriesDetailBookRow(
                 legacyShape = RoundedCornerShape(10.dp),
                 legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
             )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        backdropArtworkUrl = book.coverUrl,
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
     ) {
         Box(
             modifier = Modifier
@@ -5694,17 +5820,19 @@ private fun FacetBookRow(
     onClick: () -> Unit
 ) {
     val progressMetaLabel = book.remainingStatusTimeLabel().ifBlank { formatDuration(book.durationSeconds) }
-    Card(
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
-        ),
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .themedCardContainer(
+                legacyShape = RoundedCornerShape(10.dp),
+                legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
+            )
+            .clickable(onClick = onClick),
+        backdropArtworkUrl = book.coverUrl,
+        contentPadding = PaddingValues(8.dp)
     ) {
         Row(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

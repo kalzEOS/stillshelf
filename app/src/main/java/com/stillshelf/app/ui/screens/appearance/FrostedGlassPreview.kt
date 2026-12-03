@@ -32,7 +32,7 @@ import com.stillshelf.app.ui.theme.frostRim
 @Composable
 internal fun FrostedGlassPreview(colors: ColorScheme, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val supportsBlur = Build.VERSION.SDK_INT >= 31 &&
+    val supportsBlur = Build.VERSION.SDK_INT >= 32 &&
         context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == false
     var opaque by remember { mutableStateOf(false) }
     var strength by rememberSaveable { mutableFloatStateOf(.5f) }

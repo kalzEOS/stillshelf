@@ -78,7 +78,8 @@ data class ResolvedAppTheme(
     val colors: ColorScheme,
     val dark: Boolean,
     val frostStrength: Float = com.stillshelf.app.core.model.AppThemeSelection.DEFAULT_FROST_STRENGTH,
-    val opaqueFrost: Boolean = false
+    val opaqueFrost: Boolean = false,
+    val frostQueueSurfaces: Boolean = false
 )
 
 val LocalResolvedAppTheme = staticCompositionLocalOf {

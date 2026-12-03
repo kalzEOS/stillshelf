@@ -114,6 +114,11 @@ fun ThemesStylesScreen(
                         }
                     }
                     if (selection.preset == AppThemePreset.FrostedGlass) {
+                        Text(
+                            "Frosted Glass may use more battery while blur is active. Blur pauses automatically in Battery Saver mode.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
                         var strength by remember(backend, selection.frostStrength) {
                             mutableFloatStateOf(selection.frostStrength)
                         }

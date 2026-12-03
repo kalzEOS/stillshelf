@@ -99,6 +99,8 @@ class SessionPreferences @Inject constructor(
     private val authorLayoutModeKey = stringPreferencesKey("author_layout_mode")
     private val authorCollapseSeriesKey = booleanPreferencesKey("author_collapse_series")
     private val seriesBrowseGridModeKey = booleanPreferencesKey("series_browse_grid_mode")
+    private val collectionsBrowseGridModeKey = booleanPreferencesKey("collections_browse_grid_mode")
+    private val playlistsBrowseGridModeKey = booleanPreferencesKey("playlists_browse_grid_mode")
     private val seriesDetailListModeKey = booleanPreferencesKey("series_detail_list_mode")
     private val seriesDetailCollapseSubseriesKey = booleanPreferencesKey("series_detail_collapse_subseries")
     private val collectionDetailListModeKey = booleanPreferencesKey("collection_detail_list_mode")
@@ -921,6 +923,18 @@ class SessionPreferences @Inject constructor(
     suspend fun setSeriesBrowseGridMode(gridMode: Boolean) {
         dataStore.edit { prefs ->
             prefs[seriesBrowseGridModeKey] = gridMode
+        }
+    }
+
+    suspend fun setCollectionsBrowseGridMode(gridMode: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[collectionsBrowseGridModeKey] = gridMode
+        }
+    }
+
+    suspend fun setPlaylistsBrowseGridMode(gridMode: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[playlistsBrowseGridModeKey] = gridMode
         }
     }
 
@@ -2098,6 +2112,8 @@ class SessionPreferences @Inject constructor(
             authorLayoutMode = this[authorLayoutModeKey],
             authorCollapseSeries = this[authorCollapseSeriesKey] ?: true,
             seriesBrowseGridMode = this[seriesBrowseGridModeKey] ?: true,
+            collectionsBrowseGridMode = this[collectionsBrowseGridModeKey] ?: true,
+            playlistsBrowseGridMode = this[playlistsBrowseGridModeKey] ?: true,
             seriesDetailListMode = this[seriesDetailListModeKey] ?: true,
             seriesDetailCollapseSubseries = this[seriesDetailCollapseSubseriesKey] ?: true,
             collectionDetailListMode = this[collectionDetailListModeKey] ?: true,
@@ -2189,6 +2205,8 @@ data class SessionPreferenceState(
     val authorLayoutMode: String? = null,
     val authorCollapseSeries: Boolean = true,
     val seriesBrowseGridMode: Boolean = true,
+    val collectionsBrowseGridMode: Boolean = true,
+    val playlistsBrowseGridMode: Boolean = true,
     val seriesDetailListMode: Boolean = true,
     val seriesDetailCollapseSubseries: Boolean = true,
     val collectionDetailListMode: Boolean = true,

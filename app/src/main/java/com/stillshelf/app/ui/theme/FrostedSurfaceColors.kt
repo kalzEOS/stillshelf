@@ -2,6 +2,7 @@ package com.stillshelf.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
@@ -12,6 +13,26 @@ internal fun frostBlurRadius(strength: Float): androidx.compose.ui.unit.Dp {
 }
 
 internal data class FrostedSurfaceColors(val fill: Color, val foreground: Color)
+
+/**
+ * On settings and navigation panels the backdrop is usually a flat app color, so blur alone
+ * cannot read visually. Keep the tint coordinated with the active surface, add a small neutral
+ * glass lift, and give these panels a clearer slider-driven veil. Artwork-backed rows and player
+ * controls keep the lighter treatment.
+ */
+internal fun resolveFrostedPanelColors(
+    surface: Color,
+    preferredForeground: Color,
+    strength: Float
+): FrostedSurfaceColors {
+    val normalized = strength.coerceIn(0f, 1f)
+    val opaqueSurface = surface.copy(alpha = 1f)
+    val neutralLift = if (opaqueSurface.luminance() > .5f) .10f else .18f
+    val glassTint = lerp(opaqueSurface, Color.White, neutralLift)
+    val resolved = resolveFrostedSurfaceColors(glassTint, preferredForeground, true, normalized)
+    val panelOpacity = .20f + .52f * normalized
+    return resolved.copy(fill = resolved.fill.copy(alpha = maxOf(resolved.fill.alpha, panelOpacity)))
+}
 
 internal fun frostHighlightStrength(strength: Float): Float {
     val topEnd = ((strength - .7f) / .3f).coerceIn(0f, 1f)

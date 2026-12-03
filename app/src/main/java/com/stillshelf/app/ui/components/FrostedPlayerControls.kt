@@ -1,11 +1,13 @@
 package com.stillshelf.app.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BasicAlertDialog
@@ -20,8 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import coil.compose.AsyncImage
 import com.stillshelf.app.ui.common.rememberCoverImageModel
 import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
@@ -43,17 +48,24 @@ internal fun FrostedPlayerControls(
     shape: Shape = LocalAppThemeDefinition.current.geometry.playerPanel,
     onClick: (() -> Unit)? = null,
     sharedBackdrop: HazeState? = null,
+    backdropBitmap: Bitmap? = null,
+    capturePending: Boolean = false,
+    onBoundsChanged: ((LayoutCoordinates) -> Unit)? = null,
+    artworkModel: Any? = null,
     content: @Composable (Color) -> Unit
 ) {
     val theme = LocalAppThemeDefinition.current
     val strength = LocalResolvedAppTheme.current.frostStrength
     val colors = MaterialTheme.colorScheme
-    val blur = sharedBackdrop != null || liveFrostAvailable(!artworkUrl.isNullOrBlank())
+    val resolvedArtworkModel = artworkModel
+    val blur = sharedBackdrop != null || backdropBitmap != null || capturePending ||
+        liveFrostAvailable(backdropBitmap != null || resolvedArtworkModel != null || !artworkUrl.isNullOrBlank())
     val treatment = remember(colors.surface, colors.onSurface, blur, strength) {
         resolveFrostedSurfaceColors(colors.surface, colors.onSurface, blur, strength)
     }
     Box(
-        modifier.fillMaxWidth().clip(shape).background(colors.background)
+        modifier.fillMaxWidth().onGloballyPositioned { onBoundsChanged?.invoke(it) }.clip(shape)
+            .background(if (capturePending) Color.Transparent else colors.background)
             .then(if (sharedBackdrop != null) Modifier.miniPlayerFrost(
                 sharedBackdrop, colors.surface, treatment, strength
             ) else Modifier)
@@ -61,12 +73,21 @@ internal fun FrostedPlayerControls(
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         if (sharedBackdrop == null && treatment.fill.alpha < 1f) {
-            AsyncImage(
-                model = rememberCoverImageModel(artworkUrl),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize().blur(frostBlurRadius(strength))
-            )
+            if (backdropBitmap != null) {
+                Image(
+                    bitmap = backdropBitmap.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier.matchParentSize().blur(frostBlurRadius(strength))
+                )
+            } else {
+                AsyncImage(
+                    model = resolvedArtworkModel ?: rememberCoverImageModel(artworkUrl),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize().blur(frostBlurRadius(strength))
+                )
+            }
         }
         if (sharedBackdrop == null) Box(Modifier.matchParentSize().background(treatment.fill))
         content(treatment.foreground)

@@ -42,6 +42,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Composable
 import com.stillshelf.app.ui.components.RootScaffold
+import com.stillshelf.app.ui.components.AppDropdownMenu
+import com.stillshelf.app.ui.components.AppDropdownMenuItem
 import com.stillshelf.app.ui.components.MiniPlayerUiState
 import com.stillshelf.app.ui.navigation.MainTab
 import androidx.compose.ui.platform.LocalDensity
@@ -109,6 +111,7 @@ class ThemesStylesScreenTest {
             context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == false)
         val backdrop = mutableStateOf(Color.Red)
         val preset = mutableStateOf(AppThemePreset.FrostedGlass)
+        val menuExpanded = mutableStateOf(false)
         var homeClicks = 0
         compose.setContent {
             StillShelfTheme(AppThemeMode.Light, AppThemeSelection(preset.value)) {
@@ -118,7 +121,18 @@ class ThemesStylesScreenTest {
                     onMiniPlayerHomeClick = { homeClicks++ },
                     onMiniPlayerRewind15 = {}, onMiniPlayerPlayPause = {}, onMiniPlayerClick = {}
                 ) {
-                    Box(Modifier.fillMaxSize().background(backdrop.value))
+                    Box(Modifier.fillMaxSize().background(backdrop.value)) {
+                        androidx.compose.material3.TextButton(
+                            onClick = { menuExpanded.value = true },
+                            modifier = Modifier.align(Alignment.TopCenter)
+                        ) { Text("Open popup") }
+                        AppDropdownMenu(
+                            expanded = menuExpanded.value,
+                            onDismissRequest = { menuExpanded.value = false }
+                        ) {
+                            AppDropdownMenuItem(text = { Text("Popup frost sample") }, onClick = { menuExpanded.value = false })
+                        }
+                    }
                 }
             }
         }
@@ -128,9 +142,25 @@ class ThemesStylesScreenTest {
             .captureToImage().toPixelMap()[0, 0]
         val redFrost = playerPixel()
         val redHome = homePixel()
+        compose.onNodeWithText("Open popup").performClick()
+        fun menuPixel() = compose.onNodeWithText("Popup frost sample")
+            .captureToImage().toPixelMap()[0, 0]
+        val redMenu = menuPixel()
+        val popupReviewDirectory = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "theme-review")
+        popupReviewDirectory.mkdirs()
+        File(popupReviewDirectory, "global-popup-menu.png").outputStream().use {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+                .compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithText("Popup frost sample").performClick()
         compose.runOnIdle { backdrop.value = Color.Blue }
         val blueFrost = playerPixel()
+        compose.onNodeWithText("Open popup").performClick()
+        compose.onNodeWithText("Popup frost sample", useUnmergedTree = true).assertIsDisplayed()
+        compose.waitUntil(5_000) { menuPixel().blue > redMenu.blue }
+        val blueMenu = menuPixel()
         assertTrue("The blue source should contribute more blue", blueFrost.blue > redFrost.blue)
+        assertTrue("A popup menu should share the live backdrop", blueMenu.blue > redMenu.blue)
         assertTrue("Home should share the same live source", homePixel().blue > redHome.blue)
         compose.onNodeWithContentDescription("Home").performClick()
         compose.runOnIdle { assertEquals(1, homeClicks) }

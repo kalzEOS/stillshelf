@@ -9,6 +9,9 @@ import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
 import com.stillshelf.app.ui.theme.themedCardContainer
 
 import com.stillshelf.app.ui.theme.ThemedCardSurface
+import com.stillshelf.app.ui.theme.ThemedArtworkEmptySurface
+import com.stillshelf.app.ui.theme.ThemedScrollToTopButton
+import com.stillshelf.app.ui.theme.ScrollToTopVisibleItemThreshold
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -63,9 +66,7 @@ import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -356,41 +357,24 @@ private fun ShowDetailHeader(
     val menuActive = episodeStatusFilter != EpisodeStatusFilter.All || episodeSortOrder != EpisodeSortOrder.Newest
     Row(
         modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBackClick != null) {
-            Surface(
-                shape = appControlShape(CircleShape),
-                border = themedCardBorder(),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.size(36.dp)
-            ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = "Back",
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
+            com.stillshelf.app.ui.theme.ThemedNavigationButton(
+                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = "Back",
+                onClick = onBackClick,
+                buttonSize = 36.dp
+            )
         }
         if (onHomeClick != null) {
-            Surface(
-                shape = appControlShape(CircleShape),
-                border = themedCardBorder(),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.size(36.dp)
-            ) {
-                IconButton(onClick = onHomeClick) {
-                    Icon(
-                        imageVector = Icons.Outlined.Home,
-                        contentDescription = "Home",
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(10.dp))
+            com.stillshelf.app.ui.theme.ThemedNavigationButton(
+                icon = Icons.Outlined.Home,
+                contentDescription = "Home",
+                onClick = onHomeClick,
+                buttonSize = 36.dp
+            )
         }
         Text(
             text = show?.title ?: "Podcast",
@@ -401,81 +385,89 @@ private fun ShowDetailHeader(
                 .weight(1f)
                 .alpha(compactTitleAlpha)
         )
-        IconButton(onClick = onToggleSearch) {
-            Icon(
-                imageVector = Icons.Outlined.Search,
-                contentDescription = "Search episodes",
-                tint = if (searchExpanded) MaterialTheme.colorScheme.primary
-                       else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
         var filterMenuExpanded by remember { mutableStateOf(false) }
-        Box {
-            IconButton(onClick = { filterMenuExpanded = true }) {
-                Icon(
-                    imageVector = Icons.Outlined.FilterList,
-                    contentDescription = "Episode filter",
-                    tint = if (menuActive) MaterialTheme.colorScheme.primary
-                           else MaterialTheme.colorScheme.onSurfaceVariant
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PodcastToolbarActionSlot {
+                com.stillshelf.app.ui.theme.ThemedNavigationButton(
+                    icon = Icons.Outlined.Search,
+                    contentDescription = "Search episodes",
+                    onClick = onToggleSearch,
+                    buttonSize = 48.dp,
+                    iconTint = if (searchExpanded) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            AppDropdownMenu(
-                expanded = filterMenuExpanded,
-                onDismissRequest = { filterMenuExpanded = false }
-            ) {
-                EpisodeStatusFilter.entries.forEach { filter ->
-                    AppDropdownMenuItem(
-                        text = { Text(filter.label) },
-                        trailingIcon = {
-                            if (episodeStatusFilter == filter) {
-                                Icon(imageVector = Icons.Filled.Check, contentDescription = null)
-                            }
-                        },
-                        onClick = {
-                            onSetEpisodeStatusFilter(filter)
-                            filterMenuExpanded = false
-                        }
+            PodcastToolbarActionSlot {
+                Box {
+                    com.stillshelf.app.ui.theme.ThemedNavigationButton(
+                        icon = Icons.Outlined.FilterList,
+                        contentDescription = "Episode filter",
+                        onClick = { filterMenuExpanded = true },
+                        buttonSize = 48.dp,
+                        iconTint = if (menuActive) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-                HorizontalDivider()
-                EpisodeSortOrder.entries.forEach { sortOrder ->
-                    val isSelected = episodeSortOrder == sortOrder
-                    AppDropdownMenuItem(
-                        text = {
-                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(sortOrder.label)
-                                if (isSelected) {
-                                    Text(
-                                        text = sortOrder.hint,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                    AppDropdownMenu(
+                        expanded = filterMenuExpanded,
+                        onDismissRequest = { filterMenuExpanded = false }
+                    ) {
+                        EpisodeStatusFilter.entries.forEach { filter ->
+                            AppDropdownMenuItem(
+                                text = { Text(filter.label) },
+                                trailingIcon = {
+                                    if (episodeStatusFilter == filter) {
+                                        Icon(imageVector = Icons.Filled.Check, contentDescription = null)
+                                    }
+                                },
+                                onClick = {
+                                    onSetEpisodeStatusFilter(filter)
+                                    filterMenuExpanded = false
                                 }
-                            }
-                        },
-                        trailingIcon = {
-                            if (isSelected) {
-                                Icon(imageVector = Icons.Filled.Check, contentDescription = null)
-                            }
-                        },
-                        onClick = {
-                            onSetEpisodeSortOrder(sortOrder)
-                            filterMenuExpanded = false
+                            )
                         }
-                    )
+                        HorizontalDivider()
+                        EpisodeSortOrder.entries.forEach { sortOrder ->
+                            val isSelected = episodeSortOrder == sortOrder
+                            AppDropdownMenuItem(
+                                text = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Text(sortOrder.label)
+                                        if (isSelected) {
+                                            Text(
+                                                text = sortOrder.hint,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                },
+                                trailingIcon = {
+                                    if (isSelected) {
+                                        Icon(imageVector = Icons.Filled.Check, contentDescription = null)
+                                    }
+                                },
+                                onClick = {
+                                    onSetEpisodeSortOrder(sortOrder)
+                                    filterMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
                 }
             }
-        }
-        if (!isLoading) {
-            IconButton(onClick = onRefresh) {
-                Icon(
-                    imageVector = Icons.Outlined.Refresh,
-                    contentDescription = "Refresh",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            PodcastToolbarActionSlot {
+                if (!isLoading) {
+                    com.stillshelf.app.ui.theme.ThemedNavigationButton(
+                        icon = Icons.Outlined.Refresh,
+                        contentDescription = "Refresh",
+                        onClick = onRefresh,
+                        buttonSize = 48.dp,
+                        iconTint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                }
             }
-        } else {
-            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
         }
     }
 }
@@ -624,7 +616,9 @@ private fun EpisodeList(
 ) {
     val scope = rememberCoroutineScope()
     val showScrollToTop by remember(listState, isSearchActive) {
-        derivedStateOf { !isSearchActive && listState.firstVisibleItemIndex > 4 }
+        derivedStateOf {
+            !isSearchActive && listState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+        }
     }
 
     Box(modifier = modifier) {
@@ -655,19 +649,31 @@ private fun EpisodeList(
 
             if (episodes.isEmpty()) {
                 item(key = "episodes-empty") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 48.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (episodeQuery.isNotBlank()) "No episodes match \"$episodeQuery\""
-                            else "No episodes found.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
+                    val emptyMessage = if (episodeQuery.isNotBlank()) "No episodes match \"$episodeQuery\""
+                    else "No episodes found."
+                    if (com.stillshelf.app.ui.theme.LocalAppThemeDefinition.current.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass) {
+                        ThemedArtworkEmptySurface(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                            backdropArtworkUrl = show?.coverUrl,
+                            contentPadding = PaddingValues(18.dp)
+                        ) {
+                            Text(
+                                text = emptyMessage,
+                                modifier = Modifier.fillMaxWidth(),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    } else {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = emptyMessage,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             } else {
@@ -723,6 +729,7 @@ private fun EpisodeList(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 EpisodeRow(
                                     episode = episode,
+                                    backdropArtworkUrl = show?.coverUrl,
                                     isCurrent = isCurrent,
                                     isPlaying = isCurrent && isPlayerPlaying,
                                     activeDurationMs = if (isCurrent) playingDurationMs else 0L,
@@ -778,6 +785,7 @@ private fun EpisodeList(
                     val cachedProgress = episodeProgressCache[episode.id]
                     EpisodeRow(
                         episode = episode,
+                        backdropArtworkUrl = show?.coverUrl,
                         isCurrent = isCurrent,
                         isPlaying = isCurrent && isPlayerPlaying,
                         activeDurationMs = if (isCurrent) playingDurationMs else 0L,
@@ -810,23 +818,11 @@ private fun EpisodeList(
             }
         }
 
-        if (showScrollToTop) {
-            FloatingActionButton(
-                onClick = {
-                    scope.launch {
-                        listState.animateScrollToItem(0)
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 128.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.KeyboardArrowUp,
-                    contentDescription = "Scroll to top"
-                )
-            }
-        }
+        ThemedScrollToTopButton(
+            visible = showScrollToTop,
+            onClick = { scope.launch { listState.animateScrollToItem(0) } },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
+        )
     }
 }
 
@@ -834,6 +830,7 @@ private fun EpisodeList(
 @Composable
 internal fun EpisodeRow(
     episode: PodcastEpisode,
+    backdropArtworkUrl: String? = null,
     isCurrent: Boolean,
     isPlaying: Boolean,
     activeDurationMs: Long = 0L,
@@ -861,10 +858,14 @@ internal fun EpisodeRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .themedCardContainer()
-            .padding(horizontal = if (LocalAppThemeDefinition.current.preserveLegacyStyling) 0.dp else 8.dp, vertical = 12.dp),
+            .themedCardContainer(),
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        backdropArtworkUrl = backdropArtworkUrl,
+        contentPadding = PaddingValues(
+            horizontal = if (LocalAppThemeDefinition.current.preserveLegacyStyling) 0.dp else 8.dp,
+            vertical = 12.dp
+        )
     ) {
         // Left column: play/pause, visualizer, and (at bottom) played checkmark
         Column(

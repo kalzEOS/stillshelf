@@ -2,10 +2,13 @@ package com.stillshelf.app.ui.screens.auth
 
 import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import com.stillshelf.app.ui.theme.ThemedCardSurface
+import com.stillshelf.app.ui.theme.ThemedArtworkEmptySurface
+import com.stillshelf.app.ui.theme.AppPanelShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Button
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -50,6 +56,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stillshelf.app.core.model.Server
+import com.stillshelf.app.ui.theme.ScrollToTopVisibleItemThreshold
+import com.stillshelf.app.ui.theme.ThemedScrollToTopButton
+import kotlinx.coroutines.launch
 
 @Composable
 fun ServersRoute(
@@ -103,6 +112,8 @@ private fun ServersScreen(
     var deletingServer by remember { mutableStateOf<Server?>(null) }
     var editingName by rememberSaveable { mutableStateOf("") }
     var editingBaseUrl by rememberSaveable { mutableStateOf("") }
+    val serversListState = rememberLazyListState()
+    val scrollToTopScope = rememberCoroutineScope()
     val panelShape = RoundedCornerShape(22.dp)
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
@@ -116,6 +127,7 @@ private fun ServersScreen(
             ThemedCardSurface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = panelShape,
+                shapeRole = AppPanelShape.SettingsGroup,
                 tonalElevation = 2.dp
             ) {
                 Column(
@@ -164,28 +176,38 @@ private fun ServersScreen(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ThemedArtworkEmptySurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(18.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.CloudQueue,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(18.dp)
-                        )
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CloudQueue,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(18.dp)
+                                )
+                            }
+                            Text(
+                                text = "No servers added yet.",
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(top = 12.dp)
+                            )
+                            Text(
+                                text = "Add your Audiobookshelf server to get started.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 6.dp)
+                            )
+                        }
                     }
-                    Text(
-                        text = "No servers added yet.",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(top = 12.dp)
-                    )
-                    Text(
-                        text = "Add your Audiobookshelf server to get started.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
                 }
                 Button(
                     modifier = Modifier.fillMaxWidth(),
@@ -206,8 +228,10 @@ private fun ServersScreen(
                     }
                 }
             } else {
+                Box(modifier = Modifier.weight(1f)) {
                 LazyColumn(
-                    modifier = Modifier.weight(1f),
+                    state = serversListState,
+                    modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(uiState.servers) { server ->
@@ -215,6 +239,7 @@ private fun ServersScreen(
                         ThemedCardSurface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
+                            shapeRole = AppPanelShape.SettingsGroup,
                             tonalElevation = if (isActive) 3.dp else 1.dp
                         ) {
                             Row(
@@ -309,6 +334,12 @@ private fun ServersScreen(
                             }
                         }
                     }
+                }
+                ThemedScrollToTopButton(
+                    visible = serversListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+                    onClick = { scrollToTopScope.launch { serversListState.animateScrollToItem(0) } },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)
+                )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Button(

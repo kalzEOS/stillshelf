@@ -225,12 +225,85 @@ Recommendation, subject to a prototype: evaluate Haze's backdrop-blur path first
 Tested slice on 2026-12-01: Audiobookshelf's standard player and chapter/bookmark sheet were exercised on the connected Pixel with mocked playback. The tool styles retain their intended shape: Flat stays clear, Buttons frost each button, and Dock frosts one shared bar. Speed/Soft, Timer/custom time, Output, cancelled Download, More/reset confirmation, and chapter/bookmark navigation were exercised. An Immersive Player fixture check confirmed its light labels and independent presentation. The table remains unchecked because this does not complete each backend's full-surface, accessibility, fallback and live-user coverage.
 
 - [ ] Add meaningful regression tests for source/effect lifecycle, fallback selection, preference round trips and real overlay interactions. Keep deterministic test applications and avoid real file I/O in view-model fixtures.
-- [ ] Run both flavor checks and safe device tests without clearing/uninstalling the app.
+- [x] Run both flavor debug Kotlin compilation and unit suites plus safe mock-only device tests without clearing/uninstalling app data; replace-installed only the single F-Droid debug APK on the Pixel.
 - [ ] Use a disposable book or _Desperation_ for playback testing; never alter _It_'s progress.
 - [ ] Preserve recent request ordering fixes and existing theme behavior.
 - [ ] Review the final diff and unresolved limitations before each release. Bump version name/code once before the shipment commit; build signed release artifacts from beta and verify the F-Droid ZIP.
 
 ## 8. Surface coverage register — required before declaring completion
+
+Implementation update (2026-12-01): the shared `AppDropdownMenu` path captures the actual host-window pixels behind anchored and standard popup menus when live frost is available. App-owned `ActionConfirmation`, shared `ThemedAlertDialog`, and `ThemedBottomSheet` use the same bounded popup surface; player overlays continue to use player artwork through `LocalPlayerPopupArtwork`. Capture failure and unsupported devices retain the coordinated opaque treatment. A Pixel crash on menu open traced to recycling a bitmap while Compose still held its draw reference; popup snapshots are now left to GC after the UI drops them. The Pixel 10 synthetic menu sampling test passed after this fix with no fatal bitmap entry in the device log. Warning-dialog cancel/confirm and bottom-sheet Back dismissal tests passed. Both flavor Kotlin compilation and both debug unit suites passed under JDK 17. New dialog/sheet pixel sampling, nested player popups, fallback and the wider coverage matrix remain open.
+
+Menu transition update: the user confirmed global menu backdrop blur is visible on both ABS and NV but initially flashed and then felt less fluid than player menus. The shared adapter now captures the host window before composing the popup, then crops that frame to the measured menu bounds. This removes the blur callback from the popup entrance animation. The Pixel synthetic menu capture test passed; the latest F-Droid debug APK is installed in place with app data preserved. Verify entrance smoothness on both backends.
+
+Picker-sheet update (2026-12-01): the ABS Add to Collection and NV Add to Playlist sheets use the shared themed bottom-sheet adapter. They keep the sheet shell and section labels frosted while grouped playlist/collection rows remain opaque for readable artwork and text. To avoid the opaque-to-frost flash seen in the user screenshots, the shared adapter captures the host activity before enabling its blur layer and supplies the captured frame to the sheet surface; per-surface capture waits for this pre-capture rather than racing it. The ABS book picker and NV song/album/playlist picker now also pass their selected cover art as a reliable frost source, falling back to host-window capture when artwork is unavailable. Both flavor debug unit suites passed under JDK 17 and the F-Droid debug APK assembled. Visual confirmation remains pending; no install was performed after the user reported lost account state.
+
+Book-detail update (2026-12-02): the shared ABS book detail route has the persisted “Blur background” / “Blur rows & controls” choice on its Chapters and Bookmarks tabs. Books opened from author, series and subseries lists use the same route, so the two frosted text cards cover all of those entry points. In “Blur rows & controls,” the cover stays clear and title/author/metadata and About/details/genres sit in separate frosted cards; those cards are absent in “Blur background.” This replaces the experimental per-text cover sampling. Cross-backend audit: NV queue rows and its now-playing panel already use frost in the corresponding mode; NV album, artist and playlist detail screens keep artwork separate from text and do not expose that clear-cover backdrop, so the contrast cards are not applicable there. The ABS Podcasts settings header uses standard-sized shared Back and Home controls. Both flavor unit suites passed and the F-Droid debug APK assembled under JDK 17 after this card regrouping. Visual review remains pending; the APK was not installed, so phone data and sign-ins were untouched.
+
+Artwork-backed list update (2026-12-02): shared `ThemedCardRow` now follows the saved “Blur rows & controls” choice across both backends and uses the same persisted slider strength. Rows with artwork sample and blur their own current thumbnail while leaving row content sharp; rows without artwork still receive the frosted surface tint. Wired book rows in author/series/subseries, collection, playlist, genre/narrator facets and search; author/narrator portraits; Navidrome album, artist, playlist, track and download rows; and podcast show/episode rows. Moved row content padding inside the sharp content layer so the artwork and frost fill the complete rounded card, including the previous inset margin. Existing Flat, “Blur background,” and opaque-fallback behavior remains gated by the same preference checks. Both flavor unit suites passed and both debug APKs assembled under JDK 17. Installed the F-Droid debug APK in place with `adb install -r`; `firstInstallTime` and `dataDir` remained unchanged. No listening was triggered. Visual confirmation of the full-card coverage remains pending; this is not a claim that every hand-built list or screen-family coverage audit is complete.
+
+### User-reported list coverage gaps (2026-12-02)
+
+These screenshot-confirmed Navidrome surfaces still need individual implementation and visual review. Keep their row artwork sharp, place the row's artwork behind its full card, and use the saved blur strength and “Blur rows & controls” selection. Mark each item only after implementation and a device check.
+
+Source/device audit (2026-12-02): `ArtistRow`, `AlbumRow`, `TrackRow`, and `PlaylistRow` already pass their artwork into `ThemedCardRow`; the browse, detail, downloaded, favorite, and playlist-content screens reuse those row components. `PlayerQueueRow` already follows the shared row/background choice. The queue screenshot showed “Blur background” selected, which intentionally leaves the queue rows opaque; the rows were then checked with “Blur rows & controls” active. Internet-radio rows use their station placeholder as the row backdrop. Music Radio rows now fall back to the currently playing cover because they have no cover thumbnail. The checklist below records completed source and device checks separately.
+
+- [x] Artists browse rows — device checked with “Blur rows & controls” active.
+- [x] Artist detail album rows — device checked; album cover remains sharp over the blurred row.
+- [x] Album detail track rows — device checked; shared track row frosts with the selected mode.
+- [x] Albums browse rows — shares the device-checked `AlbumRow` backdrop treatment.
+- [ ] Music Radio rows, including library and genre cards — icon-only rows now fall back to the currently playing cover; device confirmation in “Blur rows & controls” remains pending.
+- [x] Internet Radio station rows — device checked; the local station image now fills the frosted backdrop.
+- [x] Newest Albums rows — shares the device-checked `AlbumRow` backdrop treatment.
+- [x] Songs browse rows — shares the device-checked `TrackRow` backdrop treatment.
+- [x] Downloaded album/track rows — shares the device-checked album and track rows.
+- [x] Favorite Songs rows — shares the device-checked `TrackRow` backdrop treatment.
+- [x] Playlists browse rows — device checked with the playlist art mosaic behind each row.
+- [x] Playlist detail song rows — shares the device-checked `TrackRow` backdrop treatment.
+- [x] Queue “Up Next” song rows — device checked; shared cover continuity, sharp row text and artwork.
+
+- [x] ABS narrator rows — summaries now retain a representative book cover and pass it to the shared frosted row; both flavor builds and unit suites passed. Visual check on the ABS library remains pending.
+- [x] ABS genre rows — summaries now retain a representative book cover and pass it to the shared frosted row; both flavor builds and unit suites passed. Visual check on the ABS library remains pending.
+- [ ] Continue investigating the ABS-only report of books stuck at 0% without starting, canceling, or removing any download. The badge is download progress. Device logcat has earlier Android DownloadManager timeouts to the saved ABS endpoint `192.168.86.35:13378`; those requests retried before receiving bytes. Later, the phone could open a TCP connection to that host/port, and a read-only HTTP HEAD from the development host returned 200 for the ABS base URL. No newer DownloadManager failure entry was present in the captured log buffer. This points to intermittent behavior or a DownloadManager-specific audio request issue, but the cause is not established. The user reports NV downloads work normally. Do not change existing download records or listening progress while diagnosing.
+
+### Browse layout and Music Radio follow-up (2026-12-02)
+
+- [x] Add independent, persisted Grid/List controls to ABS Collections and Playlists browse pages. Both modes keep existing create/rename/delete actions; List mode uses the collection/playlist artwork behind the full frosted row. Both F-Droid and GitHub debug Kotlin compilation and APK assembly passed.
+- [ ] Verify both ABS browse layouts on the phone after the user opens the pages.
+- [x] Use the current playback cover as the Music Radio row backdrop, since the rows have no cover art; both flavor Kotlin compilation and APK assembly passed.
+- [ ] Verify Music Radio rows on the phone in “Blur rows & controls” mode.
+- [x] Replace-installed the F-Droid debug APK on the existing app. `dataDir` and `firstInstallTime` stayed unchanged; no download entry or listening progress was modified.
+
+### Home, customization, settings and navigation frost (2026-12-02)
+
+The user asked to extend the same slider-controlled Frosted Glass treatment across the library navigation panels, Customize screens, settings cards, and top navigation controls in both backends. These items are intentionally tracked separately by backend; shared components may satisfy both entries. A launch crash revealed that an inline `hazeChild` reused the app-wide Haze source while drawing its content. Recovery now gives inline surfaces a separate Haze state and sibling source; the existing player source and Frosted Glass preset remain intact. The shared inline source now draws the active mini-player's cover once across the full viewport, so all eligible cards sample one continuous image rather than repeating individual thumbnails. A theme-colored canvas masks the image everywhere outside those glass surfaces. The shared backdrop is independent of “Blur rows & controls”; that choice remains limited to the row/control effects it already owns. With no playback artwork, inline surfaces fall back to the flat themed backdrop. Visual behavior and performance still need verification before these items can be marked done. Do not change download behavior in this slice.
+
+| Surface | ABS | NV | Notes |
+| --- | --- | --- | --- |
+| Home/library destination panel and its surrounding card | [ ] | [ ] | Sibling source is in place; verify live behavior and cost. |
+| Home search and overflow actions above the destination panel | [ ] | [ ] | Same sibling source; verify live behavior and cost. |
+| Customize tabs and tab content container | [ ] | [ ] | Includes Lists/Personalized tabs and their content cards. |
+| Customize row toggles/check circles, reorder affordances, and confirmation action | [ ] | [ ] | Check glyph now uses theme `onSurface` ink in both backends (dark ink on light, light ink on dark); verify after build. Preserve interactions, reorder behavior, and layout. |
+| Customize Back and Home controls | [ ] | [ ] | Shared navigation treatment; verify live source and layout. |
+| Settings root groups and controls | [ ] | [ ] | Product mode, appearance, playback, player controls, downloads, etc. |
+| Settings sub-pages | [ ] | [ ] | Themes & styles, equalizer, advanced/diagnostics, servers, lyrics, podcast settings, statistics, and About where applicable. |
+| Top navigation actions across browse, detail, search, and settings pages | [ ] | [ ] | Shared navigation button; verify live source and spacing. |
+| Listening Statistics home summary and detail cards | [x] | [x] | ABS summary/detail cards and NV summary/metric/detail cards use the shared slider-controlled frosted panel treatment; device verification remains open. |
+| Empty-state messages on clear/unblurred artwork backgrounds | [ ] | [ ] | In “Blur rows & controls” mode, give messages such as “No bookmarks yet” the same readable frosted card as About. |
+| Opaque fallback and non-Frosted presets | [x] | [x] | No blur outside Frosted Glass; opaque toggle stays opaque. |
+| Device verification for this surface family | [ ] | [ ] | Check light/dark, slider endpoints, and opaque fallback without clearing app data. |
+
+- [x] Provide a separate sibling Haze source for inline frost while preserving the player source. It currently draws the app background color; verify real backdrop behavior, render cost and opaque fallback before expanding.
+- [ ] Implement shared top-navigation frost through `ThemedNavigationButton`; preserve existing sizes and handlers. ABS `BackTitle` has a 12 dp Back/Home gap; NV shared pinned/detail headers now have an 8 dp gap.
+- [ ] Frost the ABS and NV home/library destination panels and toolbar actions in “Blur rows & controls” mode.
+- [ ] Frost both Customize screens, including tabs, content containers, visibility check circles and navigation actions. Reorder handles remain sharp.
+- [ ] Frost ABS settings groups and applicable sub-pages: Settings, About, Advanced diagnostic logging, Themes & styles, Podcast settings, Listening Statistics settings and server management.
+- [ ] Frost NV settings groups and applicable sub-pages: Settings, About, Advanced/diagnostics, Equalizer, Listening settings, Lyrics Sources and server management.
+- [ ] Put empty-state messages on clear artwork backgrounds into a shared slider-controlled frosted card in both ABS and NV.
+- [ ] Audit remaining custom top bars and settings cards outside the shared components.
+- [x] Compile and assemble both F-Droid and GitHub debug flavors. APKs: `app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk` and `app/build/outputs/apk/github/debug/app-github-debug.apk`.
+- [x] Replace-install the F-Droid debug APK with `adb install -r` on the connected Pixel 10. The package data directory remained `/data/user/0/com.stillshelf.app`, and `firstInstallTime` remained `2026-12-01 23:16:23`; no app data was cleared.
+- [ ] Visually verify this surface family on the phone in Frosted Glass / “Blur rows & controls”, including light/dark, slider endpoints and opaque fallback. No playback/download state was changed during install.
 
 Expand this register during the code inventory, linking each actual component/file and shared adapter. It complements section 6.1 of [the original theme plan](THEME_ARCHITECTURE_PLAN.md); it does not replace the remaining existing-theme compliance sweep. These are planning targets, not claims that the implementation has already been audited.
 
@@ -249,7 +322,7 @@ Treatment key: **Frost** = live backdrop blur plus tint when supported; **Tint**
 | Collection/playlist pickers, creation/edit dialogs and bookmark editors | [ ] | [ ] | Frost shell wherever present |
 | Sort/filter, server/library selectors and customization panels | [ ] | [ ] | Frost floating shell; Tint inline controls |
 | Theme/color pickers, settings groups and statistics panels | [ ] | [ ] | Frost floating pickers; Tint ordinary page groups |
-| Home shelves, book/album/song lists, grids and author/artist portraits | [ ] | [ ] | Tint; coordinated shape/edge tokens, no blur per item |
+| Home shelves, book/album/song lists, grids and author/artist portraits | [ ] | [ ] | Slider-controlled artwork frost in “Blur rows & controls”; palette tint otherwise |
 | Collection, playlist, downloaded and favorites pages | [ ] | [ ] | Tint content; Frost their floating menus/dialogs |
 | Podcasts and episodes / music radio and genre radio | [ ] | [ ] | Tint content; Frost their floating menus/dialogs |
 | Loading, empty, offline and failure states | [ ] | [ ] | Match the containing surface and maintain legibility |
@@ -257,7 +330,7 @@ Treatment key: **Frost** = live backdrop blur plus tint when supported; **Tint**
 
 For each row, mark unavailable backend features N/A with a reason rather than inventing new functionality. Add newly discovered popup families to the register before implementation is considered complete.
 
-- [ ] Inventory component ownership, rendering/window boundaries and current theme hooks before broad changes. Reuse adapters so future surfaces inherit the treatment.
+- [x] Inventory shared menu/dialog/sheet component ownership, separate popup window boundaries and theme hooks before this slice. Reuse `FrostedPopupSurface` so future app-owned overlays inherit the treatment; the broader screen-family inventory remains open.
 - [ ] Prototype the mini-player and a real player sheet on both backends first; prove sharp text, source sampling, clipping, transitions and fallback before expanding the effect.
 - [ ] Verify every popup family opening and closing from the full player: no ghost outlines on underlying roots, detached borders, stale captures or doubled scrims.
 - [ ] Keep edge highlights clipped to the actual visible shape during drag/animation. Flat rows stay flat; individual buttons and panel shells keep distinct ownership.
@@ -269,3 +342,36 @@ For each row, mark unavailable backend features N/A with a reason rather than in
 ## Decisions for the prototype
 
 Proposed defaults: selective live frost, static palette-derived background, clear ordinary cards for dense lists, no refraction, automatic supported-device fallback plus a manual Reduce transparency setting. Exact opacity/radius values and renderer/library choice remain intentionally unset until the prototype is measured. No implementation begins merely because this plan exists.
+
+## User-reported visual fix queue (2026-12-02)
+
+- [ ] Status bar backdrop on ABS and NV: code now paints the themed background through the transparent system-bar inset; verify it no longer turns black in the installed debug build.
+- [ ] Listening Statistics summary/detail cards on ABS and NV: cards use the shared slider-controlled frost surface. NV Trends cards now inset content 12 dp horizontally on card-based presets, preserving Classic and Material spacing; verify text clearance and cover sampling on device.
+- [ ] Nord preset, ABS full-screen player, Buttons tool style: remove the continuous shadow visible behind the whole row. The parent row now has zero elevation, controls have 8 dp separation, and no new per-button shadow was added; verify the row shadow is gone.
+- [ ] Classic, Mono, Warm Vintage, Nord and Frosted Glass presets, Podcasts list and show detail: reserve 56 dp slots around Search, Filter, Refresh and overflow controls (48 dp buttons centered in each slot) so the buttons retain visible gaps in every preset. Keep the existing Back/title spacing and match the Original Material reference. Device verification remains open.
+- [ ] Navidrome Playlists header: keep the overflow and Add actions at the shared 8 dp spacing. Removed the extra 10 dp spacer that combined with the shared header gap; verify in the app.
+- [ ] Audiobookshelf Playlists header: add the shared 8 dp gap between the grid/list toggle and Create Playlist controls across all theme presets; verify in the app.
+- [ ] Audiobookshelf Collection and Playlist contents headers: Back and grid/list controls now use the shared playback-cover artwork frost, independent of the queue-row blur setting. Verify against the current cover in Frosted Glass; the app canvas remains theme-colored.
+- [ ] Audiobookshelf Listening Statistics: Activity tab/range chips, library/year dropdown triggers and History's Load more action each use their own clipped playback-cover frost; Listening Patterns metric cards use the shared slider-controlled frosted surface. Classic and Material retain their no-panel layout; verify blur bounds and spacing on device.
+
+### Playback action artwork frost and shared list navigation follow-up (2026-12-03)
+
+- [x] NV Albums browse, list and grid: Play and Shuffle have separate clipped surfaces backed by the currently playing cover; visual device check remains open.
+- [x] NV Songs browse: Play and Shuffle have separate clipped cover-backed surfaces; visual device check remains open.
+- [x] NV artist detail: Play Artist Radio uses the same cover-backed action treatment; visual device check remains open.
+- [x] NV album and playlist details: Play and Shuffle have separate clipped cover-backed surfaces; visual device check remains open.
+- [x] NV Music Radio: All Library Radio and genre action rows fall back to the currently playing cover instead of a placeholder backdrop; visual device check remains open.
+- [x] ABS browse audit: no bulk Play/Shuffle controls were found in tab/list screens; thumbnail-backed item rows remain covered by the shared row artwork rule.
+- [ ] Device check these Play/Shuffle and Music Radio surfaces in Frosted Glass with playback art present, then confirm they stay theme-matched in other presets.
+- [x] Add the shared themed scroll-to-top control across ABS and NV lists, including browsing grids/lists, book detail content, podcast and player lists, statistics, settings, customization, and auth pickers. It follows each screen's list state and selected theme. Device verification confirms the NV Songs and ABS Books lists return to the top; the ABS book detail page uses a scroll-offset trigger because its long content is composed within one lazy item.
+
+### Empty-state artwork frost coverage (2026-12-03)
+
+Use a contextual cover when that screen has one; otherwise use the current playback cover. Keep the Frosted Glass page background unchanged, clip the artwork blur to the empty-state surface, and keep non-frost presets' existing appearance. This treatment is independent of the fullscreen player's “Blur rows & controls” switch.
+
+- [x] NV fullscreen player queue: “Nothing up next” panel uses the current track artwork.
+- [x] ABS book/player detail: chapter and bookmark empty states; player sheet chapter, bookmark, and description empty states use book artwork when available.
+- [x] Podcast episode/show detail: no-chapters and no-episodes states use show artwork; chapter message remains “No chapters available”.
+- [x] NV shared `EmptyCard` and no-artist/download panels: playlist, song, radio, favorite, album, artist, search, picker, and download empty states use local artwork when available, otherwise current playback artwork.
+- [x] ABS and NV inline empty messages across Home, browse/facet lists, Podcasts, servers/library selection, diagnostics, output selection, and no-data statistics use the shared empty-state surface.
+- [ ] Device check empty states in Frosted Glass with and without playback art, and confirm other presets retain their prior appearance.

@@ -19,7 +19,11 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MenuItemColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,12 +35,14 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.stillshelf.app.ui.theme.LocalMaterialDesignEnabled
 import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
 import com.stillshelf.app.ui.theme.themedCardBorder
+import kotlinx.coroutines.delay
 
 internal val LocalPlayerPopupArtwork = staticCompositionLocalOf<String?> { null }
 
@@ -79,25 +85,65 @@ fun AppDropdownMenu(
     }
     val border = themedCardBorder(legacyBorder, semantic = borderOverride != null)
     val popupArtwork = frostArtworkOverride ?: LocalPlayerPopupArtwork.current
-    val useFrost = !preferBelowField && expanded && !popupArtwork.isNullOrBlank() &&
-        com.stillshelf.app.ui.theme.liveFrostAvailable(true)
+    val useFrost = !preferBelowField && expanded && com.stillshelf.app.ui.theme.liveFrostAvailable(true)
+    val context = LocalContext.current
+    val window = remember(context) { context.hostWindow() }
+    val shouldPrefetch = expanded && com.stillshelf.app.ui.theme.liveFrostAvailable(true) && popupArtwork.isNullOrBlank()
+    var prefetched by remember(window) { mutableStateOf<WindowBackdropSnapshot?>(null) }
+    var prefetchComplete by remember(window) { mutableStateOf(false) }
+    LaunchedEffect(expanded, shouldPrefetch, window) {
+        prefetched = null
+        prefetchComplete = !shouldPrefetch
+        if (shouldPrefetch) {
+            if (window != null) {
+                repeat(2) { attempt ->
+                    val frame = captureHostWindow(window)
+                    if (frame != null) {
+                        prefetched = frame
+                        prefetchComplete = true
+                        return@LaunchedEffect
+                    }
+                    if (attempt == 0) delay(16)
+                }
+            }
+            // If this popup has no host Activity/window to sample, show its normal fallback.
+            prefetchComplete = true
+        }
+    }
+    val popupReady = prefetchComplete
 
     if (preferBelowField) {
-        if (expanded) {
+        if (expanded && popupReady) {
             val density = LocalDensity.current
             val margin = with(density) { 8.dp.roundToPx() }
             val gap = with(density) { 4.dp.roundToPx() }
             val position = remember(margin, gap) { FieldMenuPositionProvider(margin, gap) }
             Popup(popupPositionProvider = position, onDismissRequest = onDismissRequest, properties = properties) {
-                Surface(shape = shape, color = containerColor, border = border,
-                    tonalElevation = tonalElevation, shadowElevation = shadowElevation) {
-                    Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp), content = content)
+                if (expanded && com.stillshelf.app.ui.theme.liveFrostAvailable(true)) {
+                    FrostedPopupSurface(
+                        artworkUrl = popupArtwork,
+                        modifier = Modifier.width(IntrinsicSize.Max),
+                        shape = shape,
+                        captureEnabled = true,
+                        prefetchedSnapshot = prefetched
+                    ) { ink ->
+                        MaterialTheme(colorScheme = colorScheme.copy(onSurface = ink, onSurfaceVariant = ink)) {
+                            CompositionLocalProvider(LocalPlayerPopupArtwork provides popupArtwork) {
+                                Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp), content = content)
+                            }
+                        }
+                    }
+                } else {
+                    Surface(shape = shape, color = containerColor, border = border,
+                        tonalElevation = tonalElevation, shadowElevation = shadowElevation) {
+                        Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp), content = content)
+                    }
                 }
             }
         }
         return
     }
-    M3DropdownMenu(
+    if (!expanded || popupReady) M3DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
@@ -110,7 +156,13 @@ fun AppDropdownMenu(
         border = if (useFrost) null else border
     ) {
         if (useFrost) {
-            FrostedPlayerControls(popupArtwork, Modifier.width(IntrinsicSize.Max), shape) { ink ->
+            FrostedPopupSurface(
+                artworkUrl = popupArtwork,
+                modifier = Modifier.width(IntrinsicSize.Max),
+                shape = shape,
+                captureEnabled = true,
+                prefetchedSnapshot = prefetched
+            ) { ink ->
                 MaterialTheme(colorScheme = colorScheme.copy(onSurface = ink, onSurfaceVariant = ink)) {
                     CompositionLocalProvider(LocalPlayerPopupArtwork provides popupArtwork) {
                         Column(content = content)

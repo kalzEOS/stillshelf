@@ -12,9 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -26,6 +28,38 @@ import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeChild
+
+/** Shared page backdrop supplied by the app shell for inline frosted surfaces. */
+val LocalAppBackdropFrostSource = staticCompositionLocalOf<HazeState?> { null }
+/** Current playback artwork shared with small controls that need a compact cover-backed surface. */
+val LocalAppBackdropArtworkModel = staticCompositionLocalOf<Any?> { null }
+/** Sampled once by the app theme so visible rows do not each register a power-mode receiver. */
+internal val LocalFrostPowerSaveMode = staticCompositionLocalOf { true }
+
+@Composable
+internal fun rememberFrostPowerSaveMode(): Boolean {
+    val context = LocalContext.current
+    val powerManager = context.getSystemService(PowerManager::class.java)
+    val powerSave = remember(powerManager) {
+        mutableStateOf(powerManager?.isPowerSaveMode ?: true)
+    }
+    if (powerManager != null) {
+        DisposableEffect(context, powerManager) {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    powerSave.value = powerManager.isPowerSaveMode
+                }
+            }
+            ContextCompat.registerReceiver(
+                context, receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            powerSave.value = powerManager.isPowerSaveMode
+            onDispose { context.unregisterReceiver(receiver) }
+        }
+    }
+    return powerSave.value
+}
 
 @Composable
 internal fun rememberMiniPlayerFrostSource(visible: Boolean): HazeState? {
@@ -41,23 +75,7 @@ internal fun liveFrostAvailable(visible: Boolean): Boolean {
     ) return false
 
     if (!LocalView.current.isHardwareAccelerated) return false
-    val context = LocalContext.current
-    val powerManager = context.getSystemService(PowerManager::class.java) ?: return false
-    val powerSave = remember(powerManager) { mutableStateOf(powerManager.isPowerSaveMode) }
-    DisposableEffect(context, powerManager) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                powerSave.value = powerManager.isPowerSaveMode
-            }
-        }
-        ContextCompat.registerReceiver(
-            context, receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
-        powerSave.value = powerManager.isPowerSaveMode
-        onDispose { context.unregisterReceiver(receiver) }
-    }
-    return !powerSave.value
+    return !LocalFrostPowerSaveMode.current
 }
 
 @Composable
@@ -67,7 +85,17 @@ internal fun frostedHomeSurface(source: HazeState?): FrostedSurfaceColors {
     val foreground = appSurfaceContentColor(role)
     val strength = LocalResolvedAppTheme.current.frostStrength
     return if (source == null) FrostedSurfaceColors(fill, foreground)
-    else remember(fill, foreground, strength) { resolveFrostedSurfaceColors(fill, foreground, true, strength) }
+    else remember(fill, foreground, strength) { resolveFrostedPanelColors(fill, foreground, strength) }
+}
+
+@Composable
+internal fun Modifier.frostedInlineSurface(shape: Shape, fallback: Color): Modifier {
+    val definition = LocalAppThemeDefinition.current
+    if (definition.preset != AppThemePreset.FrostedGlass) return this
+    val resolved = LocalResolvedAppTheme.current
+    val source = LocalAppBackdropFrostSource.current.takeIf { !resolved.opaqueFrost }
+    val treatment = frostedHomeSurface(source)
+    return clip(shape).miniPlayerFrost(source, fallback, treatment, resolved.frostStrength)
 }
 
 internal fun Modifier.miniPlayerFrost(

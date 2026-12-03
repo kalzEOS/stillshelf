@@ -1,5 +1,11 @@
 package com.stillshelf.app.ui.components
 
+import com.stillshelf.app.ui.theme.resolveFrostedSurfaceColors
+import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
+import com.stillshelf.app.ui.theme.miniPlayerFrost
+import com.stillshelf.app.ui.theme.frostRim
+import dev.chrisbanes.haze.HazeState
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.basicMarquee
@@ -55,7 +61,8 @@ fun MiniPlayerBar(
     onPlayPause: () -> Unit,
     onClick: () -> Unit,
     compactMode: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    frostSource: HazeState? = null
 ) {
     val item = state.item
     val title = state.displayTitle.ifBlank { item?.book?.title ?: "Nothing playing" }
@@ -69,8 +76,11 @@ fun MiniPlayerBar(
     val shape = geometry.miniPlayer
     val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = geometry.borderOpacity)
     val frostedFill = appSurfaceColor(LocalAppThemeDefinition.current.miniPlayerSurface)
-    val contentTint = appSurfaceContentColor(LocalAppThemeDefinition.current.miniPlayerSurface)
-    val secondaryTint = if (LocalAppThemeDefinition.current.miniPlayerSurface == com.stillshelf.app.ui.theme.AppSurfaceRole.Surface) {
+    val opaqueContent = appSurfaceContentColor(LocalAppThemeDefinition.current.miniPlayerSurface)
+    val frostStrength = LocalResolvedAppTheme.current.frostStrength
+    val glass = if (frostSource != null) resolveFrostedSurfaceColors(frostedFill, opaqueContent, true, frostStrength) else null
+    val contentTint = glass?.foreground ?: opaqueContent
+    val secondaryTint = if (glass != null) contentTint else if (LocalAppThemeDefinition.current.miniPlayerSurface == com.stillshelf.app.ui.theme.AppSurfaceRole.Surface) {
         MaterialTheme.colorScheme.onSurfaceVariant
     } else contentTint.copy(alpha = 0.76f)
     val outerHorizontalPadding = if (compactMode) 3.dp else 8.dp
@@ -87,8 +97,8 @@ fun MiniPlayerBar(
             .fillMaxWidth()
             .padding(horizontal = outerHorizontalPadding, vertical = 4.dp)
             .clip(shape)
-            .background(frostedFill)
-            .border(width = geometry.miniPlayerBorderWidth, color = borderColor, shape = shape)
+            .miniPlayerFrost(frostSource, frostedFill, glass, frostStrength)
+            .frostRim(geometry.miniPlayerBorderWidth, shape, borderColor, glass, frostStrength)
             .clickable(onClick = onClick),
     ) {
         Row(

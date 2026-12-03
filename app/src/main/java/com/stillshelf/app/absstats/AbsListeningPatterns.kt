@@ -3,6 +3,7 @@ package com.stillshelf.app.absstats
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import com.stillshelf.app.ui.theme.ThemedCard as Card
+import com.stillshelf.app.ui.theme.AppPanelShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -34,14 +35,14 @@ internal fun absListeningPatterns(days: Map<LocalDate, Double>): AbsListeningPat
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Title("Listening Patterns", "Based on recorded server dates")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Card(Modifier.weight(1f)) { Column(Modifier.padding(14.dp)) {
+            Card(Modifier.weight(1f), shapeRole = AppPanelShape.SettingsGroup) { Column(Modifier.padding(14.dp)) {
                 Metric("Longest streak", "${patterns.longestStreak} days")
             } }
-            Card(Modifier.weight(1f)) { Column(Modifier.padding(14.dp)) {
+            Card(Modifier.weight(1f), shapeRole = AppPanelShape.SettingsGroup) { Column(Modifier.padding(14.dp)) {
                 Metric("Most active day", patterns.busiestDay?.getDisplayName(TextStyle.FULL, Locale.getDefault()) ?: "Not available")
             } }
         }
-        Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) {
+        Card(Modifier.fillMaxWidth(), shapeRole = AppPanelShape.SettingsGroup) { Column(Modifier.padding(14.dp)) {
             Metric("Average per active day", absListeningTime(patterns.averageActiveDaySeconds))
         } }
     }

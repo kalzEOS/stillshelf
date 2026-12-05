@@ -13441,17 +13441,6 @@ internal fun NavidromeLyricsSheetContent(
                             }
                         }
                     }
-                    ThemedScrollToTopButton(
-                        visible = uiState.lyrics.isNotEmpty() &&
-                            lyricsListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
-                        onClick = {
-                            scope.launch {
-                                lyricsListState.animateScrollToItem(0)
-                                autoSyncLyrics = true
-                            }
-                        },
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)
-                    )
                 }
             }
         }

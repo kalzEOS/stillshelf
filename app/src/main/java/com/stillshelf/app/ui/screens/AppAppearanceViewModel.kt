@@ -104,6 +104,28 @@ class AppAppearanceViewModel @Inject constructor(
         viewModelScope.launch { sessionPreferences.updateThemeSelection(backend) { it.copy(colorSource = source) } }
     }
 
+    fun setFrostStrength(backend: BackendProvider, strength: Float) {
+        viewModelScope.launch {
+            sessionPreferences.updateThemeSelection(backend) {
+                it.copy(frostStrength = AppThemeSelection.normalizeFrostStrength(strength))
+            }
+        }
+    }
+
+    fun setOpaqueFrost(backend: BackendProvider, opaque: Boolean) {
+        viewModelScope.launch {
+            sessionPreferences.updateThemeSelection(backend) { it.copy(opaqueFrost = opaque) }
+        }
+    }
+
+    fun setFrostListSurfaces(backend: BackendProvider, enabled: Boolean) {
+        viewModelScope.launch {
+            sessionPreferences.updateThemeSelection(backend) {
+                it.copy(frostQueueSurfaces = enabled)
+            }
+        }
+    }
+
     fun setCustomColor(backend: BackendProvider, role: String, value: String) {
         val normalized = AppThemeCustomColors.normalize(value) ?: return
         viewModelScope.launch {

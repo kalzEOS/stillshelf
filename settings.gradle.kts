@@ -22,3 +22,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "StillShelf"
 include(":app")
+// Opt-in renderer experiment; excluded from normal app/release builds.
+if (providers.gradleProperty("glassLab").orNull == "true") include(":glass-lab")

@@ -4,6 +4,7 @@ import com.stillshelf.app.ui.theme.ThemedListDivider
 
 import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import com.stillshelf.app.ui.theme.ThemedCardRow
+import com.stillshelf.app.ui.theme.ThemedArtworkEmptySurface
 import com.stillshelf.app.ui.theme.themedCardContainer
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -51,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -64,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stillshelf.app.core.model.BookChapter
@@ -82,6 +86,8 @@ import com.stillshelf.app.ui.components.AppDropdownMenuItem
 import com.stillshelf.app.ui.components.ActionConfirmation
 import com.stillshelf.app.ui.screens.PlayerViewModel
 import com.stillshelf.app.ui.theme.LocalMaterialDesignEnabled
+import com.stillshelf.app.ui.theme.ScrollToTopVisibleItemThreshold
+import com.stillshelf.app.ui.theme.ThemedScrollToTopButton
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -235,11 +241,15 @@ fun PodcastEpisodeDetailScreen(
                     else -> currentProgress.toFloat().coerceIn(0f, 1f)
                 }
 
-                LazyColumn(
+                val episodeDetailListState = rememberLazyListState()
+                val episodeDetailScrollToTopScope = rememberCoroutineScope()
+                Box(modifier = Modifier.weight(1f)) {
+                  LazyColumn(
+                    state = episodeDetailListState,
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 120.dp)
-                ) {
+                  ) {
                     item {
                         PodcastEpisodeHero(
                             show = currentShow,
@@ -268,9 +278,9 @@ fun PodcastEpisodeDetailScreen(
                                     legacyShape = RoundedCornerShape(14.dp),
                                     legacyColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
                                     legacyBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f))
-                                )
-                                .padding(3.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            contentPadding = PaddingValues(3.dp)
                         ) {
                             PodcastEpisodeTabChip(
                                 title = "About",
@@ -344,7 +354,8 @@ fun PodcastEpisodeDetailScreen(
                                 item {
                                     PodcastCenteredEmptyState(
                                         title = "No chapters available",
-                                        subtitle = "This episode does not expose chapter markers."
+                                        subtitle = "This episode does not expose chapter markers.",
+                                        backdropArtworkUrl = show?.coverUrl
                                     )
                                 }
                             } else {
@@ -374,9 +385,9 @@ fun PodcastEpisodeDetailScreen(
                                             )
                                             .clickable {
                                                 onPlayEpisode(show.id, episode.id, chapter.startSeconds)
-                                            }
-                                            .padding(horizontal = 12.dp, vertical = 12.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                            },
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
                                     ) {
                                         Column(
                                             modifier = Modifier.weight(1f),
@@ -416,6 +427,14 @@ fun PodcastEpisodeDetailScreen(
                             }
                         }
                     }
+                  }
+                  ThemedScrollToTopButton(
+                    visible = episodeDetailListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+                    onClick = {
+                        episodeDetailScrollToTopScope.launch { episodeDetailListState.animateScrollToItem(0) }
+                    },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
+                  )
                 }
             }
         }
@@ -467,13 +486,13 @@ private fun PodcastEpisodeDetailTopBar(
             overflow = TextOverflow.Ellipsis
         )
         if (!isLoading) {
-            IconButton(onClick = onRefresh) {
-                Icon(
-                    imageVector = Icons.Outlined.Refresh,
-                    contentDescription = "Refresh",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            com.stillshelf.app.ui.theme.ThemedNavigationButton(
+                icon = Icons.Outlined.Refresh,
+                contentDescription = "Refresh",
+                onClick = onRefresh,
+                buttonSize = 48.dp,
+                iconTint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         } else {
             CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
         }
@@ -484,13 +503,13 @@ private fun PodcastEpisodeDetailTopBar(
         val downloadLabel = if (isDownloaded || hasActiveDownload) "Remove Download" else "Download"
         Box {
             var menuExpanded by remember { mutableStateOf(false) }
-            IconButton(onClick = { menuExpanded = true }) {
-                Icon(
-                    imageVector = Icons.Outlined.MoreVert,
-                    contentDescription = "Episode options",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            com.stillshelf.app.ui.theme.ThemedNavigationButton(
+                icon = Icons.Outlined.MoreVert,
+                contentDescription = "Episode options",
+                onClick = { menuExpanded = true },
+                buttonSize = 48.dp,
+                iconTint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             AppDropdownMenu(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false }
@@ -588,7 +607,7 @@ private fun ResetEpisodeProgressMenuItem(
         }
     )
     if (showConfirmation) {
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { showConfirmation = false },
             title = { Text("Reset Episode Progress?") },
             text = { Text("This will set the episode back to 0% and stop playback.") },
@@ -914,22 +933,16 @@ private fun PodcastDetailValueRow(
 @Composable
 private fun PodcastCenteredEmptyState(
     title: String,
-    subtitle: String? = null
+    subtitle: String? = null,
+    backdropArtworkUrl: String? = null
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 28.dp),
-        contentAlignment = Alignment.Center
-    ) {
+    val emptyContent: @Composable () -> Unit = {
         Column(
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium
-            )
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
@@ -940,6 +953,17 @@ private fun PodcastCenteredEmptyState(
             }
         }
     }
+    if (com.stillshelf.app.ui.theme.LocalAppThemeDefinition.current.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass) {
+        ThemedArtworkEmptySurface(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            backdropArtworkUrl = backdropArtworkUrl,
+            contentPadding = PaddingValues(18.dp)
+        ) { emptyContent() }
+    } else {
+        Box(Modifier.fillMaxWidth().padding(vertical = 28.dp), contentAlignment = Alignment.Center) {
+            emptyContent()
+        }
+    }
 }
 
 @Composable
@@ -948,19 +972,12 @@ private fun CircleActionButton(
     contentDescription: String,
     onClick: () -> Unit = {}
 ) {
-    IconButton(
-        modifier = Modifier
-            .size(42.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surface),
-        onClick = onClick
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onSurface
-        )
-    }
+    com.stillshelf.app.ui.theme.ThemedNavigationButton(
+        icon = icon,
+        contentDescription = contentDescription,
+        onClick = onClick,
+        buttonSize = 42.dp
+    )
 }
 
 private fun podcastListenButtonRemainingColor(baseColor: Color): Color {

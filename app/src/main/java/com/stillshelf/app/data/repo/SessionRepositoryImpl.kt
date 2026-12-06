@@ -4769,16 +4769,16 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     private fun buildNarratorSummariesFromBooks(books: List<BookSummary>): List<NamedEntitySummary> {
-        val countsByKey = linkedMapOf<String, Pair<String, Int>>()
+        val countsByKey = linkedMapOf<String, Triple<String, Int, String?>>()
         books.forEach { book ->
             narratorCandidatesForBook(book).forEach { narratorName ->
                 val normalizedKey = narratorName.trim().lowercase()
                 if (normalizedKey.isBlank()) return@forEach
                 val existing = countsByKey[normalizedKey]
                 countsByKey[normalizedKey] = if (existing == null) {
-                    narratorName to 1
+                    Triple(narratorName, 1, book.coverUrl)
                 } else {
-                    existing.first to (existing.second + 1)
+                    Triple(existing.first, existing.second + 1, existing.third ?: book.coverUrl)
                 }
             }
         }
@@ -4787,7 +4787,8 @@ class SessionRepositoryImpl @Inject constructor(
                 NamedEntitySummary(
                     id = key,
                     name = value.first,
-                    subtitle = "${value.second} books"
+                    subtitle = "${value.second} books",
+                    imageUrl = value.third
                 )
             }
             .sortedWith(compareBy<NamedEntitySummary> { it.name.lowercase() }.thenBy { it.id })

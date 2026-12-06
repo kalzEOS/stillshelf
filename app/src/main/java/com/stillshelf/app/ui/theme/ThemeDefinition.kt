@@ -1,5 +1,7 @@
 package com.stillshelf.app.ui.theme
 
+import com.stillshelf.app.BuildConfig
+
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.ColorScheme
@@ -56,8 +58,11 @@ object AppThemeRegistry {
         AppThemeDefinition(AppThemePreset.Classic, "Classic", AppSurfaceTreatment.Classic),
         AppThemeDefinition(AppThemePreset.Material, "Material", AppSurfaceTreatment.Tonal,
             wallpaperPaletteByDefault = true),
-        midnightTheme(), nordTheme(), warmVintageTheme()
+        midnightTheme(), nordTheme(), warmVintageTheme(), frostedGlassTheme()
     )
+
+    val selectableDefinitions = if (BuildConfig.SHOW_FROSTED_GLASS_PRESET) definitions
+        else definitions.filterNot { it.preset == AppThemePreset.FrostedGlass }
 
     fun definition(preset: AppThemePreset): AppThemeDefinition = definitions.first { it.preset == preset }
 }
@@ -71,7 +76,10 @@ val LocalAppThemeDefinition = staticCompositionLocalOf {
 data class ResolvedAppTheme(
     val definition: AppThemeDefinition,
     val colors: ColorScheme,
-    val dark: Boolean
+    val dark: Boolean,
+    val frostStrength: Float = com.stillshelf.app.core.model.AppThemeSelection.DEFAULT_FROST_STRENGTH,
+    val opaqueFrost: Boolean = false,
+    val frostQueueSurfaces: Boolean = false
 )
 
 val LocalResolvedAppTheme = staticCompositionLocalOf {

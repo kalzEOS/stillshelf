@@ -2,6 +2,7 @@ package com.stillshelf.app.ui.screens.podcasts
 
 import com.stillshelf.app.ui.theme.ThemedListDivider
 import com.stillshelf.app.ui.theme.ThemedCardRow
+import com.stillshelf.app.ui.theme.ThemedEmptyStateMessage
 import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
 import com.stillshelf.app.ui.theme.themedCardContainer
 import com.stillshelf.app.ui.theme.ThemedNavigationButton
@@ -11,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,8 +24,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -57,6 +63,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,8 +80,20 @@ import com.stillshelf.app.ui.common.FramedCoverImage
 import com.stillshelf.app.ui.common.StandardGridCoverHeight
 import com.stillshelf.app.ui.components.AppDropdownMenu
 import com.stillshelf.app.ui.components.AppDropdownMenuItem
+import com.stillshelf.app.ui.theme.ThemedScrollToTopButton
+import com.stillshelf.app.ui.theme.ScrollToTopVisibleItemThreshold
+import kotlinx.coroutines.launch
 
 private val screenHorizontalPadding = 16.dp
+
+@Composable
+internal fun PodcastToolbarActionSlot(content: @Composable BoxScope.() -> Unit) {
+    Box(
+        modifier = Modifier.size(56.dp),
+        contentAlignment = Alignment.Center,
+        content = content
+    )
+}
 
 @Composable
 fun PodcastsScreen(
@@ -89,6 +108,9 @@ fun PodcastsScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     val showSearchField = searchExpanded || uiState.searchQuery.isNotBlank()
+    val showsListState = rememberLazyListState()
+    val showsGridState = rememberLazyGridState()
+    val scrollToTopScope = rememberCoroutineScope()
     val refreshPodcasts = {
         Toast.makeText(context, "Refreshing podcasts...", Toast.LENGTH_SHORT).show()
         viewModel.refresh()
@@ -149,6 +171,7 @@ fun PodcastsScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         when {
             uiState.podcastLibraryId == null -> {
                 PodcastsNotConfiguredContent(onOpenSettings = onOpenSettings)
@@ -165,7 +188,7 @@ fun PodcastsScreen(
             else -> {
                 if (uiState.shows.isEmpty() && uiState.searchQuery.isNotBlank()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
+                        ThemedEmptyStateMessage(
                             text = "No shows match \"${uiState.searchQuery}\"",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -177,15 +200,32 @@ fun PodcastsScreen(
                 } else if (uiState.layoutMode == PodcastsLayoutMode.Grid) {
                     PodcastsShowsGrid(
                         shows = uiState.shows,
-                        onShowClick = onShowClick
+                        onShowClick = onShowClick,
+                        state = showsGridState
                     )
                 } else {
                     PodcastsShowsList(
                         shows = uiState.shows,
-                        onShowClick = onShowClick
+                        onShowClick = onShowClick,
+                        state = showsListState
                     )
                 }
             }
+        }
+        ThemedScrollToTopButton(
+            visible = if (uiState.layoutMode == PodcastsLayoutMode.Grid) {
+                showsGridState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+            } else {
+                showsListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+            },
+            onClick = {
+                scrollToTopScope.launch {
+                    if (uiState.layoutMode == PodcastsLayoutMode.Grid) showsGridState.animateScrollToItem(0)
+                    else showsListState.animateScrollToItem(0)
+                }
+            },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)
+        )
         }
     }
 }
@@ -207,115 +247,126 @@ private fun PodcastsHeader(
 
     Row(
         modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBackClick != null) {
             PodcastCircleButton(icon = Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", onClick = onBackClick)
-            Spacer(modifier = Modifier.width(8.dp))
         }
         if (onHomeClick != null) {
             PodcastCircleButton(icon = Icons.Outlined.Home, contentDescription = "Home", onClick = onHomeClick)
-            Spacer(modifier = Modifier.width(8.dp))
         }
         Text(
             text = "Podcasts",
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
 
-        if (onRefresh != null && !isLoading) {
-            IconButton(onClick = onRefresh) {
-                Icon(
-                    imageVector = Icons.Outlined.Refresh,
-                    contentDescription = "Refresh",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        if (isLoading) {
-            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-            Spacer(modifier = Modifier.width(4.dp))
-        }
-
-        IconButton(onClick = onToggleSearch) {
-            Icon(
-                imageVector = Icons.Outlined.Search,
-                contentDescription = if (showSearchField) "Close search" else "Search shows",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        Box {
-            IconButton(onClick = { optionsMenuExpanded = true }) {
-                Icon(
-                    imageVector = Icons.Outlined.MoreHoriz,
-                    contentDescription = "Options",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            AppDropdownMenu(
-                expanded = optionsMenuExpanded,
-                onDismissRequest = { optionsMenuExpanded = false }
-            ) {
-                AppDropdownMenuItem(
-                    text = { Text("Grid") },
-                    leadingIcon = {
-                        Icon(imageVector = Icons.Outlined.GridView, contentDescription = null)
-                    },
-                    trailingIcon = {
-                        if (layoutMode == PodcastsLayoutMode.Grid) {
-                            Icon(imageVector = Icons.Filled.Check, contentDescription = null)
-                        }
-                    },
-                    onClick = {
-                        onSetLayoutMode(PodcastsLayoutMode.Grid)
-                        optionsMenuExpanded = false
-                    }
-                )
-                AppDropdownMenuItem(
-                    text = { Text("List") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ViewList,
-                            contentDescription = null
-                        )
-                    },
-                    trailingIcon = {
-                        if (layoutMode == PodcastsLayoutMode.List) {
-                            Icon(imageVector = Icons.Filled.Check, contentDescription = null)
-                        }
-                    },
-                    onClick = {
-                        onSetLayoutMode(PodcastsLayoutMode.List)
-                        optionsMenuExpanded = false
-                    }
-                )
-                HorizontalDivider()
-                PodcastsSortKey.entries.forEach { option ->
-                    val isSelected = sortKey == option
-                    AppDropdownMenuItem(
-                        text = {
-                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(option.label)
-                                if (isSelected) {
-                                    Text(
-                                        text = option.hint,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        },
-                        trailingIcon = {
-                            if (isSelected) {
-                                Icon(imageVector = Icons.Filled.Check, contentDescription = null)
-                            }
-                        },
-                        onClick = {
-                            onSetSortKey(option)
-                            optionsMenuExpanded = false
-                        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onRefresh != null && !isLoading) {
+                PodcastToolbarActionSlot {
+                    ThemedNavigationButton(
+                        icon = Icons.Outlined.Refresh,
+                        contentDescription = "Refresh",
+                        onClick = onRefresh,
+                        buttonSize = 48.dp,
+                        iconTint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+            if (isLoading) {
+                PodcastToolbarActionSlot {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                }
+            }
+
+            PodcastToolbarActionSlot {
+                ThemedNavigationButton(
+                    icon = Icons.Outlined.Search,
+                    contentDescription = if (showSearchField) "Close search" else "Search shows",
+                    onClick = onToggleSearch,
+                    buttonSize = 48.dp,
+                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            PodcastToolbarActionSlot {
+                Box {
+                    ThemedNavigationButton(
+                        icon = Icons.Outlined.MoreHoriz,
+                        contentDescription = "Options",
+                        onClick = { optionsMenuExpanded = true },
+                        buttonSize = 48.dp,
+                        iconTint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    AppDropdownMenu(
+                        expanded = optionsMenuExpanded,
+                        onDismissRequest = { optionsMenuExpanded = false }
+                    ) {
+                        AppDropdownMenuItem(
+                            text = { Text("Grid") },
+                            leadingIcon = {
+                                Icon(imageVector = Icons.Outlined.GridView, contentDescription = null)
+                            },
+                            trailingIcon = {
+                                if (layoutMode == PodcastsLayoutMode.Grid) {
+                                    Icon(imageVector = Icons.Filled.Check, contentDescription = null)
+                                }
+                            },
+                            onClick = {
+                                onSetLayoutMode(PodcastsLayoutMode.Grid)
+                                optionsMenuExpanded = false
+                            }
+                        )
+                        AppDropdownMenuItem(
+                            text = { Text("List") },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.ViewList,
+                                    contentDescription = null
+                                )
+                            },
+                            trailingIcon = {
+                                if (layoutMode == PodcastsLayoutMode.List) {
+                                    Icon(imageVector = Icons.Filled.Check, contentDescription = null)
+                                }
+                            },
+                            onClick = {
+                                onSetLayoutMode(PodcastsLayoutMode.List)
+                                optionsMenuExpanded = false
+                            }
+                        )
+                        HorizontalDivider()
+                        PodcastsSortKey.entries.forEach { option ->
+                            val isSelected = sortKey == option
+                            AppDropdownMenuItem(
+                                text = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        Text(option.label)
+                                        if (isSelected) {
+                                            Text(
+                                                text = option.hint,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                },
+                                trailingIcon = {
+                                    if (isSelected) {
+                                        Icon(imageVector = Icons.Filled.Check, contentDescription = null)
+                                    }
+                                },
+                                onClick = {
+                                    onSetSortKey(option)
+                                    optionsMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -336,7 +387,7 @@ private fun PodcastsNotConfiguredContent(onOpenSettings: () -> Unit) {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(48.dp)
             )
-            Text(
+            ThemedEmptyStateMessage(
                 text = "No podcast library selected",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -393,7 +444,7 @@ private fun PodcastsErrorContent(message: String, onRetry: () -> Unit) {
 @Composable
 private fun PodcastsEmptyContent() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
+        ThemedEmptyStateMessage(
             text = "No shows found in this library.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -404,9 +455,11 @@ private fun PodcastsEmptyContent() {
 @Composable
 private fun PodcastsShowsGrid(
     shows: List<PodcastShow>,
-    onShowClick: (showId: String) -> Unit
+    onShowClick: (showId: String) -> Unit,
+    state: LazyGridState
 ) {
     LazyVerticalGrid(
+        state = state,
         columns = GridCells.Fixed(2),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -421,9 +474,11 @@ private fun PodcastsShowsGrid(
 @Composable
 private fun PodcastsShowsList(
     shows: List<PodcastShow>,
-    onShowClick: (showId: String) -> Unit
+    onShowClick: (showId: String) -> Unit,
+    state: LazyListState
 ) {
     LazyColumn(
+        state = state,
         verticalArrangement = Arrangement.spacedBy(0.dp),
         contentPadding = PaddingValues(bottom = 120.dp)
     ) {
@@ -477,10 +532,14 @@ internal fun PodcastShowListItem(show: PodcastShow, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .themedCardContainer()
-            .clickable(onClick = onClick)
-            .padding(horizontal = if (LocalAppThemeDefinition.current.preserveLegacyStyling) 0.dp else 10.dp, vertical = 10.dp),
+            .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        backdropArtworkUrl = show.coverUrl,
+        contentPadding = PaddingValues(
+            horizontal = if (LocalAppThemeDefinition.current.preserveLegacyStyling) 0.dp else 10.dp,
+            vertical = 10.dp
+        )
     ) {
         FramedCoverImage(
             coverUrl = show.coverUrl,

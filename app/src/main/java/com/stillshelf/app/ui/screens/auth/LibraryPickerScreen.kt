@@ -1,9 +1,11 @@
 package com.stillshelf.app.ui.screens.auth
 
 import com.stillshelf.app.ui.theme.ThemedCardSurface
+import com.stillshelf.app.ui.theme.ThemedArtworkEmptySurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +45,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stillshelf.app.ui.theme.ScrollToTopVisibleItemThreshold
+import com.stillshelf.app.ui.theme.ThemedScrollToTopButton
+import kotlinx.coroutines.launch
 
 @Composable
 fun LibraryPickerRoute(
@@ -162,36 +169,44 @@ private fun LibraryPickerScreen(
                     )
                 }
             } else if (uiState.libraries.isEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = 24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(bottom = 24.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "No libraries found for this server.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "Check account permissions or reconnect.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
-                    Button(
-                        onClick = onManageServers,
-                        modifier = Modifier.padding(top = 16.dp)
+                    ThemedArtworkEmptySurface(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        contentPadding = PaddingValues(18.dp)
                     ) {
-                        Text("Manage Servers")
-                    }
-                    onBackToBackendSelection?.let { onBack ->
-                        Button(
-                            onClick = onBack,
-                            modifier = Modifier.padding(top = 10.dp)
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("Back to Product Modes")
+                            Text(
+                                text = "No libraries found for this server.",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Check account permissions or reconnect.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 6.dp)
+                            )
+                            Button(
+                                onClick = onManageServers,
+                                modifier = Modifier.padding(top = 16.dp)
+                            ) {
+                                Text("Manage Servers")
+                            }
+                            onBackToBackendSelection?.let { onBack ->
+                                Button(
+                                    onClick = onBack,
+                                    modifier = Modifier.padding(top = 10.dp)
+                                ) {
+                                    Text("Back to Product Modes")
+                                }
+                            }
                         }
                     }
                 }
@@ -300,12 +315,16 @@ private fun LibraryListSurface(
     onLibrarySelected: (String) -> Unit,
     selectionEnabled: Boolean
 ) {
+    val listState = rememberLazyListState()
+    val scrollToTopScope = rememberCoroutineScope()
+    Box(modifier = modifier) {
     ThemedCardSurface(
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
         shape = RoundedCornerShape(18.dp),
         tonalElevation = 2.dp
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surfaceContainerLow),
@@ -363,5 +382,11 @@ private fun LibraryListSurface(
                 }
             }
         }
+    }
+    ThemedScrollToTopButton(
+        visible = listState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+        onClick = { scrollToTopScope.launch { listState.animateScrollToItem(0) } },
+        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)
+    )
     }
 }

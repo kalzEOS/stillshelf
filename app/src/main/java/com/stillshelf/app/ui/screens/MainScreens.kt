@@ -1,5 +1,22 @@
 package com.stillshelf.app.ui.screens
 
+import com.stillshelf.app.ui.components.FrostedPlayerControls
+import com.stillshelf.app.ui.components.FrostedPlayerToolSheet
+import com.stillshelf.app.ui.components.FrostedPlayerAlertDialog
+import com.stillshelf.app.ui.theme.frostBlurRadius
+import com.stillshelf.app.ui.theme.frostRim
+import com.stillshelf.app.ui.theme.liveFrostAvailable
+import com.stillshelf.app.ui.theme.LocalResolvedAppTheme
+import com.stillshelf.app.ui.theme.miniPlayerFrost
+import com.stillshelf.app.ui.theme.rememberMiniPlayerFrostSource
+import com.stillshelf.app.ui.theme.resolveFrostedSurfaceColors
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.HazeState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.LocalContentColor
+
 import com.stillshelf.app.ui.theme.ThemedListDivider
 import com.stillshelf.app.ui.theme.themedListItemSpacing
 import com.stillshelf.app.ui.theme.LocalAppThemeDefinition
@@ -15,6 +32,11 @@ import com.stillshelf.app.ui.theme.presetPortraitOutline
 import com.stillshelf.app.ui.theme.ThemedBottomSheet as ModalBottomSheet
 import com.stillshelf.app.ui.theme.ThemedAlertDialog as AlertDialog
 import com.stillshelf.app.ui.theme.ThemedCardRow
+import com.stillshelf.app.ui.theme.ThemedArtworkEmptySurface
+import com.stillshelf.app.ui.theme.ThemedEmptyStateMessage
+import com.stillshelf.app.ui.theme.ThemedScrollToTopButton
+import com.stillshelf.app.ui.theme.ScrollToTopVisibleItemThreshold
+import com.stillshelf.app.ui.theme.frostedInlineSurface
 import com.stillshelf.app.ui.theme.themedCardContainer
 import android.app.Activity
 import android.content.Context
@@ -71,6 +93,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -162,6 +185,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -496,6 +520,8 @@ fun HomeScreen(
         refreshing = uiState.isLoading,
         onRefresh = viewModel::refresh
     )
+    val homeListState = rememberLazyListState()
+    val homeScrollToTopScope = rememberCoroutineScope()
     val listItemById = mapOf(
         ListSectionIds.BOOKS to LibraryListItem(
             id = ListSectionIds.BOOKS,
@@ -624,6 +650,7 @@ fun HomeScreen(
             (newestAuthorsChipWidth * 0.78f).coerceIn(78.dp, 96.dp)
         }
         LazyColumn(
+            state = homeListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 0.dp,
@@ -955,6 +982,7 @@ fun HomeScreen(
                 }
                 Card(
                     modifier = homeFullBleedModifier,
+                    shapeRole = AppPanelShape.SettingsGroup,
                     colors = CardDefaults.cardColors(
                         containerColor = if (appearanceUiState.materialDesignEnabled) {
                             MaterialTheme.colorScheme.surfaceContainerHigh
@@ -1027,7 +1055,7 @@ fun HomeScreen(
                                 }
 
                                 uiState.continueListening.isEmpty() -> {
-                                    Text(
+                                    ThemedEmptyStateMessage(
                                         text = "No books in progress yet.",
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1234,7 +1262,7 @@ fun HomeScreen(
                                 }
 
                                 uiState.recentlyAdded.isEmpty() -> {
-                                    Text(
+                                    ThemedEmptyStateMessage(
                                         text = "No recently added books.",
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1376,7 +1404,7 @@ fun HomeScreen(
                         item(key = "${section.id}-content") {
                             val seriesItems = uiState.recentSeries
                             if (seriesItems.isEmpty()) {
-                                Text(
+                                ThemedEmptyStateMessage(
                                     text = "No recent series.",
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1411,7 +1439,7 @@ fun HomeScreen(
                         item(key = "${section.id}-content") {
                             val discoverBooks = uiState.discoverBooks
                             if (discoverBooks.isEmpty()) {
-                                Text(
+                                ThemedEmptyStateMessage(
                                     text = "No discover picks yet.",
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1550,7 +1578,7 @@ fun HomeScreen(
                                 .distinctBy { it.trim().lowercase() }
                                 .take(12)
                             if (authorNames.isEmpty()) {
-                                Text(
+                                ThemedEmptyStateMessage(
                                     text = "No authors available.",
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1621,6 +1649,11 @@ fun HomeScreen(
             state = refreshState,
             modifier = Modifier.align(Alignment.TopCenter)
         )
+        ThemedScrollToTopButton(
+            visible = homeListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+            onClick = { homeScrollToTopScope.launch { homeListState.animateScrollToItem(0) } },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
+        )
     }
 
     val targetBookId = addToListBookId
@@ -1680,6 +1713,9 @@ fun BrowseScreen(
         refreshing = uiState.isRefreshing,
         onRefresh = viewModel::refresh
     )
+    val booksListState = rememberLazyListState()
+    val booksGridState = rememberLazyGridState()
+    val scrollToTopScope = rememberCoroutineScope()
     val displayBooks = remember(uiState.books, uiState.statusFilter, uiState.sortKey) {
         val filtered = uiState.books.filterByStatus(uiState.statusFilter)
         filtered.sortedWith(sortComparator(uiState.sortKey))
@@ -1861,6 +1897,7 @@ fun BrowseScreen(
                     val placeholders = List(6) { it }
                     if (uiState.layoutMode == BooksLayoutMode.Grid) {
                         LazyVerticalGrid(
+                            state = booksGridState,
                             columns = GridCells.Fixed(2),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -1892,6 +1929,7 @@ fun BrowseScreen(
                         }
                     } else {
                         LazyColumn(
+                            state = booksListState,
                             verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(10.dp)),
                             contentPadding = PaddingValues(bottom = 120.dp)
                         ) {
@@ -1956,6 +1994,7 @@ fun BrowseScreen(
                 else -> {
                     if (uiState.layoutMode == BooksLayoutMode.Grid) {
                         LazyVerticalGrid(
+                            state = booksGridState,
                             columns = GridCells.Fixed(2),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -2005,6 +2044,7 @@ fun BrowseScreen(
                         }
                     } else {
                         LazyColumn(
+                            state = booksListState,
                             verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(10.dp)),
                             contentPadding = PaddingValues(bottom = 120.dp)
                         ) {
@@ -2058,6 +2098,20 @@ fun BrowseScreen(
                 refreshing = uiState.isRefreshing,
                 state = refreshState,
                 modifier = Modifier.align(Alignment.TopCenter)
+            )
+            ThemedScrollToTopButton(
+                visible = if (uiState.layoutMode == BooksLayoutMode.Grid) {
+                    booksGridState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                } else {
+                    booksListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                },
+                onClick = {
+                    scrollToTopScope.launch {
+                        if (uiState.layoutMode == BooksLayoutMode.Grid) booksGridState.animateScrollToItem(0)
+                        else booksListState.animateScrollToItem(0)
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
             )
         }
     }
@@ -2381,10 +2435,11 @@ internal fun BookListItem(
                 legacyShape = RoundedCornerShape(10.dp),
                 legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
             )
-            .clickable(onClick = onClick)
-            .padding(4.dp),
+            .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        backdropArtworkUrl = book.coverUrl,
+        contentPadding = PaddingValues(4.dp)
     ) {
         BookPoster(
             book = book,
@@ -2497,10 +2552,11 @@ private fun SeriesStackListItem(
                 legacyShape = RoundedCornerShape(10.dp),
                 legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
             )
-            .clickable(onClick = onClick)
-            .padding(4.dp),
+            .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        backdropArtworkUrl = lead.coverUrl,
+        contentPadding = PaddingValues(4.dp)
     ) {
         Box(
             modifier = Modifier
@@ -2711,6 +2767,8 @@ fun BookmarksBrowseScreen(
         refreshing = uiState.isLoading && uiState.bookmarks.isEmpty(),
         onRefresh = viewModel::refresh
     )
+    val bookmarksListState = rememberLazyListState()
+    val bookmarksScrollToTopScope = rememberCoroutineScope()
 
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -2756,6 +2814,7 @@ fun BookmarksBrowseScreen(
             when {
                 uiState.bookmarks.isNotEmpty() -> {
                     LazyColumn(
+                        state = bookmarksListState,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
@@ -2777,9 +2836,10 @@ fun BookmarksBrowseScreen(
                                             item.book.id,
                                             item.bookmark.timeSeconds
                                         )
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    },
+                                verticalAlignment = Alignment.CenterVertically,
+                                backdropArtworkUrl = item.book.coverUrl,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                             ) {
                                 BookPoster(
                                     book = item.book,
@@ -2915,6 +2975,11 @@ fun BookmarksBrowseScreen(
                 state = refreshState,
                 modifier = Modifier.align(Alignment.TopCenter)
             )
+            ThemedScrollToTopButton(
+                visible = bookmarksListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+                onClick = { bookmarksScrollToTopScope.launch { bookmarksListState.animateScrollToItem(0) } },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
+            )
 
             SnackbarHost(
                 hostState = bookmarksSnackbarHostState,
@@ -3022,6 +3087,9 @@ fun CollectionsBrowseScreen(
             viewModel.refreshLibrary()
         }
     )
+    val collectionsListState = rememberLazyListState()
+    val collectionsGridState = rememberLazyGridState()
+    val collectionsScrollToTopScope = rememberCoroutineScope()
     var renameTarget by remember { mutableStateOf<com.stillshelf.app.core.model.NamedEntitySummary?>(null) }
     var deleteTarget by remember { mutableStateOf<com.stillshelf.app.core.model.NamedEntitySummary?>(null) }
     var nameInput by rememberSaveable { mutableStateOf("") }
@@ -3055,6 +3123,11 @@ fun CollectionsBrowseScreen(
                 onHomeClick = onHomeClick,
                 modifier = Modifier.weight(1f)
             )
+            CircleActionButton(
+                icon = if (uiState.gridMode) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
+                contentDescription = if (uiState.gridMode) "List mode" else "Grid mode",
+                onClick = { viewModel.setGridMode(!uiState.gridMode) }
+            )
         }
         Spacer(modifier = Modifier.height(10.dp))
         Box(
@@ -3064,12 +3137,14 @@ fun CollectionsBrowseScreen(
         ) {
             when {
                 uiState.entities.isNotEmpty() -> {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 132.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        contentPadding = PaddingValues(bottom = 120.dp)
-                    ) {
+                    if (uiState.gridMode) {
+                        LazyVerticalGrid(
+                            state = collectionsGridState,
+                            columns = GridCells.Adaptive(minSize = 132.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            contentPadding = PaddingValues(bottom = 120.dp)
+                        ) {
                         gridItems(uiState.entities, key = { it.id }) { collection ->
                             var menuExpanded by remember { mutableStateOf(false) }
                             val coverStack = uiState.coverStackByCollectionId[collection.id].orEmpty()
@@ -3223,6 +3298,92 @@ fun CollectionsBrowseScreen(
                                 }
                             }
                         }
+                        }
+                    } else {
+                        LazyColumn(
+                            state = collectionsListState,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(bottom = 120.dp)
+                        ) {
+                            items(uiState.entities, key = { it.id }) { collection ->
+                                var menuExpanded by remember { mutableStateOf(false) }
+                                val coverStack = uiState.coverStackByCollectionId[collection.id].orEmpty()
+                                ThemedCardRow(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .themedCardContainer(legacyShape = RoundedCornerShape(14.dp))
+                                        .clickable { onCollectionClick(collection) },
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    backdropArtworkUrl = coverStack.firstOrNull(),
+                                    contentPadding = PaddingValues(10.dp)
+                                ) {
+                                    if (coverStack.isNotEmpty()) {
+                                        FramedCoverImage(
+                                            coverUrl = coverStack.first(),
+                                            contentDescription = collection.name,
+                                            modifier = Modifier.size(56.dp),
+                                            shape = RoundedCornerShape(8.dp),
+                                            contentScale = ContentScale.Crop,
+                                            backgroundBlur = WideCoverBackgroundBlur
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Outlined.CollectionsBookmark,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(48.dp).padding(6.dp)
+                                        )
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = collection.name,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = collection.subtitle.orEmpty(),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Box {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(width = 38.dp, height = 38.dp)
+                                                .clip(CircleShape)
+                                                .clickable { menuExpanded = true },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(Icons.Outlined.MoreHoriz, contentDescription = "Collection actions")
+                                        }
+                                        AppDropdownMenu(
+                                            expanded = menuExpanded,
+                                            onDismissRequest = { menuExpanded = false }
+                                        ) {
+                                            AppDropdownMenuItem(
+                                                text = { Text("Rename") },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    nameInput = collection.name
+                                                    renameTarget = collection
+                                                }
+                                            )
+                                            AppDropdownMenuItem(
+                                                text = { Text("Delete") },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    deleteTarget = collection
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -3268,6 +3429,20 @@ fun CollectionsBrowseScreen(
                 refreshing = uiState.isLoading && manualRefreshInProgress,
                 state = refreshState,
                 modifier = Modifier.align(Alignment.TopCenter)
+            )
+            ThemedScrollToTopButton(
+                visible = if (uiState.gridMode) {
+                    collectionsGridState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                } else {
+                    collectionsListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                },
+                onClick = {
+                    collectionsScrollToTopScope.launch {
+                        if (uiState.gridMode) collectionsGridState.animateScrollToItem(0)
+                        else collectionsListState.animateScrollToItem(0)
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
             )
         }
     }
@@ -3350,6 +3525,9 @@ fun PlaylistsBrowseScreen(
             viewModel.refreshLibrary()
         }
     )
+    val playlistsListState = rememberLazyListState()
+    val playlistsGridState = rememberLazyGridState()
+    val playlistsScrollToTopScope = rememberCoroutineScope()
     var createDialogVisible by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<com.stillshelf.app.core.model.NamedEntitySummary?>(null) }
     var deleteTarget by remember { mutableStateOf<com.stillshelf.app.core.model.NamedEntitySummary?>(null) }
@@ -3376,6 +3554,7 @@ fun PlaylistsBrowseScreen(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             BackTitle(
@@ -3383,6 +3562,11 @@ fun PlaylistsBrowseScreen(
                 onBackClick = onBackClick,
                 onHomeClick = onHomeClick,
                 modifier = Modifier.weight(1f)
+            )
+            CircleActionButton(
+                icon = if (uiState.gridMode) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
+                contentDescription = if (uiState.gridMode) "List mode" else "Grid mode",
+                onClick = { viewModel.setGridMode(!uiState.gridMode) }
             )
             CircleActionButton(
                 icon = Icons.Outlined.Add,
@@ -3401,12 +3585,14 @@ fun PlaylistsBrowseScreen(
         ) {
             when {
                 uiState.entities.isNotEmpty() -> {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 132.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        contentPadding = PaddingValues(bottom = 120.dp)
-                    ) {
+                    if (uiState.gridMode) {
+                        LazyVerticalGrid(
+                            state = playlistsGridState,
+                            columns = GridCells.Adaptive(minSize = 132.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            contentPadding = PaddingValues(bottom = 120.dp)
+                        ) {
                         gridItems(uiState.entities, key = { it.id }) { playlist ->
                             var menuExpanded by remember { mutableStateOf(false) }
                             val coverStack = uiState.coverStackByCollectionId[playlist.id].orEmpty()
@@ -3559,6 +3745,92 @@ fun PlaylistsBrowseScreen(
                                 }
                             }
                         }
+                        }
+                    } else {
+                        LazyColumn(
+                            state = playlistsListState,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(bottom = 120.dp)
+                        ) {
+                            items(uiState.entities, key = { it.id }) { playlist ->
+                                var menuExpanded by remember { mutableStateOf(false) }
+                                val coverStack = uiState.coverStackByCollectionId[playlist.id].orEmpty()
+                                ThemedCardRow(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .themedCardContainer(legacyShape = RoundedCornerShape(14.dp))
+                                        .clickable { onPlaylistClick(playlist) },
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    backdropArtworkUrl = coverStack.firstOrNull(),
+                                    contentPadding = PaddingValues(10.dp)
+                                ) {
+                                    if (coverStack.isNotEmpty()) {
+                                        FramedCoverImage(
+                                            coverUrl = coverStack.first(),
+                                            contentDescription = playlist.name,
+                                            modifier = Modifier.size(56.dp),
+                                            shape = RoundedCornerShape(8.dp),
+                                            contentScale = ContentScale.Crop,
+                                            backgroundBlur = WideCoverBackgroundBlur
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Outlined.MusicNote,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(48.dp).padding(6.dp)
+                                        )
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = playlist.name,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = playlist.subtitle.orEmpty(),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Box {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(width = 38.dp, height = 38.dp)
+                                                .clip(CircleShape)
+                                                .clickable { menuExpanded = true },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(Icons.Outlined.MoreHoriz, contentDescription = "Playlist actions")
+                                        }
+                                        AppDropdownMenu(
+                                            expanded = menuExpanded,
+                                            onDismissRequest = { menuExpanded = false }
+                                        ) {
+                                            AppDropdownMenuItem(
+                                                text = { Text("Rename") },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    nameInput = playlist.name
+                                                    renameTarget = playlist
+                                                }
+                                            )
+                                            AppDropdownMenuItem(
+                                                text = { Text("Delete") },
+                                                onClick = {
+                                                    menuExpanded = false
+                                                    deleteTarget = playlist
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -3610,6 +3882,20 @@ fun PlaylistsBrowseScreen(
                 refreshing = uiState.isLoading && manualRefreshInProgress,
                 state = refreshState,
                 modifier = Modifier.align(Alignment.TopCenter)
+            )
+            ThemedScrollToTopButton(
+                visible = if (uiState.gridMode) {
+                    playlistsGridState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                } else {
+                    playlistsListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                },
+                onClick = {
+                    playlistsScrollToTopScope.launch {
+                        if (uiState.gridMode) playlistsGridState.animateScrollToItem(0)
+                        else playlistsListState.animateScrollToItem(0)
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
             )
         }
     }
@@ -3708,6 +3994,8 @@ fun NarratorsBrowseScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val narratorsListState = rememberLazyListState()
+    val narratorsScrollToTopScope = rememberCoroutineScope()
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             viewModel.onScreenStarted()
@@ -3736,22 +4024,27 @@ fun NarratorsBrowseScreen(
 
             uiState.entities.isEmpty() && uiState.errorMessage == null -> {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ThemedArtworkEmptySurface(
+                        modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 24.dp),
+                        contentPadding = PaddingValues(18.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.GraphicEq,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(52.dp)
-                        )
-                        Text(
-                            text = "No narrators in this library yet.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.GraphicEq,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(52.dp)
+                            )
+                            Text(
+                                text = "No narrators in this library yet.",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -3769,7 +4062,11 @@ fun NarratorsBrowseScreen(
             }
 
             else -> {
-                LazyColumn(contentPadding = PaddingValues(bottom = 120.dp)) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                  LazyColumn(
+                    state = narratorsListState,
+                    contentPadding = PaddingValues(bottom = 120.dp)
+                  ) {
                     items(uiState.entities, key = { it.id }) { entity ->
                         ThemedCardRow(
                             modifier = Modifier
@@ -3778,9 +4075,10 @@ fun NarratorsBrowseScreen(
                                     legacyShape = RoundedCornerShape(10.dp),
                                     legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
                                 )
-                                .clickable { onNarratorClick(entity.name) }
-                                .padding(horizontal = 10.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .clickable { onNarratorClick(entity.name) },
+                            verticalAlignment = Alignment.CenterVertically,
+                            backdropArtworkUrl = entity.imageUrl,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp)
                         ) {
                             Text(
                                 text = entity.name,
@@ -3803,6 +4101,12 @@ fun NarratorsBrowseScreen(
                         }
                         ThemedListDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
                     }
+                  }
+                  ThemedScrollToTopButton(
+                    visible = narratorsListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+                    onClick = { narratorsScrollToTopScope.launch { narratorsListState.animateScrollToItem(0) } },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
+                  )
                 }
             }
         }
@@ -3823,6 +4127,9 @@ fun SeriesBrowseScreen(
         refreshing = uiState.isRefreshing,
         onRefresh = viewModel::refresh
     )
+    val seriesListState = rememberLazyListState()
+    val seriesGridState = rememberLazyGridState()
+    val seriesScrollToTopScope = rememberCoroutineScope()
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             viewModel.onScreenStarted()
@@ -3878,6 +4185,7 @@ fun SeriesBrowseScreen(
                 uiState.series.isNotEmpty() -> {
                     if (uiState.gridMode) {
                         LazyVerticalGrid(
+                            state = seriesGridState,
                             columns = GridCells.Fixed(2),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -3938,6 +4246,7 @@ fun SeriesBrowseScreen(
                         }
                     } else {
                         LazyColumn(
+                            state = seriesListState,
                             verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(10.dp, 0.dp)),
                             contentPadding = PaddingValues(bottom = 120.dp)
                         ) {
@@ -3957,10 +4266,11 @@ fun SeriesBrowseScreen(
                                             legacyShape = RoundedCornerShape(10.dp),
                                             legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
                                         )
-                                        .clickable { onSeriesClick(series.name, series.id) }
-                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                        .clickable { onSeriesClick(series.name, series.id) },
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    backdropArtworkUrl = series.coverUrls.firstOrNull(),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                                 ) {
                                     Box(
                                         modifier = Modifier
@@ -4018,18 +4328,23 @@ fun SeriesBrowseScreen(
 
                 else -> {
                     if (uiState.hasLoadedOnce) {
-                        Column(
-                            modifier = Modifier.align(Alignment.Center),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                        ThemedArtworkEmptySurface(
+                            modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 24.dp),
+                            contentPadding = PaddingValues(16.dp)
                         ) {
-                            Text(
-                                text = "No Series found.",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Button(onClick = viewModel::refresh) {
-                                Text("Retry")
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "No Series found.",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Button(onClick = viewModel::refresh) {
+                                    Text("Retry")
+                                }
                             }
                         }
                     }
@@ -4040,6 +4355,20 @@ fun SeriesBrowseScreen(
                 refreshing = uiState.isRefreshing,
                 state = refreshState,
                 modifier = Modifier.align(Alignment.TopCenter)
+            )
+            ThemedScrollToTopButton(
+                visible = if (uiState.gridMode) {
+                    seriesGridState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                } else {
+                    seriesListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+                },
+                onClick = {
+                    seriesScrollToTopScope.launch {
+                        if (uiState.gridMode) seriesGridState.animateScrollToItem(0)
+                        else seriesListState.animateScrollToItem(0)
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
             )
         }
     }
@@ -4099,6 +4428,8 @@ fun SearchScreen(
     val collectionPickerUiState by collectionPickerViewModel.uiState.collectAsStateWithLifecycle()
     val keyboardController = LocalSoftwareKeyboardController.current
     var collectionPickerBookId by rememberSaveable { mutableStateOf<String?>(null) }
+    val searchListState = rememberLazyListState()
+    val searchScrollToTopScope = rememberCoroutineScope()
     val query = uiState.query.trim()
     val normalized = query.lowercase()
     val matchedBooks = uiState.books
@@ -4149,6 +4480,7 @@ fun SearchScreen(
             if (normalized.isBlank()) {
                 if (recentSearchTerms.isNotEmpty()) {
                     LazyColumn(
+                        state = searchListState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(themedListItemSpacing(4.dp))
@@ -4206,6 +4538,7 @@ fun SearchScreen(
                 }
             } else {
                 LazyColumn(
+                    state = searchListState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -4281,25 +4614,35 @@ fun SearchScreen(
                 }
 
                 if (noMatches) {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                    ThemedArtworkEmptySurface(
+                        modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 24.dp),
+                        contentPadding = PaddingValues(16.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Search,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(36.dp)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "No matches",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(36.dp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "No matches",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
+            ThemedScrollToTopButton(
+                visible = searchListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+                onClick = { searchScrollToTopScope.launch { searchListState.animateScrollToItem(0) } },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)
+            )
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -4381,9 +4724,12 @@ private fun SearchRecentRow(
         modifier = Modifier
             .fillMaxWidth()
             .themedCardContainer()
-            .clickable(onClick = onClick)
-            .padding(horizontal = if (LocalAppThemeDefinition.current.preserveLegacyStyling) 0.dp else 8.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        contentPadding = PaddingValues(
+            horizontal = if (LocalAppThemeDefinition.current.preserveLegacyStyling) 0.dp else 8.dp,
+            vertical = 10.dp
+        )
     ) {
         Icon(
             imageVector = Icons.Outlined.Search,
@@ -4417,12 +4763,17 @@ private fun SearchBookRow(
     var menuExpanded by remember { mutableStateOf(false) }
     val hasActiveDownload = downloadProgressPercent != null && downloadProgressPercent in 0..99
     val downloadLabel = if (isDownloaded || hasActiveDownload) "Remove Download" else "Download"
-    Row(
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .themedCardContainer(
+                legacyShape = RoundedCornerShape(10.dp),
+                legacyColor = Color.Transparent
+            )
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        backdropArtworkUrl = book.coverUrl,
+        contentPadding = PaddingValues(vertical = 8.dp)
     ) {
         BookPoster(
             book = book,
@@ -4524,12 +4875,13 @@ private fun SearchEntityRow(
     text: String,
     onClick: (() -> Unit)? = null
 ) {
-    Row(
+    ThemedCardRow(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .themedCardContainer(legacyShape = RoundedCornerShape(10.dp))
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+        contentPadding = PaddingValues(vertical = 10.dp)
     ) {
         Text(
             text = text,
@@ -4566,6 +4918,9 @@ fun DownloadsScreen(
     val downloadItemById = remember(uiState.downloadItems) {
         uiState.downloadItems.associateBy { it.bookId }
     }
+    val downloadsListState = rememberLazyListState()
+    val downloadsGridState = rememberLazyGridState()
+    val downloadsScrollScope = rememberCoroutineScope()
     LaunchedEffect(uiState.actionMessage) {
         val message = uiState.actionMessage ?: return@LaunchedEffect
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -4594,6 +4949,7 @@ fun DownloadsScreen(
             )
         }
         Spacer(modifier = Modifier.height(10.dp))
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         when {
             uiState.isLoading -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -4637,6 +4993,7 @@ fun DownloadsScreen(
 
             uiState.listMode -> {
                 LazyColumn(
+                    state = downloadsListState,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 120.dp)
                 ) {
@@ -4649,9 +5006,10 @@ fun DownloadsScreen(
                                     legacyShape = RoundedCornerShape(10.dp),
                                     legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
                                 )
-                                .clickable { onBookClick(book.id) }
-                                .padding(horizontal = 6.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .clickable { onBookClick(book.id) },
+                            verticalAlignment = Alignment.CenterVertically,
+                            backdropArtworkUrl = book.coverUrl,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
                         ) {
                             BookPoster(
                                 book = book,
@@ -4742,6 +5100,7 @@ fun DownloadsScreen(
 
             else -> {
                 LazyVerticalGrid(
+                    state = downloadsGridState,
                     columns = GridCells.Fixed(2),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -4834,6 +5193,21 @@ fun DownloadsScreen(
                     }
                 }
             }
+        }
+        ThemedScrollToTopButton(
+            visible = if (uiState.listMode) {
+                downloadsListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+            } else {
+                downloadsGridState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+            },
+            onClick = {
+                downloadsScrollScope.launch {
+                    if (uiState.listMode) downloadsListState.animateScrollToItem(0)
+                    else downloadsGridState.animateScrollToItem(0)
+                }
+            },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
+        )
         }
     }
 }
@@ -5561,6 +5935,7 @@ fun AboutScreen(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
+            shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
             shape = RoundedCornerShape(18.dp)
@@ -5598,6 +5973,7 @@ fun AboutScreen(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
+            shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
             shape = RoundedCornerShape(18.dp)
@@ -5617,6 +5993,7 @@ fun AboutScreen(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
+            shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
             shape = RoundedCornerShape(18.dp)
@@ -5644,6 +6021,7 @@ fun AboutScreen(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
+            shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
             shape = RoundedCornerShape(18.dp)
@@ -5954,7 +6332,8 @@ fun AddToListDialog(
     onAddToExistingCollection: (String) -> Unit,
     onCreateCollection: (String) -> Unit,
     onAddToExistingPlaylist: (String) -> Unit,
-    onCreatePlaylist: (String) -> Unit
+    onCreatePlaylist: (String) -> Unit,
+    artworkUrl: String? = null
 ) {
     var showCollectionInput by rememberSaveable { mutableStateOf(false) }
     var showPlaylistInput by rememberSaveable { mutableStateOf(false) }
@@ -5995,7 +6374,8 @@ fun AddToListDialog(
     ModalBottomSheet(
         onDismissRequest = dismissSheet,
         sheetState = sheetState,
-        dragHandle = null
+        dragHandle = null,
+        frostArtworkUrl = artworkUrl
     ) {
         Column(
             modifier = Modifier
@@ -6941,6 +7321,8 @@ fun BookDetailScreen(
     var editingDetailBookmarkTitle by rememberSaveable { mutableStateOf("") }
     var deletingDetailBookmark by remember { mutableStateOf<BookBookmark?>(null) }
     val detailSnackbarHostState = remember { SnackbarHostState() }
+    val bookDetailListState = rememberLazyListState()
+    val bookDetailScrollToTopScope = rememberCoroutineScope()
     LaunchedEffect(uiState.actionMessage) {
         val message = uiState.actionMessage ?: return@LaunchedEffect
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -6979,6 +7361,7 @@ fun BookDetailScreen(
         }
     }
     val detailBook = uiState.detail?.book
+    val bookDetailScrollToTopOffsetThreshold = with(LocalDensity.current) { 128.dp.roundToPx() }
     var savedIsSquareLikeDetailCover by rememberSaveable(detailBook?.coverUrl) {
         mutableStateOf<Boolean?>(null)
     }
@@ -7021,9 +7404,53 @@ fun BookDetailScreen(
     val detailActiveChapterIndex = detailCurrentSeconds
         ?.let { position -> findActiveChapterIndex(detailChapters, position) }
         ?: -1
+    val bookThemeSelection = appearanceUiState.themeSelectionForBackend(
+        com.stillshelf.app.core.model.BackendProvider.AUDIOBOOKSHELF
+    )
+    val bookGlassEnabled = bookThemeSelection.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass &&
+        !bookThemeSelection.opaqueFrost &&
+        liveFrostAvailable(!detailBook?.coverUrl.isNullOrBlank())
+    val bookFrostRows = bookThemeSelection.frostQueueSurfaces
+    val bookBackdrop = rememberMiniPlayerFrostSource(
+        bookGlassEnabled && bookFrostRows && !detailBook?.coverUrl.isNullOrBlank()
+    )
+    val blurBookBackground = liveFrostAvailable(
+        bookGlassEnabled && !bookFrostRows && !detailBook?.coverUrl.isNullOrBlank()
+    )
+    val showBookArtworkBackdrop = bookBackdrop != null || blurBookBackground
+    val bookFrostStrength = LocalResolvedAppTheme.current.frostStrength
+    val detailColors = MaterialTheme.colorScheme
+    val frostedBookRowColors = if (bookBackdrop != null) {
+        resolveFrostedSurfaceColors(detailColors.surface, detailColors.onSurface, true, bookFrostStrength)
+    } else null
 
     Box(modifier = Modifier.fillMaxSize()) {
+        if (showBookArtworkBackdrop) {
+            Box(
+                Modifier.matchParentSize()
+                    .then(if (bookBackdrop != null) Modifier.haze(bookBackdrop) else Modifier)
+                    .background(detailColors.background)
+            ) {
+                AsyncImage(
+                    model = rememberCoverImageModel(detailBook?.coverUrl),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                        .then(if (blurBookBackground) Modifier.blur(frostBlurRadius(bookFrostStrength)) else Modifier)
+                )
+            }
+            if (blurBookBackground) {
+                val backdropFill = resolveFrostedSurfaceColors(
+                    detailColors.background,
+                    detailColors.onBackground,
+                    true,
+                    bookFrostStrength
+                ).fill
+                Box(Modifier.matchParentSize().background(backdropFill))
+            }
+        }
         LazyColumn(
+            state = bookDetailListState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
@@ -7296,54 +7723,59 @@ fun BookDetailScreen(
                     }
                 }
                 item {
-                    Text(
-                        text = book.title,
-                        style = MaterialTheme.typography.headlineMedium,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(
-                            modifier = Modifier.clickable { onOpenAuthor(book.authorName) },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = book.authorName,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Icon(
-                                imageVector = Icons.Outlined.ChevronRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-                item {
                     val topMetadata = buildList {
                         detail.publishedYear?.let { add(it) }
                         formatDurationHoursMinutes(book.durationSeconds).ifBlank { null }?.let { add(it) }
                         book.genres.firstOrNull()?.let { add(it) }
                     }.joinToString(" · ")
-                    if (topMetadata.isNotBlank()) {
-                        Text(
-                            text = topMetadata,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                    BookFrostedTextPanel(backdrop = bookBackdrop, colors = detailColors) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = book.title,
+                                style = MaterialTheme.typography.headlineMedium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    modifier = Modifier.clickable { onOpenAuthor(book.authorName) },
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = book.authorName,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Outlined.ChevronRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                            if (topMetadata.isNotBlank()) {
+                                Text(
+                                    text = topMetadata,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
                     }
                 }
                 item {
@@ -7357,35 +7789,90 @@ fun BookDetailScreen(
                 }
                 item { Spacer(modifier = Modifier.height(8.dp)) }
                 item {
-                    ThemedCardRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .themedCardContainer(
-                                legacyShape = RoundedCornerShape(14.dp),
-                                legacyColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
-                                legacyBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f))
+                    val tabsContent: @Composable () -> Unit = {
+                        ThemedCardRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(if (bookBackdrop != null) Modifier else Modifier.themedCardContainer(
+                                    legacyShape = RoundedCornerShape(14.dp),
+                                    legacyColor = if (blurBookBackground) detailColors.surface else
+                                        detailColors.surfaceVariant.copy(alpha = 0.68f),
+                                    legacyBorder = BorderStroke(1.dp, detailColors.outline.copy(alpha = 0.42f))
+                                ))
+                                .padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            DetailTabChip(
+                                title = "About",
+                                selected = uiState.selectedTab == "About",
+                                modifier = Modifier.weight(1f),
+                                onClick = { viewModel.setSelectedTab("About") }
                             )
-                            .padding(3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        DetailTabChip(
-                            title = "About",
-                            selected = uiState.selectedTab == "About",
-                            modifier = Modifier.weight(1f),
-                            onClick = { viewModel.setSelectedTab("About") }
-                        )
-                        DetailTabChip(
-                            title = "Chapters",
-                            selected = uiState.selectedTab == "Chapters",
-                            modifier = Modifier.weight(1f),
-                            onClick = { viewModel.setSelectedTab("Chapters") }
-                        )
-                        DetailTabChip(
-                            title = "Bookmarks",
-                            selected = uiState.selectedTab == "Bookmarks",
-                            modifier = Modifier.weight(1f),
-                            onClick = { viewModel.setSelectedTab("Bookmarks") }
-                        )
+                            DetailTabChip(
+                                title = "Chapters",
+                                selected = uiState.selectedTab == "Chapters",
+                                modifier = Modifier.weight(1f),
+                                onClick = { viewModel.setSelectedTab("Chapters") }
+                            )
+                            DetailTabChip(
+                                title = "Bookmarks",
+                                selected = uiState.selectedTab == "Bookmarks",
+                                modifier = Modifier.weight(1f),
+                                onClick = { viewModel.setSelectedTab("Bookmarks") }
+                            )
+                        }
+                    }
+                    if (bookBackdrop != null) {
+                        FrostedPlayerControls(
+                            artworkUrl = null,
+                            shape = RoundedCornerShape(14.dp),
+                            sharedBackdrop = bookBackdrop
+                        ) { ink ->
+                            MaterialTheme(colorScheme = detailColors.copy(onSurface = ink, onSurfaceVariant = ink)) {
+                                tabsContent()
+                            }
+                        }
+                    } else {
+                        tabsContent()
+                    }
+                }
+                if (bookGlassEnabled && uiState.selectedTab != "About") {
+                    item {
+                        val blurModeContent: @Composable () -> Unit = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = !bookFrostRows,
+                                    onClick = { appearanceViewModel.setFrostListSurfaces(
+                                        com.stillshelf.app.core.model.BackendProvider.AUDIOBOOKSHELF,
+                                        false
+                                    ) },
+                                    label = { Text("Blur background") },
+                                    colors = FilterChipDefaults.filterChipColors(containerColor = detailColors.surface)
+                                )
+                                FilterChip(
+                                    selected = bookFrostRows,
+                                    onClick = { appearanceViewModel.setFrostListSurfaces(
+                                        com.stillshelf.app.core.model.BackendProvider.AUDIOBOOKSHELF,
+                                        true
+                                    ) },
+                                    label = { Text("Blur rows & controls") },
+                                    colors = FilterChipDefaults.filterChipColors(containerColor = detailColors.surface)
+                                )
+                            }
+                        }
+                        if (bookBackdrop != null) {
+                            FrostedPlayerControls(
+                                artworkUrl = null,
+                                shape = RoundedCornerShape(14.dp),
+                                sharedBackdrop = bookBackdrop
+                            ) { ink ->
+                                MaterialTheme(colorScheme = detailColors.copy(onSurface = ink, onSurfaceVariant = ink)) {
+                                    blurModeContent()
+                                }
+                            }
+                        } else {
+                            blurModeContent()
+                        }
                     }
                 }
                 item { Spacer(modifier = Modifier.height(4.dp)) }
@@ -7400,44 +7887,45 @@ fun BookDetailScreen(
                             about
                         }
                         item {
-                            Text(
-                                text = aboutPreview,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        if (shouldCollapse) {
-                            item {
-                                Text(
-                                    text = if (aboutExpanded) "Less" else "More",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.clickable { aboutExpanded = !aboutExpanded }
-                                )
-                            }
-                        }
-                        item { Text(text = "Details", style = MaterialTheme.typography.titleLarge) }
-                        item { DetailValueRow(title = "Released", value = detail.publishedYear ?: "Unknown") }
-                        item {
-                            DetailValueRow(
-                                title = "Duration",
-                                value = formatDurationHoursMinutes(book.durationSeconds).ifBlank { "Unknown" }
-                            )
-                        }
-                        item {
-                            DetailValueRow(
-                                title = "Size",
-                                value = formatFileSize(detail.sizeBytes)
-                            )
-                        }
-                        if (book.genres.isNotEmpty()) {
-                            item { Text(text = "Genres", style = MaterialTheme.typography.titleLarge) }
-                            item {
-                                Text(
-                                    text = book.genres.joinToString(separator = " · "),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            BookFrostedTextPanel(backdrop = bookBackdrop, colors = detailColors) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Text(
+                                        text = aboutPreview,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (shouldCollapse) {
+                                        Text(
+                                            text = if (aboutExpanded) "Less" else "More",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.clickable { aboutExpanded = !aboutExpanded }
+                                        )
+                                    }
+                                    Text(text = "Details", style = MaterialTheme.typography.titleLarge)
+                                    DetailValueRow(title = "Released", value = detail.publishedYear ?: "Unknown")
+                                    DetailValueRow(
+                                        title = "Duration",
+                                        value = formatDurationHoursMinutes(book.durationSeconds).ifBlank { "Unknown" }
+                                    )
+                                    DetailValueRow(
+                                        title = "Size",
+                                        value = formatFileSize(detail.sizeBytes)
+                                    )
+                                    if (book.genres.isNotEmpty()) {
+                                        Text(text = "Genres", style = MaterialTheme.typography.titleLarge)
+                                        Text(
+                                            text = book.genres.joinToString(separator = " · "),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -7448,7 +7936,8 @@ fun BookDetailScreen(
                                 CenteredEmptyState(
                                     icon = Icons.AutoMirrored.Outlined.MenuBook,
                                     title = "No chapters available",
-                                    subtitle = "This audiobook does not include chapter markers."
+                                    subtitle = "This audiobook does not include chapter markers.",
+                                    backdropArtworkUrl = book.coverUrl
                                 )
                             }
                         } else {
@@ -7457,21 +7946,35 @@ fun BookDetailScreen(
                                 val chapterContainerColor = if (isActive) {
                                     MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                 } else if (appearanceUiState.materialDesignEnabled) {
-                                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.7f)
+                                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
                                 } else {
                                     MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
+                                }
+                                val chapterShape = RoundedCornerShape(14.dp)
+                                val chapterRowSurface = if (bookBackdrop != null) {
+                                    Modifier.clip(chapterShape)
+                                        .miniPlayerFrost(bookBackdrop, detailColors.surface, frostedBookRowColors, bookFrostStrength)
+                                        .then(if (isActive) Modifier.background(
+                                            detailColors.primary.copy(alpha = 0.14f), chapterShape
+                                        ) else Modifier)
+                                        .frostRim(1.dp, chapterShape, detailColors.outline.copy(alpha = 0.32f),
+                                            frostedBookRowColors, bookFrostStrength)
+                                } else {
+                                    Modifier.themedCardContainer(
+                                        legacyShape = RoundedCornerShape(8.dp),
+                                        legacyColor = if (blurBookBackground) {
+                                            (if (isActive) detailColors.primaryContainer else detailColors.surfaceContainerLow)
+                                        } else chapterContainerColor,
+                                        semanticColor = isActive
+                                    )
                                 }
                                 ThemedCardRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .themedCardContainer(
-                                            legacyShape = RoundedCornerShape(8.dp),
-                                            legacyColor = chapterContainerColor,
-                                            semanticColor = isActive
-                                        )
-                                        .clickable { viewModel.playChapter(chapter.startSeconds) }
-                                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        .then(chapterRowSurface)
+                                        .clickable { viewModel.playChapter(chapter.startSeconds) },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
                                 ) {
                                     Column(
                                         modifier = Modifier.weight(1f),
@@ -7515,7 +8018,8 @@ fun BookDetailScreen(
                                 CenteredEmptyState(
                                     icon = Icons.Outlined.BookmarkBorder,
                                     title = "No bookmarks yet",
-                                    subtitle = "Your bookmarks will appear here."
+                                    subtitle = "Your bookmarks will appear here.",
+                                    backdropArtworkUrl = book.coverUrl
                                 )
                             }
                         } else {
@@ -7529,24 +8033,38 @@ fun BookDetailScreen(
                                 val isActiveBookmark = bookmarkSeconds != null &&
                                     chapterPositionSeconds != null &&
                                     kotlin.math.abs(bookmarkSeconds - chapterPositionSeconds) < 1.0
+                                val bookmarkShape = RoundedCornerShape(14.dp)
+                                val bookmarkRowSurface = if (bookBackdrop != null) {
+                                    Modifier.clip(bookmarkShape)
+                                        .miniPlayerFrost(bookBackdrop, detailColors.surface, frostedBookRowColors, bookFrostStrength)
+                                        .then(if (isActiveBookmark) Modifier.background(
+                                            detailColors.primary.copy(alpha = 0.14f), bookmarkShape
+                                        ) else Modifier)
+                                        .frostRim(1.dp, bookmarkShape, detailColors.outline.copy(alpha = 0.32f),
+                                            frostedBookRowColors, bookFrostStrength)
+                                } else {
+                                    Modifier.themedCardContainer(
+                                        legacyShape = RoundedCornerShape(10.dp),
+                                        legacyColor = if (blurBookBackground) {
+                                            if (isActiveBookmark) detailColors.primaryContainer else detailColors.surfaceContainerLow
+                                        } else if (isActiveBookmark) {
+                                            detailColors.primary.copy(alpha = 0.12f)
+                                        } else {
+                                            detailColors.surfaceContainerLow.copy(alpha = 0.74f)
+                                        },
+                                        semanticColor = isActiveBookmark
+                                    )
+                                }
                                 ThemedCardRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .themedCardContainer(
-                                            legacyShape = RoundedCornerShape(10.dp),
-                                            legacyColor = if (isActiveBookmark) {
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                                            } else {
-                                                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
-                                            },
-                                            semanticColor = isActiveBookmark
-                                        )
+                                        .then(bookmarkRowSurface)
                                         .clickable(enabled = bookmarkSeconds != null) {
                                             viewModel.playBookmark(bookmark)
                                             onStartListening(book.id)
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                                 ) {
                                     Column(
                                         modifier = Modifier.weight(1f),
@@ -7616,6 +8134,14 @@ fun BookDetailScreen(
             }
         }
         }
+        ThemedScrollToTopButton(
+            // Most of this page is composed as one lazy item, so its visible-item index
+            // stays at zero while the user scrolls through the detail content.
+            visible = bookDetailListState.firstVisibleItemIndex > 1 ||
+                bookDetailListState.firstVisibleItemScrollOffset > bookDetailScrollToTopOffsetThreshold,
+            onClick = { bookDetailScrollToTopScope.launch { bookDetailListState.animateScrollToItem(0) } },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
+        )
         if (uiState.isRefreshing && uiState.detail != null) {
             LinearProgressIndicator(
                 modifier = Modifier
@@ -7689,6 +8215,7 @@ fun BookDetailScreen(
     if (!targetBookId.isNullOrBlank()) {
         AddToListDialog(
             uiState = collectionPickerUiState,
+            artworkUrl = detailBook?.coverUrl,
             onDismiss = {
                 addToListBookId = null
                 collectionPickerViewModel.clearMessages()
@@ -7855,6 +8382,9 @@ fun PlayerScreen(
         activeChapterTitle
     )
     val immersiveEnabled = appearanceUiState.immersivePlayerEnabled && !book?.coverUrl.isNullOrBlank()
+    val frostedStandardPlayer = !immersiveEnabled &&
+        LocalAppThemeDefinition.current.preset == com.stillshelf.app.core.model.AppThemePreset.FrostedGlass
+    val toolPopupArtwork = book?.coverUrl.takeIf { frostedStandardPlayer }
     val dismissPlayer: () -> Unit = {
         viewModel.onDismissPlayer()
         onBackClick?.invoke()
@@ -7963,6 +8493,9 @@ fun PlayerScreen(
     val immersiveDockBorderColor = bottomToolsBorderColor.copy(alpha = 0.4f)
     val useFloatingChipsTools = bottomToolsStyle == PlayerBottomToolsStyle.FloatingChips
     val useSlimStripTools = bottomToolsStyle == PlayerBottomToolsStyle.SlimStrip
+    val frostedBottomToolsEnabled = frostedStandardPlayer && (useFloatingChipsTools || useSlimStripTools)
+    val frostedButtonTools = frostedStandardPlayer && useFloatingChipsTools
+    val frostedDockTools = frostedStandardPlayer && useSlimStripTools
     val menuLikeContainerColor = if (appearanceUiState.materialDesignEnabled) {
         MaterialTheme.colorScheme.surfaceContainer
     } else {
@@ -8052,7 +8585,9 @@ fun PlayerScreen(
         else -> 0.dp
     }
     val toolsRowSpacing = when {
-        useFloatingChipsTools -> 2.dp
+        // Keep the Buttons style visibly separated so individual control edges/shadows
+        // do not merge into a continuous row shadow in dark and high-contrast presets.
+        useFloatingChipsTools -> 8.dp
         useSlimStripTools -> 2.dp
         else -> 4.dp
     }
@@ -8285,7 +8820,7 @@ fun PlayerScreen(
 
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
+            contentAlignment = if (frostedStandardPlayer) Alignment.TopCenter else Alignment.Center
         ) {
             val coverWidth = minOf(coverTargetWidth, maxWidth)
             val coverHeight = coverWidth * (320f / 332f)
@@ -8494,90 +9029,95 @@ fun PlayerScreen(
                 .heightIn(min = controlsAreaMinHeight),
             contentAlignment = Alignment.Center
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = controlsRowPadding),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Seek15Button(
-                    forward = false,
-                    seconds = controlPrefs.skipBackwardSeconds,
-                    tint = seekControlTint,
-                    isImmersive = immersiveEnabled,
-                    onClick = viewModel::onRewindClick
-                )
-                Box(
+            val transportControls: @Composable (Color) -> Unit = { transportInk ->
+                Row(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(appControlShape(CircleShape))
-                        .background(mainPlayButtonContainer)
-                        .then(themedCardBorder(BorderStroke(1.dp, mainPlayButtonBorderColor), immersiveEnabled)?.let {
-                            Modifier.border(it, appControlShape(CircleShape))
-                        } ?: Modifier)
-                        .clickable(
-                            enabled = !playbackUiState.isLoading,
-                            onClick = viewModel::onPlayPauseClick
-                        ),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(horizontal = controlsRowPadding),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    val mainPlayButtonIcon = if (playbackUiState.isPlaying) {
-                        Icons.Outlined.Pause
-                    } else {
-                        if (immersiveEnabled || isMaterialNonImmersive) {
-                            Icons.Filled.PlayArrow
+                    Seek15Button(
+                        forward = false,
+                        seconds = controlPrefs.skipBackwardSeconds,
+                        tint = transportInk,
+                        isImmersive = immersiveEnabled,
+                        onClick = viewModel::onRewindClick
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(appControlShape(CircleShape))
+                            .background(mainPlayButtonContainer)
+                            .then(themedCardBorder(BorderStroke(1.dp, mainPlayButtonBorderColor), immersiveEnabled)?.let {
+                                Modifier.border(it, appControlShape(CircleShape))
+                            } ?: Modifier)
+                            .clickable(
+                                enabled = !playbackUiState.isLoading,
+                                onClick = viewModel::onPlayPauseClick
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val mainPlayButtonIcon = if (playbackUiState.isPlaying) {
+                            Icons.Outlined.Pause
                         } else {
-                            Icons.Outlined.PlayArrow
+                            if (immersiveEnabled || isMaterialNonImmersive) {
+                                Icons.Filled.PlayArrow
+                            } else {
+                                Icons.Outlined.PlayArrow
+                            }
+                        }
+                        val mainPlayIconTint = if (!playbackUiState.isPlaying && isMaterialNonImmersive) {
+                            readableForeground(progressActiveColor, mainPlayBackdrop)
+                        } else {
+                            mainPlayButtonIconTint
+                        }
+                        if (playbackUiState.isLoading) {
+                            PlaybackLoadingIndicator(
+                                modifier = Modifier.size(width = 36.dp, height = 36.dp),
+                                baseTint = if (mainPlayButtonContainer.luminance() > 0.5f) {
+                                    Color.Black.copy(alpha = 0.24f)
+                                } else {
+                                    Color.White.copy(alpha = 0.28f)
+                                },
+                                sweepTint = mainPlayButtonIconTint
+                            )
+                        } else {
+                            Icon(
+                                imageVector = mainPlayButtonIcon,
+                                contentDescription = if (playbackUiState.isPlaying) "Pause" else "Play",
+                                tint = mainPlayIconTint,
+                                modifier = Modifier.size(36.dp)
+                            )
                         }
                     }
-                    val mainPlayIconTint = if (!playbackUiState.isPlaying && isMaterialNonImmersive) {
-                        readableForeground(progressActiveColor, mainPlayBackdrop)
-                    } else {
-                        mainPlayButtonIconTint
-                    }
-                    if (playbackUiState.isLoading) {
-                        PlaybackLoadingIndicator(
-                            modifier = Modifier.size(width = 36.dp, height = 36.dp),
-                            baseTint = if (mainPlayButtonContainer.luminance() > 0.5f) {
-                                Color.Black.copy(alpha = 0.24f)
-                            } else {
-                                Color.White.copy(alpha = 0.28f)
-                            },
-                            sweepTint = mainPlayButtonIconTint
-                        )
-                    } else {
-                        Icon(
-                            imageVector = mainPlayButtonIcon,
-                            contentDescription = if (playbackUiState.isPlaying) "Pause" else "Play",
-                            tint = mainPlayIconTint,
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
+                    Seek15Button(
+                        forward = true,
+                        seconds = controlPrefs.skipForwardSeconds,
+                        tint = transportInk,
+                        isImmersive = immersiveEnabled,
+                        onClick = viewModel::onForwardClick
+                    )
                 }
-                Seek15Button(
-                    forward = true,
-                    seconds = controlPrefs.skipForwardSeconds,
-                    tint = seekControlTint,
-                    isImmersive = immersiveEnabled,
-                    onClick = viewModel::onForwardClick
-                )
+            }
+            if (frostedBottomToolsEnabled) {
+                FrostedPlayerControls(book?.coverUrl, Modifier.padding(top = 12.dp), content = transportControls)
+            } else {
+                transportControls(seekControlTint)
             }
         }
         Column(
             modifier = Modifier.fillMaxWidth()
         ) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = bottomToolsTopPadding, bottom = bottomToolsBottomPadding),
-                shape = RoundedCornerShape(18.dp),
-                shapeRole = AppPanelShape.Player,
-                applyPresetFrame = useSlimStripTools,
-                colors = CardDefaults.cardColors(containerColor = toolsOuterContainerColor),
-                semanticBorder = immersiveEnabled,
-                border = BorderStroke(1.dp, toolsOuterBorderColor)
-            ) {
+            val toolsModifier = Modifier.fillMaxWidth()
+                .padding(top = bottomToolsTopPadding, bottom = bottomToolsBottomPadding)
+            val drawGlassTools = frostedBottomToolsEnabled
+            val toolsContent: @Composable (Color?) -> Unit = { glassInk ->
+                val bottomToolsPrimaryColor = glassInk ?: bottomToolsPrimaryColor
+                val bottomToolsSecondaryColor = glassInk ?: bottomToolsSecondaryColor
+                val toolsItemContainerColor = if (glassInk != null && useFloatingChipsTools) {
+                    Color.Transparent
+                } else toolsItemContainerColor
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -8585,104 +9125,121 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(toolsRowSpacing)
                 ) {
+                    PlayerToolGlassSurface(frostedButtonTools, book?.coverUrl, Modifier.weight(1f)) { toolInk ->
                     PlayerBottomToolItem(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         itemHeight = toolsItemHeight,
                         label = "Speed",
                         imageVector = Icons.Outlined.Tune,
                         topText = speedToolValue,
-                        primaryColor = bottomToolsPrimaryColor,
-                        secondaryColor = bottomToolsSecondaryColor,
-                        containerColor = toolsItemContainerColor,
-                        containerBorderColor = toolsItemBorderColor,
-                        applyPresetFrame = useFloatingChipsTools,
+                        primaryColor = toolInk ?: bottomToolsPrimaryColor,
+                        secondaryColor = toolInk ?: bottomToolsSecondaryColor,
+                        containerColor = if (toolInk != null) Color.Transparent else toolsItemContainerColor,
+                        containerBorderColor = if (toolInk != null) Color.Transparent else toolsItemBorderColor,
+                        applyPresetFrame = toolInk == null && useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
+                        preserveInkOpacity = glassInk != null || toolInk != null,
                         isHighlighted = speedToolHighlighted,
                         onClick = {
                             showSpeedSheet = true
                         }
                     )
+                    }
+                    PlayerToolGlassSurface(frostedButtonTools, book?.coverUrl, Modifier.weight(1f)) { toolInk ->
                     PlayerBottomToolItem(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         itemHeight = toolsItemHeight,
                         label = "Timer",
                         imageVector = Icons.Outlined.Timer,
                         valueText = timerToolValue,
-                        primaryColor = bottomToolsPrimaryColor,
-                        secondaryColor = bottomToolsSecondaryColor,
-                        containerColor = toolsItemContainerColor,
-                        containerBorderColor = toolsItemBorderColor,
-                        applyPresetFrame = useFloatingChipsTools,
+                        primaryColor = toolInk ?: bottomToolsPrimaryColor,
+                        secondaryColor = toolInk ?: bottomToolsSecondaryColor,
+                        containerColor = if (toolInk != null) Color.Transparent else toolsItemContainerColor,
+                        containerBorderColor = if (toolInk != null) Color.Transparent else toolsItemBorderColor,
+                        applyPresetFrame = toolInk == null && useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
+                        preserveInkOpacity = glassInk != null || toolInk != null,
                         isHighlighted = timerLabel != null,
                         onClick = {
                             timerSheetSessionKey += 1
                             showTimerSheet = true
                         }
                     )
+                    }
+                    PlayerToolGlassSurface(frostedButtonTools, book?.coverUrl, Modifier.weight(1f)) { toolInk ->
                     PlayerBottomToolItem(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         itemHeight = toolsItemHeight,
                         label = "Output",
                         imageVector = outputIcon,
                         valueText = outputLabel,
-                        primaryColor = bottomToolsPrimaryColor,
-                        secondaryColor = bottomToolsSecondaryColor,
-                        containerColor = toolsItemContainerColor,
-                        containerBorderColor = toolsItemBorderColor,
-                        applyPresetFrame = useFloatingChipsTools,
+                        primaryColor = toolInk ?: bottomToolsPrimaryColor,
+                        secondaryColor = toolInk ?: bottomToolsSecondaryColor,
+                        containerColor = if (toolInk != null) Color.Transparent else toolsItemContainerColor,
+                        containerBorderColor = if (toolInk != null) Color.Transparent else toolsItemBorderColor,
+                        applyPresetFrame = toolInk == null && useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
+                        preserveInkOpacity = glassInk != null || toolInk != null,
                         onClick = {
                             viewModel.refreshAudioOutputs()
                             showOutputSheet = true
                         }
                     )
+                    }
+                    PlayerToolGlassSurface(frostedButtonTools, book?.coverUrl, Modifier.weight(1f)) { toolInk ->
                     PlayerBottomToolItem(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         itemHeight = toolsItemHeight,
                         label = "Download",
                         imageVector = Icons.Outlined.Download,
                         valueText = downloadToolText,
-                        primaryColor = bottomToolsPrimaryColor,
-                        secondaryColor = bottomToolsSecondaryColor,
-                        containerColor = toolsItemContainerColor,
-                        containerBorderColor = toolsItemBorderColor,
-                        applyPresetFrame = useFloatingChipsTools,
+                        primaryColor = toolInk ?: bottomToolsPrimaryColor,
+                        secondaryColor = toolInk ?: bottomToolsSecondaryColor,
+                        containerColor = if (toolInk != null) Color.Transparent else toolsItemContainerColor,
+                        containerBorderColor = if (toolInk != null) Color.Transparent else toolsItemBorderColor,
+                        applyPresetFrame = toolInk == null && useFloatingChipsTools,
                         isImmersive = immersiveEnabled,
                         showIconBubble = toolsShowIconBubble,
                         showSecondaryLabelWhenValue = false,
+                        preserveInkOpacity = glassInk != null || toolInk != null,
                         isHighlighted = isBookDownloaded || hasActivePlayerDownload,
                         onClick = com.stillshelf.app.ui.components.rememberConfirmedAction(
                             ActionConfirmation.RemoveDownload.takeIf { isBookDownloaded || hasActivePlayerDownload },
                             targetKey = bookId,
+                            frostArtworkUrl = toolPopupArtwork,
                             onConfirmed = { viewModel.toggleDownload() }
                         )
                     )
+                    }
                     Box(modifier = Modifier.weight(1f)) {
+                        PlayerToolGlassSurface(frostedButtonTools, book?.coverUrl, Modifier.fillMaxWidth()) { toolInk ->
                         PlayerBottomToolItem(
                             modifier = Modifier.fillMaxWidth(),
                             itemHeight = toolsItemHeight,
                             label = "More",
                             imageVector = Icons.Outlined.MoreHoriz,
-                            primaryColor = bottomToolsPrimaryColor,
-                            secondaryColor = bottomToolsSecondaryColor,
-                            containerColor = toolsItemContainerColor,
-                            containerBorderColor = toolsItemBorderColor,
-                            applyPresetFrame = useFloatingChipsTools,
+                            primaryColor = toolInk ?: bottomToolsPrimaryColor,
+                            secondaryColor = toolInk ?: bottomToolsSecondaryColor,
+                            containerColor = if (toolInk != null) Color.Transparent else toolsItemContainerColor,
+                            containerBorderColor = if (toolInk != null) Color.Transparent else toolsItemBorderColor,
+                            applyPresetFrame = toolInk == null && useFloatingChipsTools,
                             isImmersive = immersiveEnabled,
                             showIconBubble = toolsShowIconBubble,
                             showSecondaryLabelWhenValue = false,
+                            preserveInkOpacity = glassInk != null || toolInk != null,
                             onClick = { bottomMenuExpanded = true }
                         )
+                        }
                         AppDropdownMenu(
                             expanded = bottomMenuExpanded,
-                            onDismissRequest = { bottomMenuExpanded = false }
+                            onDismissRequest = { bottomMenuExpanded = false },
+                            frostArtworkOverride = toolPopupArtwork
                         ) {
                         Text(
                             text = "Bottom Tools Style",
@@ -8828,6 +9385,7 @@ fun PlayerScreen(
                         if (!isPodcastEpisode) {
                             ResetBookProgressMenuItem(
                                 showIcon = true,
+                                frostArtworkUrl = toolPopupArtwork,
                                 onConfirm = {
                                     bottomMenuExpanded = false
                                     viewModel.resetBookProgress()
@@ -8897,6 +9455,20 @@ fun PlayerScreen(
                     }
                 }
             }
+            if (frostedDockTools) {
+                FrostedPlayerControls(book?.coverUrl, toolsModifier, RoundedCornerShape(18.dp)) { toolsContent(it) }
+            } else if (drawGlassTools) {
+                Box(modifier = toolsModifier) { toolsContent(null) }
+            } else {
+                Card(
+                    modifier = toolsModifier, shape = RoundedCornerShape(18.dp), shapeRole = AppPanelShape.Player,
+                    applyPresetFrame = useSlimStripTools,
+                    colors = CardDefaults.cardColors(containerColor = toolsOuterContainerColor),
+                    elevation = if (useFloatingChipsTools) CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    else CardDefaults.cardElevation(),
+                    semanticBorder = immersiveEnabled, border = BorderStroke(1.dp, toolsOuterBorderColor)
+                ) { toolsContent(null) }
+            }
         }
         }
 
@@ -8929,11 +9501,10 @@ fun PlayerScreen(
         }
 
         if (showOutputSheet) {
-            ModalBottomSheet(
+            FrostedPlayerToolSheet(
+                artworkUrl = toolPopupArtwork,
                 onDismissRequest = { showOutputSheet = false },
-                sheetState = outputSheetState,
-                dragHandle = null,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+                sheetState = outputSheetState
             ) {
                 PlayerOutputSheet(
                     outputDevices = playbackUiState.outputDevices,
@@ -8947,14 +9518,14 @@ fun PlayerScreen(
         }
 
         if (showTimerSheet) {
-            ModalBottomSheet(
+            FrostedPlayerToolSheet(
+                artworkUrl = toolPopupArtwork,
                 onDismissRequest = { showTimerSheet = false },
-                sheetState = timerSheetState,
-                dragHandle = null,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+                sheetState = timerSheetState
             ) {
                 PlayerTimerSheet(
                     sessionKey = timerSheetSessionKey,
+                    frostArtworkUrl = toolPopupArtwork,
                     sleepTimerMode = playbackUiState.sleepTimerMode,
                     sleepTimerRemainingMs = playbackUiState.sleepTimerRemainingMs,
                     onStartMinutes = { minutes ->
@@ -8974,13 +9545,13 @@ fun PlayerScreen(
         }
 
         if (showSpeedSheet) {
-            ModalBottomSheet(
+            FrostedPlayerToolSheet(
+                artworkUrl = toolPopupArtwork,
                 onDismissRequest = { showSpeedSheet = false },
-                sheetState = speedSheetState,
-                dragHandle = null,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+                sheetState = speedSheetState
             ) {
                 PlayerSpeedSheet(
+                    frostArtworkUrl = toolPopupArtwork,
                     currentSpeed = playbackUiState.playbackSpeed,
                     softToneLevel = playbackUiState.softToneLevel,
                     boostLevel = playbackUiState.boostLevel,
@@ -8996,7 +9567,8 @@ fun PlayerScreen(
                 onDismissRequest = { showChapterSheet = false },
                 sheetState = chapterSheetState,
                 dragHandle = null,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+                containerColor = if (frostedStandardPlayer) Color.Transparent
+                    else MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
             ) {
                 PlayerChapterBookmarkSheet(
                     book = book,
@@ -9010,6 +9582,11 @@ fun PlayerScreen(
                     timeLeftLabel = formatTimeLeftLabel(durationSeconds = durationSeconds, positionSeconds = positionSeconds),
                     description = book.description,
                     isPodcastEpisode = isPodcastEpisode,
+                    glassEnabled = frostedStandardPlayer,
+                    frostRows = appearanceUiState.appThemeSelection.frostQueueSurfaces,
+                    onFrostRowsChange = {
+                        appearanceViewModel.setFrostListSurfaces(com.stillshelf.app.core.model.BackendProvider.AUDIOBOOKSHELF, it)
+                    },
                     onSelectTab = { chapterSheetTab = it },
                     onPlayChapter = { chapterStart -> viewModel.jumpToSeconds(chapterStart) },
                     onPlayBookmark = { bookmarkSeconds ->
@@ -9029,6 +9606,7 @@ fun PlayerScreen(
         if (!targetBookId.isNullOrBlank()) {
             AddToListDialog(
                 uiState = collectionPickerUiState,
+                artworkUrl = book?.coverUrl,
                 onDismiss = {
                     addToListBookId = null
                     collectionPickerViewModel.clearMessages()
@@ -9062,12 +9640,32 @@ fun PlayerScreen(
     }
 }
 
+@Composable
+private fun PlayerToolGlassSurface(
+    enabled: Boolean,
+    artworkUrl: String?,
+    modifier: Modifier,
+    content: @Composable (Color?) -> Unit
+) {
+    if (enabled) {
+        FrostedPlayerControls(
+            artworkUrl = artworkUrl,
+            modifier = modifier,
+            shape = appControlShape(RoundedCornerShape(14.dp)),
+            content = { ink -> content(ink) }
+        )
+    } else {
+        Box(modifier = modifier) { content(null) }
+    }
+}
+
 private enum class PlayerSheetTab {
     Chapters,
     Bookmarks,
     Description
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayerChapterBookmarkSheet(
     book: BookSummary,
@@ -9081,12 +9679,18 @@ private fun PlayerChapterBookmarkSheet(
     timeLeftLabel: String,
     description: String? = null,
     isPodcastEpisode: Boolean = false,
+    glassEnabled: Boolean = false,
+    frostRows: Boolean = false,
+    onFrostRowsChange: (Boolean) -> Unit = {},
     onSelectTab: (PlayerSheetTab) -> Unit,
     onPlayChapter: (Double) -> Unit,
     onPlayBookmark: (Double) -> Unit,
     onEditBookmark: (BookBookmark, String) -> Unit,
     onDeleteBookmark: (BookBookmark) -> Unit
 ) {
+    val chaptersListState = rememberLazyListState()
+    val bookmarksListState = rememberLazyListState()
+    val listScrollToTopScope = rememberCoroutineScope()
     val view = androidx.compose.ui.platform.LocalView.current
     val density = LocalDensity.current
     val configuration = LocalConfiguration.current
@@ -9115,7 +9719,41 @@ private fun PlayerChapterBookmarkSheet(
     var editingBookmark by remember { mutableStateOf<BookBookmark?>(null) }
     var editingBookmarkTitle by rememberSaveable { mutableStateOf("") }
     var deletingBookmark by remember { mutableStateOf<BookBookmark?>(null) }
+    val colors = MaterialTheme.colorScheme
+    val strength = LocalResolvedAppTheme.current.frostStrength
+    val sharedBackdrop = rememberMiniPlayerFrostSource(glassEnabled && frostRows && !book.coverUrl.isNullOrBlank())
+    val blurBackground = liveFrostAvailable(glassEnabled && !frostRows && !book.coverUrl.isNullOrBlank())
+    val artworkVisible = sharedBackdrop != null || blurBackground
+    val rowColors = if (sharedBackdrop != null) resolveFrostedSurfaceColors(colors.surface, colors.onSurface, true, strength) else null
 
+    @Composable
+    fun Modifier.chapterRowFrame(fill: Color, active: Boolean): Modifier {
+        if (sharedBackdrop == null) return themedCardContainer(
+            legacyShape = RoundedCornerShape(10.dp), legacyColor = if (blurBackground) fill.compositeOver(colors.surface) else fill,
+            semanticColor = active
+        )
+        val shape = RoundedCornerShape(14.dp)
+        return clip(shape).miniPlayerFrost(sharedBackdrop, colors.surface, rowColors, strength)
+            .frostRim(1.dp, shape, colors.outline.copy(alpha = .32f), rowColors, strength)
+    }
+
+    Box(if (glassEnabled) Modifier.clip(appSheetShape(BottomSheetDefaults.ExpandedShape))
+        .background(colors.background) else Modifier) {
+    if (artworkVisible) {
+        Box(Modifier.matchParentSize().then(if (sharedBackdrop != null) Modifier.haze(sharedBackdrop) else Modifier)
+            .background(colors.background)) {
+            AsyncImage(
+                model = rememberCoverImageModel(book.coverUrl), contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+                    .then(if (blurBackground) Modifier.blur(frostBlurRadius(strength)) else Modifier)
+            )
+        }
+        if (blurBackground) {
+            val treatment = resolveFrostedSurfaceColors(colors.background, colors.onBackground, true, strength)
+            Box(Modifier.matchParentSize().background(treatment.fill))
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -9139,7 +9777,10 @@ private fun PlayerChapterBookmarkSheet(
         Spacer(modifier = Modifier.height(sheetHandleTitleGap))
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(
+                if (artworkVisible) Modifier.clip(RoundedCornerShape(12.dp)).background(colors.surface).padding(8.dp)
+                else Modifier
+            ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -9183,16 +9824,17 @@ private fun PlayerChapterBookmarkSheet(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
+        val tabRow: @Composable () -> Unit = {
         ThemedCardRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .themedCardContainer(
+                .then(if (sharedBackdrop != null) Modifier else Modifier.themedCardContainer(
                     legacyShape = RoundedCornerShape(14.dp),
                     legacyColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f),
                     legacyBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f))
-                )
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                )),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            contentPadding = PaddingValues(3.dp)
         ) {
             PlayerSheetTabButton(
                 title = "Chapters",
@@ -9217,6 +9859,20 @@ private fun PlayerChapterBookmarkSheet(
                 )
             }
         }
+        }
+        if (sharedBackdrop != null) {
+            FrostedPlayerControls(null, shape = RoundedCornerShape(14.dp), sharedBackdrop = sharedBackdrop) { ink ->
+                MaterialTheme(colorScheme = colors.copy(onSurface = ink, onSurfaceVariant = ink)) { tabRow() }
+            }
+        } else tabRow()
+
+        if (glassEnabled && selectedTab != PlayerSheetTab.Description) {
+            val chipColors = FilterChipDefaults.filterChipColors(containerColor = colors.surface)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(!frostRows, { onFrostRowsChange(false) }, { Text("Blur background") }, colors = chipColors)
+                FilterChip(frostRows, { onFrostRowsChange(true) }, { Text("Blur rows & controls") }, colors = chipColors)
+            }
+        }
 
         Spacer(modifier = Modifier.height(10.dp))
 
@@ -9231,14 +9887,15 @@ private fun PlayerChapterBookmarkSheet(
                     ) {
                         PlayerSheetEmptyState(
                             icon = Icons.AutoMirrored.Outlined.ViewList,
-                            title = if (isPodcastEpisode) "This episode has no chapters" else "This book has no chapters"
+                            title = if (isPodcastEpisode) "This episode has no chapters" else "This book has no chapters",
+                            backdropArtworkUrl = book.coverUrl
                         )
                     }
                 } else {
+                    Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                     LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
+                        state = chaptersListState,
+                        modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 12.dp)
                     ) {
                         itemsIndexed(chapters) { index, chapter ->
@@ -9253,14 +9910,10 @@ private fun PlayerChapterBookmarkSheet(
                             ThemedCardRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .themedCardContainer(
-                                        legacyShape = RoundedCornerShape(10.dp),
-                                        legacyColor = chapterContainerColor,
-                                        semanticColor = isActiveChapter
-                                    )
-                                    .clickable { onPlayChapter(chapter.startSeconds) }
-                                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .chapterRowFrame(chapterContainerColor, isActiveChapter)
+                                    .clickable { onPlayChapter(chapter.startSeconds) },
+                                verticalAlignment = Alignment.CenterVertically,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
                             ) {
                                 Column(
                                     modifier = Modifier.weight(1f),
@@ -9271,7 +9924,7 @@ private fun PlayerChapterBookmarkSheet(
                                         style = MaterialTheme.typography.titleMedium,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
-                                        color = if (isActiveChapter) {
+                                        color = rowColors?.foreground ?: if (isActiveChapter) {
                                             MaterialTheme.colorScheme.primary
                                         } else {
                                             MaterialTheme.colorScheme.onSurface
@@ -9285,7 +9938,7 @@ private fun PlayerChapterBookmarkSheet(
                                             totalDurationSeconds = book.durationSeconds
                                         ),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = rowColors?.foreground ?: MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 if (isActiveChapter) {
@@ -9297,6 +9950,12 @@ private fun PlayerChapterBookmarkSheet(
                             }
                             ThemedListDivider()
                         }
+                    }
+                    ThemedScrollToTopButton(
+                        visible = chaptersListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+                        onClick = { listScrollToTopScope.launch { chaptersListState.animateScrollToItem(0) } },
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 12.dp)
+                    )
                     }
                 }
             }
@@ -9312,14 +9971,15 @@ private fun PlayerChapterBookmarkSheet(
                         PlayerSheetEmptyState(
                             icon = Icons.Outlined.BookmarkBorder,
                             title = "No bookmarks yet",
-                            iconSize = 58.dp
+                            iconSize = 58.dp,
+                            backdropArtworkUrl = book.coverUrl
                         )
                     }
                 } else {
+                    Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                     LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
+                        state = bookmarksListState,
+                        modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 12.dp)
                     ) {
                         items(sortedBookmarks, key = { it.id }) { bookmark ->
@@ -9329,22 +9989,21 @@ private fun PlayerChapterBookmarkSheet(
                             ThemedCardRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .themedCardContainer(
-                                        legacyShape = RoundedCornerShape(10.dp),
-                                        legacyColor = if (isActiveBookmark) {
+                                    .chapterRowFrame(
+                                        fill = if (isActiveBookmark) {
                                             MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                                         } else if (materialDesignEnabled) {
                                             MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
                                         } else {
                                             MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f)
                                         },
-                                        semanticColor = isActiveBookmark
+                                        active = isActiveBookmark
                                     )
                                     .clickable(enabled = bookmarkSeconds != null) {
                                         onPlayBookmark(bookmarkSeconds ?: 0.0)
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    },
+                                verticalAlignment = Alignment.CenterVertically,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
                             ) {
                                 Column(
                                     modifier = Modifier.width(110.dp),
@@ -9352,12 +10011,13 @@ private fun PlayerChapterBookmarkSheet(
                                 ) {
                                     Text(
                                         text = formatBookmarkDate(bookmark.createdAtMs),
-                                        style = MaterialTheme.typography.bodySmall
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = rowColors?.foreground ?: LocalContentColor.current
                                     )
                                     Text(
                                         text = bookmark.timeSeconds?.let { formatSecondsAsHms(it) } ?: "--:--",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = rowColors?.foreground ?: MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(12.dp))
@@ -9368,7 +10028,7 @@ private fun PlayerChapterBookmarkSheet(
                                     Text(
                                         text = formatBookmarkTime24(bookmark.createdAtMs),
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = if (isActiveBookmark) {
+                                        color = rowColors?.foreground ?: if (isActiveBookmark) {
                                             MaterialTheme.colorScheme.primary
                                         } else {
                                             MaterialTheme.colorScheme.onSurface
@@ -9379,7 +10039,7 @@ private fun PlayerChapterBookmarkSheet(
                                         style = MaterialTheme.typography.bodyMedium,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = rowColors?.foreground ?: MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Row(
@@ -9400,12 +10060,13 @@ private fun PlayerChapterBookmarkSheet(
                                             Icon(
                                                 imageVector = Icons.Outlined.MoreHoriz,
                                                 contentDescription = "Bookmark actions",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                tint = rowColors?.foreground ?: MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                         AppDropdownMenu(
                                             expanded = bookmarkMenuId == bookmark.id,
-                                            onDismissRequest = { bookmarkMenuId = null }
+                                            onDismissRequest = { bookmarkMenuId = null },
+                                            frostArtworkOverride = book.coverUrl.takeIf { glassEnabled && frostRows }
                                         ) {
                                             AppDropdownMenuItem(
                                                 text = { Text("Edit title") },
@@ -9429,6 +10090,12 @@ private fun PlayerChapterBookmarkSheet(
                             ThemedListDivider()
                         }
                     }
+                    ThemedScrollToTopButton(
+                        visible = bookmarksListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+                        onClick = { listScrollToTopScope.launch { bookmarksListState.animateScrollToItem(0) } },
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 12.dp)
+                    )
+                    }
                 }
             }
 
@@ -9442,7 +10109,8 @@ private fun PlayerChapterBookmarkSheet(
                     ) {
                         PlayerSheetEmptyState(
                             icon = Icons.Outlined.Info,
-                            title = "No description available"
+                            title = "No description available",
+                            backdropArtworkUrl = book.coverUrl
                         )
                     }
                 } else {
@@ -9464,6 +10132,7 @@ private fun PlayerChapterBookmarkSheet(
                 }
             }
         }
+    }
     }
 
     editingBookmark?.let { targetBookmark ->
@@ -9568,24 +10237,32 @@ private fun PlayerSheetTabButton(
 private fun PlayerSheetEmptyState(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
-    iconSize: Dp = 46.dp
+    iconSize: Dp = 46.dp,
+    backdropArtworkUrl: String? = null
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ThemedArtworkEmptySurface(
+        modifier = Modifier.fillMaxWidth(),
+        backdropArtworkUrl = backdropArtworkUrl,
+        contentPadding = PaddingValues(18.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(iconSize)
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(iconSize)
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
@@ -9688,6 +10365,7 @@ internal fun PlayerBottomToolItem(
     showSecondaryLabelWhenValue: Boolean = true,
     preferLabelPrimaryWhenValue: Boolean = false,
     isHighlighted: Boolean = false,
+    preserveInkOpacity: Boolean = false,
     onClick: () -> Unit
 ) {
     val resolvedTopText = topText?.trim().orEmpty()
@@ -9725,7 +10403,7 @@ internal fun PlayerBottomToolItem(
         resolvedTopText.length == 4 -> 11.sp
         else -> 11.5.sp
     }
-    val primaryValueColor = if (isHighlighted) primaryColor else primaryColor.copy(alpha = 0.96f)
+    val primaryValueColor = if (isHighlighted || preserveInkOpacity) primaryColor else primaryColor.copy(alpha = 0.96f)
     val itemShape = appControlShape(RoundedCornerShape(14.dp))
     val legacyBorder = BorderStroke(1.dp, containerBorderColor)
     val itemBorder = if (applyPresetFrame) themedCardBorder(legacyBorder, isImmersive) else legacyBorder
@@ -9936,7 +10614,7 @@ private fun PlayerOutputSheet(
         Spacer(modifier = Modifier.height(12.dp))
 
         if (outputDevices.isEmpty()) {
-            Text(
+            ThemedEmptyStateMessage(
                 text = "No output devices detected.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -9958,9 +10636,9 @@ private fun PlayerOutputSheet(
                             },
                             semanticColor = selected
                         )
-                        .clickable { onSelectOutput(device.id) }
-                        .padding(horizontal = 12.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .clickable { onSelectOutput(device.id) },
+                    verticalAlignment = Alignment.CenterVertically,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.SettingsVoice,
@@ -10167,6 +10845,7 @@ private fun PlayerTimerExpiredSheet(
 @Composable
 private fun PlayerTimerSheet(
     sessionKey: Int,
+    frostArtworkUrl: String? = null,
     sleepTimerMode: SleepTimerMode,
     sleepTimerRemainingMs: Long?,
     onStartMinutes: (Int) -> Unit,
@@ -10402,28 +11081,20 @@ private fun PlayerTimerSheet(
         }
     }
     if (showCustomTimeDialog) {
-        AlertDialog(
-            onDismissRequest = { showCustomTimeDialog = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val totalMinutes = ((pickerHours * 60) + pickerMinutes)
-                            .coerceIn(PlayerTimerCustomMinMinutes, PlayerTimerCustomMaxMinutes)
-                        customMinutes = totalMinutes
-                        selectionType = PlayerTimerSelectionType.Custom
-                        showCustomTimeDialog = false
-                    }
-                ) {
-                    Text("Set")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCustomTimeDialog = false }) {
-                    Text("Cancel")
-                }
-            },
-            title = { Text("Custom time") },
-            text = {
+        val confirmCustomTime = {
+            val totalMinutes = ((pickerHours * 60) + pickerMinutes)
+                .coerceIn(PlayerTimerCustomMinMinutes, PlayerTimerCustomMaxMinutes)
+            customMinutes = totalMinutes
+            selectionType = PlayerTimerSelectionType.Custom
+            showCustomTimeDialog = false
+        }
+        if (!frostArtworkUrl.isNullOrBlank() && liveFrostAvailable(true)) {
+            FrostedPlayerAlertDialog(
+                artworkUrl = frostArtworkUrl,
+                onDismissRequest = { showCustomTimeDialog = false }
+            ) {
+                Text("Custom time", style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(16.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = formatCustomTimerLabel((pickerHours * 60) + pickerMinutes),
@@ -10450,13 +11121,53 @@ private fun PlayerTimerSheet(
                         )
                     }
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { showCustomTimeDialog = false }) { Text("Cancel") }
+                    TextButton(onClick = confirmCustomTime) { Text("Set") }
+                }
             }
-        )
+        } else {
+            AlertDialog(
+                onDismissRequest = { showCustomTimeDialog = false },
+                confirmButton = { TextButton(onClick = confirmCustomTime) { Text("Set") } },
+                dismissButton = { TextButton(onClick = { showCustomTimeDialog = false }) { Text("Cancel") } },
+                title = { Text("Custom time") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = formatCustomTimerLabel((pickerHours * 60) + pickerMinutes),
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Hours", style = MaterialTheme.typography.bodySmall)
+                            Slider(
+                                value = pickerHours.toFloat(),
+                                onValueChange = { pickerHours = it.roundToInt().coerceIn(0, PlayerTimerCustomMaxMinutes / 60) },
+                                valueRange = 0f..(PlayerTimerCustomMaxMinutes / 60).toFloat(),
+                                steps = (PlayerTimerCustomMaxMinutes / 60 - 1).coerceAtLeast(0)
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Minutes", style = MaterialTheme.typography.bodySmall)
+                            Slider(
+                                value = pickerMinutes.toFloat(),
+                                onValueChange = { pickerMinutes = it.roundToInt().coerceIn(0, 59) },
+                                valueRange = 0f..59f,
+                                steps = 58
+                            )
+                        }
+                    }
+                }
+            )
+        }
     }
 }
 
 @Composable
 private fun PlayerSpeedSheet(
+    frostArtworkUrl: String? = null,
     currentSpeed: Float,
     softToneLevel: Float,
     boostLevel: Float,
@@ -10638,6 +11349,7 @@ private fun PlayerSpeedSheet(
             title = "Soft",
             subtitle = "Reduce sharpness in higher frequencies.",
             value = normalizedSoftTone,
+            frostArtworkUrl = frostArtworkUrl,
             onValueChange = onSoftToneLevelChange,
             onDismiss = { showSoftToneDialog = false }
         )
@@ -10648,6 +11360,7 @@ private fun PlayerSpeedSheet(
             title = "Boost",
             subtitle = "Increase spoken voice loudness.",
             value = normalizedBoost,
+            frostArtworkUrl = frostArtworkUrl,
             onValueChange = onBoostLevelChange,
             onDismiss = { showBoostDialog = false }
         )
@@ -10701,28 +11414,18 @@ private fun PlayerEffectSliderDialog(
     title: String,
     subtitle: String,
     value: Float,
+    frostArtworkUrl: String? = null,
     onValueChange: (Float) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Done")
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = {
-                    onValueChange(0f)
-                    onDismiss()
-                }
-            ) {
-                Text("Reset")
-            }
-        },
-        title = { Text(title) },
-        text = {
+    val reset = {
+        onValueChange(0f)
+        onDismiss()
+    }
+    if (!frostArtworkUrl.isNullOrBlank() && liveFrostAvailable(true)) {
+        FrostedPlayerAlertDialog(artworkUrl = frostArtworkUrl, onDismissRequest = onDismiss) {
+            Text(title, style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = subtitle,
@@ -10739,8 +11442,26 @@ private fun PlayerEffectSliderDialog(
                     valueRange = 0f..1f
                 )
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = reset) { Text("Reset") }
+                TextButton(onClick = onDismiss) { Text("Done") }
+            }
         }
-    )
+    } else {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+            dismissButton = { TextButton(onClick = reset) { Text("Reset") } },
+            title = { Text(title) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(formatEffectLevelLabel(value), style = MaterialTheme.typography.titleMedium)
+                    Slider(value = value.coerceIn(0f, 1f), onValueChange = { onValueChange(it.coerceIn(0f, 1f)) }, valueRange = 0f..1f)
+                }
+            }
+        )
+    }
 }
 
 private fun normalizePlaybackSpeed(rawSpeed: Float): Float {
@@ -11077,6 +11798,31 @@ private fun ChapterPlaybackIndicator(
 }
 
 @Composable
+private fun BookFrostedTextPanel(
+    backdrop: HazeState?,
+    colors: androidx.compose.material3.ColorScheme,
+    content: @Composable () -> Unit
+) {
+    if (backdrop == null) {
+        content()
+    } else {
+        FrostedPlayerControls(
+            artworkUrl = null,
+            shape = RoundedCornerShape(20.dp),
+            sharedBackdrop = backdrop
+        ) { ink ->
+            MaterialTheme(
+                colorScheme = colors.copy(onSurface = ink, onSurfaceVariant = ink, onBackground = ink)
+            ) {
+                CompositionLocalProvider(LocalContentColor provides ink) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun rememberDominantCoverColor(
     coverUrl: String?,
     enabled: Boolean
@@ -11115,15 +11861,29 @@ private fun rememberDominantCoverColor(
 }
 
 private fun averageBitmapColor(bitmap: Bitmap): Color {
+    return averageBitmapColorRegion(bitmap, 0, 0, bitmap.width, bitmap.height)
+}
+
+private fun averageBitmapColorRegion(
+    bitmap: Bitmap,
+    left: Int,
+    top: Int,
+    right: Int,
+    bottom: Int
+): Color {
     val width = bitmap.width.coerceAtLeast(1)
     val height = bitmap.height.coerceAtLeast(1)
+    val startX = left.coerceIn(0, width - 1)
+    val endX = right.coerceIn(startX + 1, width)
+    val startY = top.coerceIn(0, height - 1)
+    val endY = bottom.coerceIn(startY + 1, height)
     var red = 0L
     var green = 0L
     var blue = 0L
     var count = 0L
 
-    for (x in 0 until width) {
-        for (y in 0 until height) {
+    for (x in startX until endX) {
+        for (y in startY until endY) {
             val pixel = bitmap.getPixel(x, y)
             red += android.graphics.Color.red(pixel)
             green += android.graphics.Color.green(pixel)
@@ -11350,9 +12110,12 @@ fun CustomizeScreen(
         val currentLazyListState = if (selectedTab == "Lists") listLazyListState else personalizedLazyListState
         val currentReorderState = if (selectedTab == "Lists") listReorderState else personalizedReorderState
         val orderedRows = if (selectedTab == "Lists") effectiveListRows else effectivePersonalizedRows
+        val scrollToTopScope = rememberCoroutineScope()
 
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
+            shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f))
@@ -11395,15 +12158,17 @@ fun CustomizeScreen(
                             Box(
                                 modifier = Modifier
                                     .size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(if (enabled) Color.Black else MaterialTheme.colorScheme.surfaceVariant),
+                                    .frostedInlineSurface(
+                                        CircleShape,
+                                        if (enabled) Color.Black else MaterialTheme.colorScheme.surfaceVariant
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (enabled) {
                                     Icon(
                                         imageVector = Icons.Filled.Check,
                                         contentDescription = null,
-                                        tint = Color.White,
+                                        tint = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -11432,6 +12197,12 @@ fun CustomizeScreen(
                     }
                 }
             }
+        }
+        ThemedScrollToTopButton(
+            visible = currentLazyListState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+            onClick = { scrollToTopScope.launch { currentLazyListState.animateScrollToItem(0) } },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)
+        )
         }
     }
 }
@@ -11465,7 +12236,7 @@ private fun CustomizeTabChip(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(containerColor)
+            .frostedInlineSurface(RoundedCornerShape(12.dp), containerColor)
             .border(
                 width = 1.dp,
                 color = borderColor,
@@ -11497,6 +12268,8 @@ private fun EntityBrowseScreen(
     showAvatar: Boolean = false
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
+    val listState = rememberLazyListState()
+    val scrollToTopScope = rememberCoroutineScope()
     val refreshState = rememberPullRefreshState(
         refreshing = uiState.isLoading,
         onRefresh = onRetry
@@ -11528,6 +12301,7 @@ private fun EntityBrowseScreen(
             when {
                 uiState.entities.isNotEmpty() -> {
                     LazyColumn(
+                        state = listState,
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                         contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
@@ -11540,11 +12314,12 @@ private fun EntityBrowseScreen(
                                             legacyShape = RoundedCornerShape(10.dp),
                                             legacyColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.74f)
                                         )
-                                        .padding(horizontal = 10.dp, vertical = 14.dp)
                                         .clickable(enabled = onEntityClick != null) {
                                             onEntityClick?.invoke(entity)
                                         },
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    backdropArtworkUrl = entity.imageUrl,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp)
                                 ) {
                                     if (showAvatar) {
                                         if (!entity.imageUrl.isNullOrBlank()) {
@@ -11639,6 +12414,11 @@ private fun EntityBrowseScreen(
                 refreshing = uiState.isLoading,
                 state = refreshState,
                 modifier = Modifier.align(Alignment.TopCenter)
+            )
+            ThemedScrollToTopButton(
+                visible = listState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+                onClick = { scrollToTopScope.launch { listState.animateScrollToItem(0) } },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
             )
         }
     }
@@ -12008,6 +12788,7 @@ private fun ContinueListeningCard(
 @Composable
 private fun ResetBookProgressMenuItem(
     showIcon: Boolean = false,
+    frostArtworkUrl: String? = null,
     onPrepareConfirm: () -> Unit = {},
     onConfirm: () -> Unit
 ) {
@@ -12031,6 +12812,7 @@ private fun ResetBookProgressMenuItem(
     )
     if (showConfirmation) {
         ResetBookProgressConfirmationDialog(
+            frostArtworkUrl = frostArtworkUrl,
             onDismissRequest = { showConfirmation = false },
             onConfirm = {
                 showConfirmation = false
@@ -12042,24 +12824,28 @@ private fun ResetBookProgressMenuItem(
 
 @Composable
 private fun ResetBookProgressConfirmationDialog(
+    frostArtworkUrl: String? = null,
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text("Reset Book Progress?") },
-        text = { Text("This will set the book back to 0% and stop playback.") },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Reset")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text("Cancel")
+    if (!frostArtworkUrl.isNullOrBlank() && liveFrostAvailable(true)) {
+        FrostedPlayerAlertDialog(artworkUrl = frostArtworkUrl, onDismissRequest = onDismissRequest) {
+            Text("Reset Book Progress?", style = MaterialTheme.typography.headlineSmall)
+            Text("This will set the book back to 0% and stop playback.", modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismissRequest) { Text("Cancel") }
+                TextButton(onClick = onConfirm) { Text("Reset") }
             }
         }
-    )
+    } else {
+        AlertDialog(
+            onDismissRequest = onDismissRequest,
+            title = { Text("Reset Book Progress?") },
+            text = { Text("This will set the book back to 0% and stop playback.") },
+            confirmButton = { TextButton(onClick = onConfirm) { Text("Reset") } },
+            dismissButton = { TextButton(onClick = onDismissRequest) { Text("Cancel") } }
+        )
+    }
 }
 
 private fun brightenAndSaturateCardColor(color: Color): Color {
@@ -12227,26 +13013,34 @@ private fun PosterStub(
 private fun CenteredEmptyState(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
-    subtitle: String
+    subtitle: String,
+    backdropArtworkUrl: String? = null
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.align(Alignment.Center),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ThemedArtworkEmptySurface(
+            modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 24.dp),
+            backdropArtworkUrl = backdropArtworkUrl,
+            contentPadding = PaddingValues(20.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(48.dp)
-            )
-            Text(text = title, style = MaterialTheme.typography.titleLarge)
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(48.dp)
+                )
+                Text(text = title, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }

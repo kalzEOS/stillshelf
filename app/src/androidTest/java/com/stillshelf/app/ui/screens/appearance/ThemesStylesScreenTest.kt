@@ -1,5 +1,11 @@
 package com.stillshelf.app.ui.screens.appearance
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
+import com.stillshelf.app.ui.screens.navidrome.NavidromeMiniPlayerBar
+import com.stillshelf.app.ui.theme.rememberMiniPlayerFrostSource
+import dev.chrisbanes.haze.haze
+
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Column
@@ -8,10 +14,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import org.junit.Assert.assertTrue
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
@@ -33,6 +42,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Composable
 import com.stillshelf.app.ui.components.RootScaffold
+import com.stillshelf.app.ui.components.AppDropdownMenu
+import com.stillshelf.app.ui.components.AppDropdownMenuItem
 import com.stillshelf.app.ui.components.MiniPlayerUiState
 import com.stillshelf.app.ui.navigation.MainTab
 import androidx.compose.ui.platform.LocalDensity
@@ -61,21 +72,213 @@ import org.junit.runner.RunWith
 class ThemesStylesScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun musicMiniPlayerSamplesItsBackdropWithoutChangingTransport() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 32 &&
+            context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == false)
+        val backdrop = mutableStateOf(Color.Red)
+        val track = NavidromeTrack("frost-fixture", "Frost sample track", "Artist", "Album",
+            albumId = null, artistId = null, trackNumber = 1, durationSeconds = 180,
+            coverUrl = null, streamUrl = "about:blank", formatLabel = "FLAC", bitRateKbps = 900)
+        var opens = 0
+        compose.setContent {
+            StillShelfTheme(AppThemeMode.Light, AppThemeSelection(AppThemePreset.FrostedGlass)) {
+                val frostSource = rememberMiniPlayerFrostSource(true)
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().then(if (frostSource != null) Modifier.haze(frostSource)
+                        else Modifier).background(backdrop.value))
+                    NavidromeMiniPlayerBar(
+                        state = NavidromePlayerState(currentTrack = track),
+                        onPrevious = {}, onPlayPause = {}, onNext = {}, onOpenPlayer = { opens++ },
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                        frostSource = frostSource
+                    )
+                }
+            }
+        }
+        val title = compose.onNodeWithText(track.title, useUnmergedTree = true)
+        fun panelPixel() = title.captureToImage().toPixelMap()[0, 0]
+        val red = panelPixel()
+        compose.runOnIdle { backdrop.value = Color.Blue }
+        assertTrue("The music mini-player should reveal the blue backdrop", panelPixel().blue > red.blue)
+        compose.onNodeWithText(track.title).performClick()
+        compose.runOnIdle { assertEquals(1, opens) }
+    }
+
+    @Test fun liveFrostSamplesTheContentBehindTheAudiobookMiniPlayer() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 32 &&
+            context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == false)
+        val backdrop = mutableStateOf(Color.Red)
+        val preset = mutableStateOf(AppThemePreset.FrostedGlass)
+        val menuExpanded = mutableStateOf(false)
+        var homeClicks = 0
+        compose.setContent {
+            StillShelfTheme(AppThemeMode.Light, AppThemeSelection(preset.value)) {
+                RootScaffold(
+                    currentTab = MainTab.Settings, onTabSelected = {},
+                    miniPlayerState = MiniPlayerUiState(displayTitle = "Frost test"),
+                    onMiniPlayerHomeClick = { homeClicks++ },
+                    onMiniPlayerRewind15 = {}, onMiniPlayerPlayPause = {}, onMiniPlayerClick = {}
+                ) {
+                    Box(Modifier.fillMaxSize().background(backdrop.value)) {
+                        androidx.compose.material3.TextButton(
+                            onClick = { menuExpanded.value = true },
+                            modifier = Modifier.align(Alignment.TopCenter)
+                        ) { Text("Open popup") }
+                        AppDropdownMenu(
+                            expanded = menuExpanded.value,
+                            onDismissRequest = { menuExpanded.value = false }
+                        ) {
+                            AppDropdownMenuItem(text = { Text("Popup frost sample") }, onClick = { menuExpanded.value = false })
+                        }
+                    }
+                }
+            }
+        }
+        fun playerPixel() = compose.onNodeWithText("Frost test", useUnmergedTree = true)
+            .captureToImage().toPixelMap()[0, 0]
+        fun homePixel() = compose.onNodeWithContentDescription("Home", useUnmergedTree = true)
+            .captureToImage().toPixelMap()[0, 0]
+        val redFrost = playerPixel()
+        val redHome = homePixel()
+        compose.onNodeWithText("Open popup").performClick()
+        fun menuPixel() = compose.onNodeWithText("Popup frost sample")
+            .captureToImage().toPixelMap()[0, 0]
+        val redMenu = menuPixel()
+        val popupReviewDirectory = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "theme-review")
+        popupReviewDirectory.mkdirs()
+        File(popupReviewDirectory, "global-popup-menu.png").outputStream().use {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+                .compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithText("Popup frost sample").performClick()
+        compose.runOnIdle { backdrop.value = Color.Blue }
+        val blueFrost = playerPixel()
+        compose.onNodeWithText("Open popup").performClick()
+        compose.onNodeWithText("Popup frost sample", useUnmergedTree = true).assertIsDisplayed()
+        compose.waitUntil(5_000) { menuPixel().blue > redMenu.blue }
+        val blueMenu = menuPixel()
+        assertTrue("The blue source should contribute more blue", blueFrost.blue > redFrost.blue)
+        assertTrue("A popup menu should share the live backdrop", blueMenu.blue > redMenu.blue)
+        assertTrue("Home should share the same live source", homePixel().blue > redHome.blue)
+        compose.onNodeWithContentDescription("Home").performClick()
+        compose.runOnIdle { assertEquals(1, homeClicks) }
+        compose.runOnIdle { preset.value = AppThemePreset.Classic }
+        val opaque = playerPixel()
+        compose.runOnIdle { backdrop.value = Color.Red }
+        assertEquals(opaque, playerPixel())
+    }
+
+    @Test fun batterySaverRemovesAndRestoresLiveFrostOnTheEmulator() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        org.junit.Assume.assumeTrue(
+            InstrumentationRegistry.getArguments().getString("glassPowerTest") == "true" &&
+                android.os.Build.FINGERPRINT.startsWith("google/sdk_gphone") &&
+                android.os.Build.VERSION.SDK_INT >= 32
+        )
+        val powerManager = instrumentation.targetContext.getSystemService(android.os.PowerManager::class.java)
+        org.junit.Assume.assumeFalse(powerManager.isPowerSaveMode)
+        // Set emulator night mode before launching this test. Otherwise Android can
+        // recreate the test host when saver starts and remove its injected content.
+        val configuration = instrumentation.targetContext.resources.configuration
+        org.junit.Assume.assumeTrue(configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+        fun shell(command: String) {
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
+                .use { it.readBytes() }
+        }
+        compose.setContent {
+            StillShelfTheme(AppThemeMode.Light, AppThemeSelection(AppThemePreset.FrostedGlass)) {
+                Text(if (rememberMiniPlayerFrostSource(true) != null) "Live frost" else "Opaque frost")
+            }
+        }
+        try {
+            compose.onNodeWithText("Live frost").assertIsDisplayed()
+            shell("dumpsys battery unplug")
+            compose.waitUntil(5_000) {
+                val battery = instrumentation.targetContext.registerReceiver(
+                    null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)
+                )
+                battery?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, -1) == 0
+            }
+            shell("cmd power set-mode 1")
+            compose.waitUntil(5_000) { powerManager.isPowerSaveMode }
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("Opaque frost").fetchSemanticsNodes().isNotEmpty() }
+            shell("cmd power set-mode 0")
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("Live frost").fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            shell("cmd power set-mode 0")
+            shell("dumpsys battery reset")
+        }
+    }
+
+    @Test fun optInBuildExposesFrostedGlassInThePicker() {
+        org.junit.Assume.assumeTrue(com.stillshelf.app.BuildConfig.SHOW_FROSTED_GLASS_PRESET)
+        val model = mockk<AppAppearanceViewModel>(relaxed = true)
+        every { model.uiState } returns MutableStateFlow(AppAppearanceUiState())
+        compose.setContent {
+            MaterialTheme {
+                HostedThemesScreen(BackendProvider.NAVIDROME, onBack = {}, viewModel = model)
+            }
+        }
+        scrollTo("Frosted Glass").performClick()
+        verify(exactly = 1) { model.setThemePreset(BackendProvider.NAVIDROME, AppThemePreset.FrostedGlass) }
+    }
+
+    @Test fun glassPreviewOpensAndClosesWithoutSelectingAPreset() {
+        val model = mockk<AppAppearanceViewModel>(relaxed = true)
+        every { model.uiState } returns MutableStateFlow(AppAppearanceUiState())
+        compose.setContent {
+            MaterialTheme {
+                HostedThemesScreen(BackendProvider.AUDIOBOOKSHELF, onBack = {}, viewModel = model)
+            }
+        }
+        scrollTo("Preview Frosted Glass").performClick()
+        compose.onNodeWithText("Frosted Glass preview").assertIsDisplayed()
+        compose.onNodeWithText("Now playing").assertIsDisplayed()
+        val strength = compose.onNodeWithContentDescription("Frost strength")
+        if (strength.isDisplayed()) {
+            strength.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(1f) }
+            strength.assert(
+                SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo,
+                    androidx.compose.ui.semantics.ProgressBarRangeInfo(1f, 0f..1f)
+                )
+            )
+            compose.onNodeWithText("Opaque fallback").performClick()
+            strength.assertIsNotEnabled()
+            compose.onNodeWithText("Opaque fallback").performClick()
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val directory = File(context.getExternalFilesDir(null), "theme-review").apply { mkdirs() }
+            File(directory, "frosted-glass-preview.png").outputStream().use {
+                compose.onNode(isDialog()).captureToImage().asAndroidBitmap()
+                    .compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        }
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("Frosted Glass preview").assertDoesNotExist()
+        verify(exactly = 0) { model.setThemePreset(any(), any()) }
+    }
+
     @Test fun audiobookPlayerControlsStayReadableAcrossCustomBackdropsAndToolStyles() {
         val state = MutableStateFlow(AppAppearanceUiState())
         val model = mockk<AppAppearanceViewModel>(relaxed = true)
         every { model.uiState } returns state
         val player = mockk<com.stillshelf.app.ui.screens.PlayerViewModel>(relaxed = true)
         every { player.uiState } returns MutableStateFlow(com.stillshelf.app.playback.controller.PlaybackUiState(
-            book = BookSummary("fixture", "fixture", "Fixture", "Author", null, durationSeconds = 180.0, coverUrl = null),
+            book = BookSummary("fixture", "fixture", "Fixture", "Author", null, durationSeconds = 180.0,
+                coverUrl = "android.resource://android/drawable/btn_star_big_on"),
             durationMs = 180_000))
         every { player.previewItem } returns MutableStateFlow(null)
-        every { player.chapters } returns MutableStateFlow(emptyList())
-        every { player.bookmarks } returns MutableStateFlow(emptyList())
+        every { player.chapters } returns MutableStateFlow(listOf(BookChapter("Sample chapter", 0.0, 180.0)))
+        every { player.bookmarks } returns MutableStateFlow(listOf(BookBookmark("b1", "fixture", "Sample bookmark", 60.0)))
         every { player.actionMessage } returns MutableStateFlow(null)
         every { player.markFinishedUndoEvents } returns kotlinx.coroutines.flow.MutableSharedFlow<Unit>()
         every { player.controlPrefs } returns MutableStateFlow(com.stillshelf.app.ui.screens.PlayerControlPrefs())
-        every { player.downloadedBookKeys } returns MutableStateFlow(emptySet())
+        every { player.downloadedBookKeys } returns MutableStateFlow(setOf("fixture"))
         every { player.downloadProgressPercent } returns MutableStateFlow(null)
         every { player.downloadProgressByUiKey } returns MutableStateFlow(emptyMap())
         val collections = mockk<com.stillshelf.app.ui.screens.CollectionPickerViewModel>(relaxed = true)
@@ -123,6 +326,70 @@ class ThemesStylesScreenTest {
                 }
             }
         }
+        compose.runOnIdle {
+            state.value = AppAppearanceUiState(
+                playerBottomToolsStyle = "dock", appThemeSelection = AppThemeSelection(AppThemePreset.FrostedGlass)
+            )
+        }
+        val playerReviewDirectory = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "theme-review")
+        playerReviewDirectory.mkdirs()
+        File(playerReviewDirectory, "frosted-player-tools.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.runOnIdle { state.value = state.value.copy(playerBottomToolsStyle = "buttons") }
+        File(playerReviewDirectory, "frosted-player-buttons.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.runOnIdle { state.value = state.value.copy(immersivePlayerEnabled = true) }
+        val immersiveLabelLayouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNodeWithText("Speed", useUnmergedTree = true)
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(immersiveLabelLayouts) }
+        assertTrue("Immersive player keeps its light tool label", immersiveLabelLayouts.single().layoutInput.style.color.luminance() > 0.9f)
+        File(playerReviewDirectory, "immersive-player-controls.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.runOnIdle { state.value = state.value.copy(playerBottomToolsStyle = "dock") }
+        compose.runOnIdle { state.value = state.value.copy(immersivePlayerEnabled = false) }
+        val fixtureTitle = hasText("Fixture", substring = true)
+        compose.onAllNodes(hasClickAction() and (fixtureTitle or hasAnyDescendant(fixtureTitle)))
+            .onFirst().performClick()
+        compose.onNodeWithText("Sample chapter").assertIsDisplayed()
+        compose.onNodeWithText("Blur rows & controls").performClick()
+        verify(exactly = 1) { model.setFrostListSurfaces(BackendProvider.AUDIOBOOKSHELF, true) }
+        compose.runOnIdle {
+            state.value = state.value.copy(appThemeSelection = state.value.appThemeSelection.copy(frostQueueSurfaces = true))
+        }
+        compose.onNodeWithText("Bookmarks").performClick()
+        compose.onNodeWithText("Sample bookmark").assertIsDisplayed()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.onNodeWithText("Speed").performClick()
+        compose.onNodeWithContentDescription("Increase speed").assertIsDisplayed()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.onNodeWithText("Timer").performClick()
+        compose.onNodeWithText("Start").assertIsDisplayed()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.onNodeWithContentDescription("Output").performClick()
+        compose.onNodeWithText("Choose where audio plays").assertIsDisplayed()
+        compose.onNodeWithText("No output devices detected.").assertIsDisplayed()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.onNodeWithContentDescription("Download").performClick()
+        compose.onNodeWithText("Remove download?").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("More").performClick()
+        compose.onNodeWithText("Bottom Tools Style").assertIsDisplayed()
+        compose.onNodeWithText("Reset Book Progress").performClick()
+        compose.onNodeWithText("Reset Book Progress?").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Bottom Tools Style").assertIsDisplayed()
+        compose.onNodeWithText("Dock").performClick()
+        compose.onNodeWithText("Timer").performClick()
+        compose.onNodeWithText("Custom time").performClick()
+        compose.onNodeWithText("Hours").assertIsDisplayed()
+        compose.onNodeWithText("Set").performClick()
+        compose.onNodeWithText("Start").performClick()
+        compose.onNodeWithText("Speed").performClick()
+        compose.onAllNodesWithText("Soft", useUnmergedTree = true).onFirst().performClick()
+        compose.onNodeWithText("Reduce sharpness in higher frequencies.").assertIsDisplayed()
         verify(exactly = 0) { player.onPlayPauseClick() }
     }
 

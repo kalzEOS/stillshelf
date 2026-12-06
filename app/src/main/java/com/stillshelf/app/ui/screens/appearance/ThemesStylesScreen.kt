@@ -8,6 +8,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayArrow
@@ -48,9 +49,16 @@ fun ThemesStylesScreen(
         AppThemeMode.Dark -> true
     }
     val context = LocalContext.current
+    var showGlassPreview by remember { mutableStateOf(false) }
     val wallpaper = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else null
+    if (showGlassPreview) {
+        FrostedGlassPreview(
+            colors = resolveAppThemeColors(selection.copy(preset = AppThemePreset.FrostedGlass), dark, wallpaper),
+            onDismiss = { showGlassPreview = false }
+        )
+    }
     BackHandler(onBack = onBack)
     Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
         StandardTopScreen(
@@ -81,7 +89,7 @@ fun ThemesStylesScreen(
                             BoxWithConstraints {
                                 val columns = if (maxWidth >= 280.dp && LocalDensity.current.fontScale < 1.4f) 2 else 1
                                 Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    AppThemeRegistry.definitions.chunked(columns).forEach { row ->
+                                    AppThemeRegistry.selectableDefinitions.chunked(columns).forEach { row ->
                                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                             row.forEach { definition ->
                                                 ThemePresetPreview(
@@ -97,6 +105,43 @@ fun ThemesStylesScreen(
                                     }
                                 }
                             }
+                            OutlinedButton(
+                                onClick = { showGlassPreview = true },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Preview Frosted Glass")
+                            }
+                        }
+                    }
+                    if (selection.preset == AppThemePreset.FrostedGlass) {
+                        Text(
+                            "Frosted Glass may use more battery while blur is active. Blur pauses automatically in Battery Saver mode.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        var strength by remember(backend, selection.frostStrength) {
+                            mutableFloatStateOf(selection.frostStrength)
+                        }
+                        SectionLabel("FROST STRENGTH")
+                        Slider(
+                            value = strength,
+                            enabled = !selection.opaqueFrost,
+                            onValueChange = { strength = it },
+                            onValueChangeFinished = { viewModel.setFrostStrength(backend, strength) }
+                        )
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Clear", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            Text("Frosted", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().toggleable(
+                                selection.opaqueFrost, role = Role.Switch,
+                                onValueChange = { viewModel.setOpaqueFrost(backend, it) }
+                            ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Opaque glass surfaces", Modifier.weight(1f))
+                            Switch(checked = selection.opaqueFrost, onCheckedChange = null)
                         }
                     }
                     HorizontalDivider()

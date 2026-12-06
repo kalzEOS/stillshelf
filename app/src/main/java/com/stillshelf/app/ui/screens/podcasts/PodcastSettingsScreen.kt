@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -21,13 +20,13 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Refresh
 import com.stillshelf.app.ui.theme.ThemedCard as Card
+import com.stillshelf.app.ui.theme.AppPanelShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stillshelf.app.core.model.Library
+import com.stillshelf.app.ui.theme.ThemedNavigationButton
 
 private val screenHorizontalPadding = 16.dp
 
@@ -103,6 +103,7 @@ fun PodcastSettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Card(
+                    shapeRole = AppPanelShape.SettingsGroup,
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     ),
@@ -138,6 +139,7 @@ fun PodcastSettingsScreen(
         )
 
         Card(
+            shapeRole = AppPanelShape.SettingsGroup,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
             ),
@@ -224,35 +226,19 @@ private fun PodcastSettingsHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBackClick != null) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.size(36.dp)
-            ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = "Back",
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            ThemedNavigationButton(
+                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = "Back",
+                onClick = onBackClick
+            )
             Spacer(modifier = Modifier.width(8.dp))
         }
         if (onHomeClick != null) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.size(36.dp)
-            ) {
-                IconButton(onClick = onHomeClick) {
-                    Icon(
-                        imageVector = Icons.Outlined.Home,
-                        contentDescription = "Home",
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            ThemedNavigationButton(
+                icon = Icons.Outlined.Home,
+                contentDescription = "Home",
+                onClick = onHomeClick
+            )
             Spacer(modifier = Modifier.width(10.dp))
         }
         Text(

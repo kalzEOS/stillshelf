@@ -2,6 +2,7 @@ package com.stillshelf.app.scrobbling
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import com.stillshelf.app.ui.theme.ThemedEmptyStateMessage
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -46,7 +47,7 @@ internal fun ListenBrainzInsightsDashboard(state: InsightsUiState, onPeriod: (In
         if (state.results.values.any { it.cached }) Text("Showing cached additional statistics.", style = MaterialTheme.typography.bodySmall)
         val datasets = InsightKind.entries.mapNotNull { state.results[it]?.data?.takeIf(InsightDataset::meaningful) }
         if (!loading && datasets.isEmpty() && state.results.values.none { it.error })
-            Text("No additional statistics are available for this period.", style = MaterialTheme.typography.bodySmall)
+            ThemedEmptyStateMessage("No additional statistics are available for this period.", style = MaterialTheme.typography.bodySmall)
         datasets.forEach { data ->
             // All-time ranking lists already exist in Artists/Albums/Tracks; don't duplicate them here.
             if (state.period != InsightPeriod.ALL || data.kind !in setOf(InsightKind.ALBUMS, InsightKind.TRACKS)) {

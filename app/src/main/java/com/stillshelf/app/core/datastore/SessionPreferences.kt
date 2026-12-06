@@ -99,6 +99,8 @@ class SessionPreferences @Inject constructor(
     private val authorLayoutModeKey = stringPreferencesKey("author_layout_mode")
     private val authorCollapseSeriesKey = booleanPreferencesKey("author_collapse_series")
     private val seriesBrowseGridModeKey = booleanPreferencesKey("series_browse_grid_mode")
+    private val collectionsBrowseGridModeKey = booleanPreferencesKey("collections_browse_grid_mode")
+    private val playlistsBrowseGridModeKey = booleanPreferencesKey("playlists_browse_grid_mode")
     private val seriesDetailListModeKey = booleanPreferencesKey("series_detail_list_mode")
     private val seriesDetailCollapseSubseriesKey = booleanPreferencesKey("series_detail_collapse_subseries")
     private val collectionDetailListModeKey = booleanPreferencesKey("collection_detail_list_mode")
@@ -113,6 +115,12 @@ class SessionPreferences @Inject constructor(
     private val navidromeThemeColorSourceKey = stringPreferencesKey("navidrome_theme_color_source")
     private val appThemeCustomColorsKey = stringPreferencesKey("app_theme_custom_colors")
     private val navidromeThemeCustomColorsKey = stringPreferencesKey("navidrome_theme_custom_colors")
+    private val appFrostStrengthKey = floatPreferencesKey("app_frost_strength")
+    private val navidromeFrostStrengthKey = floatPreferencesKey("navidrome_frost_strength")
+    private val appOpaqueFrostKey = booleanPreferencesKey("app_opaque_frost")
+    private val navidromeOpaqueFrostKey = booleanPreferencesKey("navidrome_opaque_frost")
+    private val navidromeFrostQueueSurfacesKey = booleanPreferencesKey("navidrome_frost_queue_surfaces")
+    private val appFrostChapterSurfacesKey = booleanPreferencesKey("app_frost_chapter_surfaces")
     private val playerBottomToolsStyleKey = stringPreferencesKey("player_bottom_tools_style")
     private val skipForwardSecondsKey = intPreferencesKey("skip_forward_seconds")
     private val skipBackwardSecondsKey = intPreferencesKey("skip_backward_seconds")
@@ -918,6 +926,18 @@ class SessionPreferences @Inject constructor(
         }
     }
 
+    suspend fun setCollectionsBrowseGridMode(gridMode: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[collectionsBrowseGridModeKey] = gridMode
+        }
+    }
+
+    suspend fun setPlaylistsBrowseGridMode(gridMode: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[playlistsBrowseGridModeKey] = gridMode
+        }
+    }
+
     suspend fun setSeriesDetailListMode(listMode: Boolean) {
         dataStore.edit { prefs ->
             prefs[seriesDetailListModeKey] = listMode
@@ -984,12 +1004,19 @@ class SessionPreferences @Inject constructor(
             val sourceKey = if (navidrome) navidromeThemeColorSourceKey else appThemeColorSourceKey
             val legacyKey = if (navidrome) navidromeMaterialDesignEnabledKey else materialDesignEnabledKey
             val customKey = if (navidrome) navidromeThemeCustomColorsKey else appThemeCustomColorsKey
+            val frostKey = if (navidrome) navidromeFrostStrengthKey else appFrostStrengthKey
+            val opaqueFrostKey = if (navidrome) navidromeOpaqueFrostKey else appOpaqueFrostKey
             val selection = update(AppThemeSelection.fromPreferences(
-                prefs[presetKey], prefs[sourceKey], prefs[legacyKey] ?: false, prefs[customKey]
+                prefs[presetKey], prefs[sourceKey], prefs[legacyKey] ?: false, prefs[customKey], prefs[frostKey],
+                prefs[opaqueFrostKey] ?: false,
+                prefs[if (navidrome) navidromeFrostQueueSurfacesKey else appFrostChapterSurfacesKey] ?: false
             ))
             prefs[if (navidrome) navidromeThemePresetKey else appThemePresetKey] = selection.preset.key
             prefs[if (navidrome) navidromeThemeColorSourceKey else appThemeColorSourceKey] = selection.colorSource.key
             prefs[customKey] = selection.customColors.toStorage()
+            prefs[frostKey] = AppThemeSelection.normalizeFrostStrength(selection.frostStrength)
+            prefs[opaqueFrostKey] = selection.opaqueFrost
+            prefs[if (navidrome) navidromeFrostQueueSurfacesKey else appFrostChapterSurfacesKey] = selection.frostQueueSurfaces
             // Existing Settings controls still read the legacy style flag during staged migration.
             prefs[if (navidrome) navidromeMaterialDesignEnabledKey else materialDesignEnabledKey] =
                 selection.preset == AppThemePreset.Material
@@ -2064,7 +2091,9 @@ class SessionPreferences @Inject constructor(
             navidromeMaterialDesignEnabled = this[navidromeMaterialDesignEnabledKey] ?: false,
             navidromeThemeSelection = AppThemeSelection.fromPreferences(
                 this[navidromeThemePresetKey], this[navidromeThemeColorSourceKey],
-                this[navidromeMaterialDesignEnabledKey] ?: false, this[navidromeThemeCustomColorsKey]
+                this[navidromeMaterialDesignEnabledKey] ?: false, this[navidromeThemeCustomColorsKey],
+                this[navidromeFrostStrengthKey], this[navidromeOpaqueFrostKey] ?: false,
+                this[navidromeFrostQueueSurfacesKey] ?: false
             ),
             navidromeImmersivePlayerEnabled = this[navidromeImmersivePlayerEnabledKey] ?: false,
             navidromeKeepScreenOnForLyrics = this[navidromeKeepScreenOnForLyricsKey] ?: false,
@@ -2083,6 +2112,8 @@ class SessionPreferences @Inject constructor(
             authorLayoutMode = this[authorLayoutModeKey],
             authorCollapseSeries = this[authorCollapseSeriesKey] ?: true,
             seriesBrowseGridMode = this[seriesBrowseGridModeKey] ?: true,
+            collectionsBrowseGridMode = this[collectionsBrowseGridModeKey] ?: true,
+            playlistsBrowseGridMode = this[playlistsBrowseGridModeKey] ?: true,
             seriesDetailListMode = this[seriesDetailListModeKey] ?: true,
             seriesDetailCollapseSubseries = this[seriesDetailCollapseSubseriesKey] ?: true,
             collectionDetailListMode = this[collectionDetailListModeKey] ?: true,
@@ -2093,7 +2124,8 @@ class SessionPreferences @Inject constructor(
             materialDesignEnabled = this[materialDesignEnabledKey] ?: false,
             appThemeSelection = AppThemeSelection.fromPreferences(
                 this[appThemePresetKey], this[appThemeColorSourceKey], this[materialDesignEnabledKey] ?: false,
-                this[appThemeCustomColorsKey]
+                this[appThemeCustomColorsKey], this[appFrostStrengthKey], this[appOpaqueFrostKey] ?: false,
+                this[appFrostChapterSurfacesKey] ?: false
             ),
             playerBottomToolsStyle = this[playerBottomToolsStyleKey] ?: "dock",
             skipForwardSeconds = (this[skipForwardSecondsKey] ?: 15).coerceIn(5, 600),
@@ -2173,6 +2205,8 @@ data class SessionPreferenceState(
     val authorLayoutMode: String? = null,
     val authorCollapseSeries: Boolean = true,
     val seriesBrowseGridMode: Boolean = true,
+    val collectionsBrowseGridMode: Boolean = true,
+    val playlistsBrowseGridMode: Boolean = true,
     val seriesDetailListMode: Boolean = true,
     val seriesDetailCollapseSubseries: Boolean = true,
     val collectionDetailListMode: Boolean = true,

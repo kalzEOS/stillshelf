@@ -1,6 +1,7 @@
 package com.stillshelf.app.scrobbling
 
 import com.stillshelf.app.ui.theme.ThemedCardSurface
+import com.stillshelf.app.ui.theme.AppPanelShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +36,8 @@ fun ListeningStatisticsSection(
     Card(Modifier.fillMaxWidth().padding(horizontal = AppScreenHorizontalPadding),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f))) {
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
+        shapeRole = AppPanelShape.SettingsGroup) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Listening Statistics", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -75,7 +77,7 @@ internal fun ListeningSummaryTiles(stats: ListeningStatistics?, loading: Boolean
 @Composable
 private fun ListeningMetric(label: String, value: String, modifier: Modifier, kind: String, artworkUrl: String? = null) {
     ThemedCardSurface(modifier.heightIn(min = 136.dp).testTag("metric-$label"), shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant) {
+        color = MaterialTheme.colorScheme.surfaceVariant, shapeRole = AppPanelShape.SettingsGroup) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ListeningArtwork(artworkUrl, kind, Modifier.size(32.dp))

@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.DayOfWeek
 import java.time.format.DateTimeFormatter
+import com.stillshelf.app.ui.theme.ThemedEmptyStateMessage
 
 @Composable internal fun AbsDailyActivity(days: Map<LocalDate, Double>) {
     var range by remember { mutableStateOf(30) }
@@ -26,10 +27,12 @@ import java.time.format.DateTimeFormatter
     val peak = dates.maxOfOrNull { days[it] ?: 0.0 }?.coerceAtLeast(1.0) ?: 1.0
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Title("Listening Activity", "Time recorded each day · server dates")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(30, 90, 365).forEach { size ->
-            FilterChip(selected = range == size, onClick = { range = size; selected = null }, label = { Text("$size days") })
-        } }
-        if (days.isEmpty()) Text("No daily listening records yet.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(30, 90, 365).forEach { size ->
+                FilterChip(selected = range == size, onClick = { range = size; selected = null }, label = { Text("$size days") })
+            }
+        }
+        if (days.isEmpty()) ThemedEmptyStateMessage("No daily listening records yet.")
         else {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
             val chartWidth = maxOf(maxWidth, (dates.size * 12).dp)

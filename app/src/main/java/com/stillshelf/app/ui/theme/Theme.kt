@@ -11,6 +11,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.lerp
@@ -65,6 +66,7 @@ fun StillShelfTheme(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val powerSaveMode = rememberFrostPowerSaveMode()
     val definition = AppThemeRegistry.definition(selection.preset)
     val materialDesignEnabled = definition.surfaceTreatment == AppSurfaceTreatment.Tonal
     val darkTheme = when (themeMode) {
@@ -104,7 +106,8 @@ fun StillShelfTheme(
     CompositionLocalProvider(
         LocalMaterialDesignEnabled provides materialDesignEnabled,
         LocalAppThemeDefinition provides definition,
-        LocalResolvedAppTheme provides resolved
+        LocalResolvedAppTheme provides resolved,
+        LocalFrostPowerSaveMode provides powerSaveMode
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -116,7 +119,11 @@ fun StillShelfTheme(
 }
 
 internal fun resolveAppTheme(selection: AppThemeSelection, dark: Boolean, wallpaper: ColorScheme? = null) =
-    ResolvedAppTheme(AppThemeRegistry.definition(selection.preset), resolveAppThemeColors(selection, dark, wallpaper), dark)
+    ResolvedAppTheme(
+        AppThemeRegistry.definition(selection.preset), resolveAppThemeColors(selection, dark, wallpaper), dark,
+        AppThemeSelection.normalizeFrostStrength(selection.frostStrength), selection.opaqueFrost,
+        selection.frostQueueSurfaces
+    )
 
 /** Platform-independent resolution also used by previews; null wallpaper colors means unavailable. */
 internal fun resolveAppThemeColors(

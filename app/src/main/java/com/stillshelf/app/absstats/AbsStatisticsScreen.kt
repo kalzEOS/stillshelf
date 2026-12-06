@@ -3,13 +3,20 @@ package com.stillshelf.app.absstats
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.Color
 import com.stillshelf.app.ui.theme.ThemedCard as Card
 import com.stillshelf.app.ui.theme.ThemedOutlinedCard as OutlinedCard
+import com.stillshelf.app.ui.theme.AppPanelShape
 import com.stillshelf.app.ui.components.AppDropdownMenu as DropdownMenu
 import com.stillshelf.app.ui.components.AppDropdownMenuItem as DropdownMenuItem
+import com.stillshelf.app.ui.theme.ThemedScrollToTopButton
+import com.stillshelf.app.ui.theme.ScrollToTopVisibleItemThreshold
+import com.stillshelf.app.ui.theme.ThemedEmptyStateMessage
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import java.time.*
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 internal fun absTotalTime(snapshot: AbsStatisticsSnapshot, selection: AbsStatisticsScope): String =
     if (snapshot.podcastHistoryIncomplete && snapshot.statistics?.seconds == 0.0 &&
@@ -32,7 +40,8 @@ fun AbsStatisticsHomeCard(onSeeAll: () -> Unit, viewModel: AbsStatisticsViewMode
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
-    OutlinedCard(onClick = onSeeAll, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)) {
+    OutlinedCard(onClick = onSeeAll, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+        shapeRole = AppPanelShape.SettingsGroup) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Listening Statistics", style = MaterialTheme.typography.titleMedium)
@@ -57,7 +66,15 @@ fun AbsStatisticsScreen(onBack: () -> Unit, onOpenItem: (String, String?) -> Uni
     val state by viewModel.state.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf("Overview") }
+    var librariesOpen by remember { mutableStateOf(false) }
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val showHistoryScrollToTop by remember(listState) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold
+        }
+    }
     LaunchedEffect(tab, selection.libraryId) { if (tab == "History" && history.total == null) viewModel.loadHistory() }
     val data = state.snapshot.statistics
     var showRefreshProgress by remember { mutableStateOf(false) }
@@ -65,8 +82,9 @@ fun AbsStatisticsScreen(onBack: () -> Unit, onOpenItem: (String, String?) -> Uni
         if (state.loading) { delay(250); showRefreshProgress = true }
         else showRefreshProgress = false
     }
-    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp, 12.dp, 18.dp, 140.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item {
+    Box(Modifier.fillMaxSize()) {
+      Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onBack) { Text("‹ Back") }
                 Text("Listening Statistics", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
@@ -75,13 +93,20 @@ fun AbsStatisticsScreen(onBack: () -> Unit, onOpenItem: (String, String?) -> Uni
                     enabled = !state.loading && !history.loading) { Text("Refresh") }
             }
             Text("Audiobookshelf · ${selection.accountName?.let { "Account: $it" } ?: "Your logged-in account"}", style = MaterialTheme.typography.bodySmall)
-            var librariesOpen by remember { mutableStateOf(false) }
-            Box {
-                OutlinedButton(onClick = { librariesOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("${selection.label} ▾") }
-                DropdownMenu(expanded = librariesOpen, onDismissRequest = { librariesOpen = false }) {
-                    DropdownMenuItem(text = { Text("All libraries") }, onClick = { librariesOpen = false; viewModel.library(null) })
-                    selection.libraries.forEach { library ->
-                        DropdownMenuItem(text = { Text(library.name) }, onClick = { librariesOpen = false; viewModel.library(library.id) })
+            AbsStatsFrostPanel(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box {
+                    OutlinedButton(
+                        onClick = { librariesOpen = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.Transparent)
+                    ) { Text("${selection.label} ▾") }
+                    DropdownMenu(expanded = librariesOpen, onDismissRequest = { librariesOpen = false }) {
+                        DropdownMenuItem(text = { Text("All libraries") }, onClick = { librariesOpen = false; viewModel.library(null) })
+                        selection.libraries.forEach { library ->
+                            DropdownMenuItem(text = { Text(library.name) }, onClick = { librariesOpen = false; viewModel.library(library.id) })
+                        }
                     }
                 }
             }
@@ -92,6 +117,12 @@ fun AbsStatisticsScreen(onBack: () -> Unit, onOpenItem: (String, String?) -> Uni
                 }
             }
         }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(start = 18.dp, top = 16.dp, end = 18.dp, bottom = 140.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
         item { Box(Modifier.fillMaxWidth().height(4.dp)) {
             if (showRefreshProgress) LinearProgressIndicator(Modifier.fillMaxWidth())
         } }
@@ -114,12 +145,17 @@ fun AbsStatisticsScreen(onBack: () -> Unit, onOpenItem: (String, String?) -> Uni
                 .atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MMM d · h:mm a")), style = MaterialTheme.typography.bodySmall)
         } }
         if (data == null && !state.loading) item {
-            Text("No listening statistics are available from this account yet. Your saved book progress is separate from recorded listening time.")
+            ThemedEmptyStateMessage(
+                "No listening statistics are available from this account yet. Your saved book progress is separate from recorded listening time."
+            )
         }
         when (tab) {
             "Overview" -> if (data != null) {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        shapeRole = AppPanelShape.SettingsGroup
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             Text("Your listening", style = MaterialTheme.typography.titleMedium)
                             Text(absTotalTime(state.snapshot, selection), style = MaterialTheme.typography.headlineLarge)
@@ -140,7 +176,7 @@ fun AbsStatisticsScreen(onBack: () -> Unit, onOpenItem: (String, String?) -> Uni
                 if (data.items.isNotEmpty()) {
                     item { Title("Most listened", "Ranked by recorded listening time") }
                     items(data.items.take(10), key = { "item-${it.id}" }) { row ->
-                        OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) {
+                        OutlinedCard(Modifier.fillMaxWidth(), shapeRole = AppPanelShape.SettingsGroup) { Column(Modifier.padding(14.dp)) {
                             Text(row.title, style = MaterialTheme.typography.titleMedium)
                             if (row.author.isNotBlank()) Text(row.author, style = MaterialTheme.typography.bodySmall)
                             Text(absListeningTime(row.seconds), color = MaterialTheme.colorScheme.primary)
@@ -156,10 +192,13 @@ fun AbsStatisticsScreen(onBack: () -> Unit, onOpenItem: (String, String?) -> Uni
             "History" -> {
                 item { Title("Recent listening", "Recorded sessions · books and podcasts") }
                 val rows = history.sessions.ifEmpty { data?.recent.orEmpty() }
-                if (rows.isEmpty() && history.total == 0) item { Text("No recent sessions are available.") }
+                if (rows.isEmpty() && history.total == 0) item {
+                    ThemedEmptyStateMessage("No recent sessions are available.")
+                }
                 items(rows, key = { "session-${it.id}" }) { row ->
                     OutlinedCard(onClick = { if (row.itemId.isNotBlank()) onOpenItem(row.itemId, row.episodeId) },
-                        modifier = Modifier.fillMaxWidth(), enabled = row.itemId.isNotBlank()) {
+                        modifier = Modifier.fillMaxWidth(), enabled = row.itemId.isNotBlank(),
+                        shapeRole = AppPanelShape.SettingsGroup) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(row.title, style = MaterialTheme.typography.titleMedium)
                             if (row.author.isNotBlank()) Text(row.author, style = MaterialTheme.typography.bodySmall)
@@ -191,7 +230,7 @@ fun AbsStatisticsScreen(onBack: () -> Unit, onOpenItem: (String, String?) -> Uni
                 val annual = state.snapshot.year?.takeIf { it.year == state.year }
                 if (annual == null) item { Text("This year's summary is unavailable. Try refreshing later.") }
                 else {
-                    item { OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    item { OutlinedCard(Modifier.fillMaxWidth(), shapeRole = AppPanelShape.SettingsGroup) { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         annual.booksFinished?.let { Metric("Books finished", it.toString()) }
                         Metric("Recorded audiobook time", absListeningTime(annual.bookSeconds))
                         Metric("Recorded podcast time", if (state.snapshot.podcastHistoryIncomplete && annual.podcastSeconds == 0.0)
@@ -205,6 +244,13 @@ fun AbsStatisticsScreen(onBack: () -> Unit, onOpenItem: (String, String?) -> Uni
             }
         }
         item { Text("Listening time comes from recorded sessions. Book length and saved progress are not used to estimate missing history.", style = MaterialTheme.typography.bodySmall) }
+      }
+      }
+      ThemedScrollToTopButton(
+          visible = showHistoryScrollToTop,
+          onClick = { scope.launch { listState.animateScrollToItem(0) } },
+          modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
+      )
     }
 }
 

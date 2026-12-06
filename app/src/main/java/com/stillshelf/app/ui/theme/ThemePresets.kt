@@ -96,3 +96,30 @@ internal fun warmVintageTheme() = AppThemeDefinition(
     preserveLegacyStyling = false, cardBorderWidth = 1.5.dp, cardBorderOpacity = 0.7f,
     miniPlayerSurface = AppSurfaceRole.AccentContainer, navigationSurface = AppSurfaceRole.AccentContainer
 )
+
+// Available to the appearance pipeline while the picker awaits the live-renderer gate.
+internal fun frostedGlassTheme() = AppThemeDefinition(
+    preset = AppThemePreset.FrostedGlass,
+    displayName = "Frosted Glass",
+    surfaceTreatment = AppSurfaceTreatment.Preset,
+    lightColors = palette("#285F88", "#EDF3FA", "#E2EBF6", false),
+    darkColors = palette("#A8D1F3", "#101A2C", "#1B2635", true),
+    geometry = AppThemeGeometry(
+        card = RoundedCornerShape(16.dp),
+        settingsGroup = RoundedCornerShape(20.dp),
+        miniPlayer = RoundedCornerShape(28.dp),
+        navigation = RoundedCornerShape(28.dp),
+        miniPlayerBorderWidth = 1.dp,
+        navigationBorderWidth = 1.dp,
+        borderOpacity = 0.42f
+    ),
+    materialShapes = Shapes(
+        RoundedCornerShape(8.dp), RoundedCornerShape(12.dp), RoundedCornerShape(16.dp),
+        RoundedCornerShape(24.dp), RoundedCornerShape(28.dp)
+    ),
+    preserveLegacyStyling = false,
+    cardBorderWidth = 1.dp,
+    cardBorderOpacity = 0.25f,
+    miniPlayerSurface = AppSurfaceRole.Raised,
+    navigationSurface = AppSurfaceRole.Raised
+)

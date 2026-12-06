@@ -12,6 +12,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import com.stillshelf.app.ui.theme.ThemedCard as Card
+import com.stillshelf.app.ui.theme.ThemedEmptyStateMessage
+import com.stillshelf.app.ui.theme.AppPanelShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -54,6 +56,7 @@ fun DiagnosticLogsSettingsCard(
     border: androidx.compose.foundation.BorderStroke?
 ) {
     Card(
+        shapeRole = AppPanelShape.SettingsGroup,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         shape = RoundedCornerShape(18.dp),
         border = border
@@ -252,7 +255,7 @@ fun DiagnosticLogsBrowserDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (logFiles.isEmpty()) {
-                    Text(
+                    ThemedEmptyStateMessage(
                         text = "No log files are available.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

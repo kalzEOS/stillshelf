@@ -54,6 +54,7 @@ data class CollectionsBrowseUiState(
     val isLoading: Boolean = false,
     val entities: List<NamedEntitySummary> = emptyList(),
     val coverStackByCollectionId: Map<String, List<String>> = emptyMap(),
+    val gridMode: Boolean = true,
     val errorMessage: String? = null,
     val actionMessage: String? = null,
     val hasLoadedOnce: Boolean = false
@@ -436,14 +437,28 @@ class SeriesBrowseViewModel @Inject constructor(
 
 @HiltViewModel
 class CollectionsBrowseViewModel @Inject constructor(
-    private val sessionRepository: SessionRepository
+    private val sessionRepository: SessionRepository,
+    private val sessionPreferences: SessionPreferences
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(CollectionsBrowseUiState())
     val uiState: StateFlow<CollectionsBrowseUiState> = mutableUiState.asStateFlow()
     private val inFlightCoverLoads = mutableSetOf<String>()
 
     init {
+        restoreGridMode()
         refresh(forceRefresh = false, silent = false)
+    }
+
+    fun setGridMode(gridMode: Boolean) {
+        mutableUiState.update { it.copy(gridMode = gridMode) }
+        viewModelScope.launch { sessionPreferences.setCollectionsBrowseGridMode(gridMode) }
+    }
+
+    private fun restoreGridMode() {
+        viewModelScope.launch {
+            val pref = sessionPreferences.state.first()
+            mutableUiState.update { it.copy(gridMode = pref.collectionsBrowseGridMode) }
+        }
     }
 
     fun refresh() {
@@ -621,14 +636,28 @@ class CollectionsBrowseViewModel @Inject constructor(
 
 @HiltViewModel
 class PlaylistsBrowseViewModel @Inject constructor(
-    private val sessionRepository: SessionRepository
+    private val sessionRepository: SessionRepository,
+    private val sessionPreferences: SessionPreferences
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(CollectionsBrowseUiState())
     val uiState: StateFlow<CollectionsBrowseUiState> = mutableUiState.asStateFlow()
     private val inFlightCoverLoads = mutableSetOf<String>()
 
     init {
+        restoreGridMode()
         refresh(forceRefresh = false, silent = false)
+    }
+
+    fun setGridMode(gridMode: Boolean) {
+        mutableUiState.update { it.copy(gridMode = gridMode) }
+        viewModelScope.launch { sessionPreferences.setPlaylistsBrowseGridMode(gridMode) }
+    }
+
+    private fun restoreGridMode() {
+        viewModelScope.launch {
+            val pref = sessionPreferences.state.first()
+            mutableUiState.update { it.copy(gridMode = pref.playlistsBrowseGridMode) }
+        }
     }
 
     fun refresh() {

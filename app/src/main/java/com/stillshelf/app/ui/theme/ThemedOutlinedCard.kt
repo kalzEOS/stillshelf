@@ -16,8 +16,9 @@ fun ThemedOutlinedCard(
     colors: CardColors = CardDefaults.outlinedCardColors(),
     elevation: CardElevation = CardDefaults.outlinedCardElevation(),
     border: BorderStroke = CardDefaults.outlinedCardBorder(),
+    shapeRole: AppPanelShape = AppPanelShape.Card,
     content: @Composable ColumnScope.() -> Unit
-) = ThemedCard(modifier, shape, colors, elevation, border, content = content)
+) = ThemedCard(modifier, shape, colors, elevation, border, shapeRole = shapeRole, content = content)
 
 @Composable
 fun ThemedOutlinedCard(
@@ -29,5 +30,7 @@ fun ThemedOutlinedCard(
     elevation: CardElevation = CardDefaults.outlinedCardElevation(),
     border: BorderStroke = CardDefaults.outlinedCardBorder(enabled),
     interactionSource: MutableInteractionSource? = null,
+    shapeRole: AppPanelShape = AppPanelShape.Card,
     content: @Composable ColumnScope.() -> Unit
-) = ThemedCard(onClick, modifier, enabled, shape, colors, elevation, border, interactionSource, content = content)
+) = ThemedCard(onClick, modifier, enabled, shape, colors, elevation, border, interactionSource,
+    shapeRole = shapeRole, content = content)

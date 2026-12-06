@@ -30,6 +30,7 @@ android {
         versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "SHOW_FROSTED_GLASS_PRESET", "false")
     }
 
     flavorDimensions += "distribution"
@@ -58,9 +59,11 @@ android {
     buildTypes {
         debug {
             enableUnitTestCoverage = true
+            buildConfigField("boolean", "SHOW_FROSTED_GLASS_PRESET", "true")
         }
         release {
             isMinifyEnabled = false
+            buildConfigField("boolean", "SHOW_FROSTED_GLASS_PRESET", "true")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -131,6 +134,7 @@ tasks.register<JacocoReport>("jacocoTestReport") {
 }
 
 dependencies {
+    implementation("dev.chrisbanes.haze:haze:1.0.2")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)

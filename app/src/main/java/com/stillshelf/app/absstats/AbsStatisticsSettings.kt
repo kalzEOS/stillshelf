@@ -1,12 +1,15 @@
 package com.stillshelf.app.absstats
 
 import com.stillshelf.app.ui.theme.ThemedOutlinedCard as OutlinedCard
+import com.stillshelf.app.ui.theme.AppPanelShape
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -15,17 +18,24 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stillshelf.app.ui.screens.CustomizeViewModel
 import com.stillshelf.app.ui.screens.HomeSectionIds
+import com.stillshelf.app.ui.theme.ScrollToTopVisibleItemThreshold
+import com.stillshelf.app.ui.theme.ThemedScrollToTopButton
+import kotlinx.coroutines.launch
 
 @Composable
 fun AbsStatisticsSettings(onBack: () -> Unit, onViewStatistics: () -> Unit, onManageServers: () -> Unit, onHome: (() -> Unit)? = null,
     customization: CustomizeViewModel = hiltViewModel(), localHistory: @Composable () -> Unit = { AbsLocalHistoryControls() }) {
     val state by customization.uiState.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    val scrollToTopScope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         com.stillshelf.app.ui.screens.BackTitle(title = "Listening Statistics", onBackClick = onBack,
             onHomeClick = onHome, modifier = Modifier.fillMaxWidth())
-        LazyColumn(contentPadding = PaddingValues(bottom = 140.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Box(modifier = Modifier.weight(1f)) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 140.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item {
-        OutlinedCard(shape = RoundedCornerShape(18.dp)) {
+        OutlinedCard(shape = RoundedCornerShape(18.dp), shapeRole = AppPanelShape.SettingsGroup) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text("Explore your audiobook and podcast listening using your Audiobookshelf history and listening recorded on this device.")
                 Row {
@@ -51,6 +61,12 @@ fun AbsStatisticsSettings(onBack: () -> Unit, onViewStatistics: () -> Unit, onMa
         }
         item { Text("StillShelf reports time while audio is playing, including offline sessions once you reconnect. Hiding this card does not stop reporting or delete your history.", style = MaterialTheme.typography.bodySmall) }
         item { localHistory() }
+        }
+        ThemedScrollToTopButton(
+            visible = listState.firstVisibleItemIndex > ScrollToTopVisibleItemThreshold,
+            onClick = { scrollToTopScope.launch { listState.animateScrollToItem(0) } },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 128.dp)
+        )
         }
     }
 }
